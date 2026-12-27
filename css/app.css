@@ -199,3 +199,18 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 @media (prefers-reduced-motion: reduce) { .rest i { transition: none; } }
 .no.warm { font-size: 13px; }
 .runs .metric { gap: 10px; } .runs .metric button { min-width: 44px; text-align: left; }
+
+/* Følelse, reps igjen, notat og ukeplan */
+textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; appearance: none; -webkit-appearance: none; -webkit-user-select: text; user-select: text; caret-color: var(--ac); field-sizing: content; } textarea:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--ac); }
+.name textarea { display: block; width: 100%; min-height: 72px; max-height: 200px; border-radius: 14px; background: var(--s1); color: var(--fg); font-size: 17px; padding: 13px 16px; margin-top: 6px; } .sheet .name textarea { background: var(--s2); }
+.note-t { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; -webkit-user-select: text; user-select: text; }
+.feels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; } .feels button { min-height: 44px; border-radius: 22px; background: var(--s1); font-size: 15px; font-weight: 600; color: var(--fg2); } .feels .on { background: var(--ac); color: var(--on); }
+.feels.big button { min-height: 60px; border-radius: 30px; background: var(--s3); color: var(--fg); font-size: 17px; }
+.rir { display: grid; grid-template-columns: 1fr repeat(5, 44px); align-items: center; font-size: 14px; color: var(--fg2); } .rir button { height: 44px; display: grid; place-items: center; } .rir i { width: 36px; height: 36px; border-radius: 50%; background: var(--s3); display: grid; place-items: center; font-style: normal; font-size: 15px; font-weight: 600; color: var(--fg); } .rir .on i { background: var(--ac); color: var(--on); }
+.set .now em, .ex-line em { display: block; font-style: normal; font-weight: 400; font-size: 13px; color: var(--fg3); }
+.plan-link { min-height: 64px; padding: 12px 18px; } .plan-link b { font-size: 17px; } .plan-link .s14 { display: block; } .plan-link svg { color: var(--fg3); }
+.pl-top { padding: 0 4px; gap: 12px; } .pl-top h1 { font-size: 28px; } .pl { padding: 4px 16px; }
+.pl-day { padding: 8px 0; } .pl-day + .pl-day { border-top: 1px solid var(--s2); } .pl-day > .spread { min-height: 44px; } .pl-day .round { background: none; color: var(--ac); margin-right: -8px; } .pl-now b { color: var(--ac); }
+.pl-row { display: flex; align-items: center; gap: 12px; min-height: 58px; } .pl-item { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 12px; text-align: left; } .pl-item b, .pl-item .s14 { display: block; } .pl-row .play { width: 44px; height: 44px; margin-right: -8px; }
+.pl-ok { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--ac); color: var(--on); display: grid; place-items: center; }
+@media (max-width: 359px) { .rir { grid-template-columns: 1fr repeat(5, 40px); } }

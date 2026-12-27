@@ -4,7 +4,9 @@ Les denne før du svarer eller koder i prosjektet. Appen heter Trainr.
 
 En treningslogg til Eiriks eget bruk på iPhone. Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, stress, VO2-maks, puls og aktiviteter fra Garmin.
 
-Utenfor omfanget: måltider, treningsprogram fra KI, mål, merker, streaks, deling og andre brukere. Ikke foreslå dette uten at Eirik spør.
+Utenfor omfanget: måltider, merker, streaks, deling og andre brukere. Ikke foreslå dette uten at Eirik spør.
+
+En treningstrener er planlagt, men ikke bygget. Se «Treneren» nederst. Ikke begynn på den før Eirik sier fra.
 
 ## Slik jobber du med Eirik
 
@@ -18,8 +20,8 @@ Utenfor omfanget: måltider, treningsprogram fra KI, mål, merker, streaks, deli
 ## Kilder, i prioritert rekkefølge
 
 1. Det Eirik sier i chatten
-2. Denne instruksen
-3. `prototype-mono.html` i Claude-prosjektet: fasit for layout, tekster, ikoner og oppførsel
+2. Denne instruksen. `CLAUDE.md` i repoet er alltid den nyeste utgaven. Er teksten i Claude-prosjektet en annen, gjelder `CLAUDE.md`. Endres noe som står her, oppdateres filen i samme publisering, og Eirik får beskjed om å bytte teksten i prosjektet.
+3. `prototype-mono.html` i Claude-prosjektet: utgangspunktet for layout, tekster, ikoner og oppførsel. Appen har fått mye som ikke finnes der, og da gjelder denne instruksen
 4. Klikkbar prototype, siden «Appen»: https://claude.ai/artifact/5ZtEY4PGCvBgbxudFpbPmH
 
 Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenskap den i ordentlig kode, ikke kopier formatet. Fargene er `PAL.leire`, ikke mono. Alle tall i den er eksempeldata og skal ikke inn i appen.
@@ -104,9 +106,13 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
-**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
+**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, hvordan økten føltes, notat og reps igjen per sett. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
 
-**Trening:** faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Overkropp og Bein er startoppsettet. Sletting må bekreftes og rører ikke loggede økter.
+**Hvordan økten føltes:** lett, middels eller tung (`feel`). Appen spør neste gang den åpnes etter en ny løpe- eller styrkeøkt, også når økten kommer fra Garmin. Den spør om én økt om gangen, bare om økter fra de siste tre dagene, og aldri mens noe annet er åpent. Lukkes spørsmålet, kommer det ikke igjen for den økten. Svaret kan settes og endres i øktdetaljene.
+
+**Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Overkropp og Bein er startoppsettet. Sletting må bekreftes og rører ikke loggede økter.
+
+**Ukeplan:** egen side, åpnes øverst i Trening. Én uke om gangen, tolv uker tilbake og åtte fram. Planlegges med pluss på dagen: en fast økt, annen styrkeøkt, løping eller annet, med valgfri beskrivelse («6 km rolig»). En planlagt økt får hake når en økt av samme type er gjort samme dag. Styrkeøkter i dag kan startes derfra. En tom uke kan fylles med «Kopier uka før». Planen vises ikke på I dag eller i Kalender.
 
 **Logging:**
 
@@ -114,7 +120,9 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 - Pluss og minus, og mulighet til å skrive tall direkte. Vektsteg per øvelse.
 - Endrer du vekt, følger de neste ufullførte settene med. Reps gjør ikke det.
 - «Sett fullført» starter pausen, som kan hoppes over. Den er 90 sekunder til noe annet er valgt for øvelsen. Lyd når den er over, bare mens appen er åpen (iPhone støtter ikke vibrasjon her).
-- «Mer» på en øvelse: pausetid, notat, oppvarmingssett, bytt, flytt og fjern. Pausetid og notat hører til øvelsen og synkes (`settings`).
+- «Reps igjen» (0, 1, 2, 3, 4+) er et frivillig valg på én linje i settet (`rir`, der 4 betyr 4 eller flere). Fylles aldri ut fra forrige gang, men vises ved forrige resultat. Ikke på oppvarming eller øvelser på tid.
+- Notatet hører til økten (`note`), ikke øvelsen. Det skrives under øvelsene, i skjemaet for løping og annet, og ved redigering.
+- «Mer» på en øvelse: pausetid, oppvarmingssett, bytt, flytt og fjern. Pausetid hører til øvelsen og synkes (`settings`).
 - Oppvarmingssett (`warm`) teller ikke i volum, 1RM eller antall sett.
 - Skjermen holdes på under økten, til det har gått 30 minutter uten et sett.
 - Etter tre timer spør appen om økten er glemt. Den regnes da som ferdig ett minutt etter siste sett.
@@ -145,9 +153,9 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `data` er posten slik den ligger på telefonen, så nye felter i appen ikke krever endringer i databasen. `rev` er et løpenummer databasen setter, og appen henter alt med høyere nummer enn det siste den har sett. Er en post endret to steder, vinner den nyeste.
 
-- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, og øvelser med sett. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
-- `favorites`, `profile`, `settings` (pausetid og notat per øvelse) og `templates` (faste økter): én post hver, med fast id
-- Pågående økt og kladd ligger bare på telefonen.
+- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, øvelser med sett, `feel` og `note`. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
+- `favorites`, `profile`, `settings` (pausetid per øvelse), `templates` (faste økter) og `plan` (ukeplanen): én post hver, med fast id. En post kan høyst være 20 000 tegn, så `trimPlan` fjerner de eldste planene
+- Pågående økt, kladd og hvilke økter det ikke skal spørres om, ligger bare på telefonen.
 - Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
 
 Garmin, skrevet av serveren og bare lesbart for eieren:
@@ -186,6 +194,12 @@ Stiene er bekreftet mot Garmins egen klient (`garmin/connect-personal-api-python
 - Puls gjennom en økt klippes ut av dagens pulsmålinger, for økter fra de siste 60 dagene.
 - Sett fra klokka brukes ikke.
 
+Dette ligger i svarene vi alt henter (`garmin_raw`), men brukes ikke i appen ennå. Kontrollert mot 192 løpeturer 27. desember 2026:
+
+- Per løpetur: høydemeter, antall runder, kadens, steglengde, raskeste 1, 5 og 10 km, tid i gange og løp, treningseffekt og `trainingEffectLabel` (blant annet AEROBIC_BASE, TEMPO, LACTATE_THRESHOLD og VO2MAX). Tid i pulssoner, treningsbelastning og watt finnes på alle turer fra 2025, og bare unntaksvis før.
+- Per natt og dag: leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, skritt og intensitetsminutter.
+- Tid og tempo for hver enkelt runde følger ikke med. Det krever et eget kall som ikke er testet.
+
 Slik henger det sammen: `supabase/functions/garmin` henter og oversetter (`map.js`, dekket av `tests/garmin.test.js`). `pg_cron` kaller den hver time på dagtid, og appen ber om henting når den åpnes og det er over 30 minutter siden sist. Endres funksjonen, må den legges ut i Supabase på nytt.
 
 Regler for henting:
@@ -193,22 +207,31 @@ Regler for henting:
 - Hent de siste 10 dagene hver gang, i så få kall som mulig, med pause mellom kallene. Ved 429, vent og prøv igjen.
 - Hent de siste dagene på nytt hver gang, siden klokka kan synke sent.
 - Bruk garmin_activity_id, så ingenting lagres dobbelt.
+- Følelse og notat på en klokkeøkt flyttes med når den slås sammen med en manuell økt (`applyRemote` i `js/db.js`).
 - Styrkeøkt fra klokka som overlapper med en manuell økt: slå dem sammen. Sett og vekt fra appen gjelder, puls og varighet fra Garmin. Mangler den manuelle økten klokkeslett, slås de sammen bare når den er den eneste styrkeøkten den dagen.
 - Aktiviteter Eirik har endret eller slettet i appen, hentes ikke på nytt.
 - Vis når data sist ble hentet. Varsle i appen 14 dager før nøkkelen utløper, og når henting feiler.
 
-## Rekkefølge
+## Status
 
-1. Appen på telefonen: alle skjermer, logging, kalender og redigering, med lokal lagring. Helse viser tom tilstand.
-2. Supabase: innlogging, database, synk og sikkerhetskopi.
-3. Garmin: test nøkkelen og svarene først, deretter søvn, stress, VO2-maks og aktiviteter.
-4. Finpuss: etter at Eirik har brukt appen på ekte økter.
+Ferdig: appen på telefonen, Supabase med innlogging og synk, og Garmin. Nå: finpuss etter at Eirik har brukt appen på ekte økter. Egne øvelser legges inn i `program.js` når Eirik sier fra.
 
-Fullfør og test én fase før neste. Eirik godkjenner overgangen.
+## Treneren
+
+Skal være god på både løping og styrke, og gi råd som bygger på Eiriks egne data. Ikke bygget. Prinsipper når den skal lages:
+
+- Koden regner, KI-en forklarer. Løpsmengde, styrkeutvikling, volum og restitusjon mot eget normalnivå regnes ut i kode med tester. KI-en får ferdige tall.
+- En profil med mål, dager i uka, tid, utstyr, skader og erfaring.
+- Løping og styrke ses i sammenheng, blant annet hvor tett de ligger.
+- Faste grenser i koden for hvor fort vekt og løpsmengde kan øke. Ved smerte skal den ikke presse videre.
+- Hvert råd viser til Eiriks tall, gir én konkret endring og sier hvor sikkert det er. Mangler det data, skal den si det eller spørre.
+- Råd lagres med hva som var ventet, og sjekkes mot resultatet etter noen uker.
+- Forslag til økter legges i ukeplanen, og bare når Eirik godtar dem.
+- KI-en kalles fra serveren, aldri fra appen, og nøkkelen er en hemmelighet i Supabase. Pris og hvilke data som sendes ut, må Eirik godkjenne først.
 
 ## Når noe er ferdig
 
 - Bygg og tester går gjennom.
-- Skjermen er sammenlignet med prototypen i 390 × 844.
+- Skjermen er sett på i 390 × 844, og passer med resten av appen.
 - Det er trykket gjennom, også med tomme data, lange navn og uten nett.
 - Endringen er publisert, og Eirik får lenken og én setning om hva han bør teste.

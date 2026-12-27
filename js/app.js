@@ -10,7 +10,7 @@ import { dismiss, isLeaving, listen, swallow } from './gestures.js';
 import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training } from './views/tabs.js';
-import { ask, detail, list, logging, mini, picker, sheets, template } from './views/overlays.js';
+import { ask, detail, list, logging, mini, picker, sheets, template, weekPlan } from './views/overlays.js';
 import { line } from './views/ui.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -19,7 +19,7 @@ const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'
 
 function draw() {
   if (!S.ready) return;
-  const m = mini(), layers = [list(), detail(), logging(), template(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), weekPlan(), detail(), logging(), template(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   /** @param {string} html @param {boolean} covered */
   const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
   render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
@@ -41,6 +41,8 @@ const ACT = {
   'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-up': (i) => A.raiseExercise(+i), 'tpl-drop': (i) => A.dropExercise(+i), 'tpl-plan': (i, f, d) => A.stepPlan(+i, /** @type {'sets'|'reps'} */ (f), +d),
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
+  rir: (i, j, n) => A.setRir(+i, +j, +n), rate: (f) => A.rate(/** @type {import('./calc.js').Feel} */ (f)), 'rate-skip': A.skipRating, feel: (id, f) => A.setFeel(id, /** @type {import('./calc.js').Feel} */ (f) || undefined),
+  plan: A.openPlan, 'plan-close': () => A.set({ planWeek: null }), 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
   yes: () => A.answer(true), no: () => A.answer(false),
 };
 /** Ark glir ut før de lukkes. @param {string} name @param {string[]} args */
@@ -51,7 +53,7 @@ function act(name, args) {
 listen(root, { close: (name) => ACT[name]?.(), month: (n) => A.moveMonth(n) });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
 let outside = false;
-root.addEventListener('pointerdown', (e) => { outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement); });
+root.addEventListener('pointerdown', (e) => { outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
 root.addEventListener('click', (e) => {
   if (swallow(e) || isLeaving()) return;
   if (e.target instanceof HTMLElement && e.target.dataset.outside) {
@@ -71,9 +73,10 @@ root.addEventListener('input', (e) => {
   else if (name === 'minutes') A.setMinutes(t.value);
   else if (name === 'tpl-name') A.nameTemplate(t.value);
   else if (name === 'query') A.set({ query: t.value });
-  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'|'date'} */ (a), t.value);
+  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'|'date'|'note'} */ (a), t.value);
   else if (name === 'draft') A.setDraft(/** @type {'name'|'date'} */ (a), t.value);
   else if (name === 'note') A.setNote(t.value);
+  else if (name === 'plan') A.setPlanForm(/** @type {'name'|'detail'|'date'} */ (a), t.value);
   // Avvist dato: feltet settes tilbake.
   if (t.type === 'date') A.redraw();
 });
@@ -116,7 +119,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl && !S.planForm) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, previous, runSum, runWeeks, setsPerMuscle, setsVolume, totals, volume } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, toRate, totals, trimPlan, volume } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -49,4 +49,25 @@ test('løping: tempo er samlet tid delt på samlet distanse, og puls vektes ette
   assert.equal(b.km, 15); near(b.pace, 340); near(b.hr, (150 * 1500 + 160 * 3600) / 5100);
   assert.deepEqual([c.from, c.to, c.count, c.km, c.pace, c.hr], ['2026-12-21', '2026-12-27', 1, 4, 300, null]);
   assert.equal(runSum([]).pace, null);
+});
+test('spør bare om nye løpe- og styrkeøkter fra før appen ble åpnet', () => {
+  const now = 100 * 864e5, a = (id, ago, more = {}) => w(id, '2026-12-20', null, { source: 'manual', createdAt: now - ago * 864e5, ...more });
+  assert.equal(toRate([a('a', 1)], now, [])?.id, 'a');
+  assert.equal(toRate([a('a', 2), a('b', 1)], now, [])?.id, 'b');
+  assert.equal(toRate([a('a', 2), a('b', 1)], now, ['b'])?.id, 'a');
+  for (const x of [a('ny', -0.01), a('gammel', 4), a('ski', 1, { type: 'annet' }), a('svart', 1, { feel: 'tung' })]) assert.equal(toRate([x], now, []), null, x.id);
+  assert.equal(toRate([a('klokke', 1, { source: 'garmin' }), a('app', 1, { feel: 'lett' })], now, []), null);
+  assert.equal(toRate([a('klokke', 1, { source: 'garmin', type: 'lop' })], now, [])?.id, 'klokke');
+});
+test('ukeplan: hver økt teller for én plan, samme faste økt først', () => {
+  const p = (id, type, templateId = null, date = '2026-12-22') => ({ id, date, type, templateId, name: id });
+  const plan = [p('styrke', 'styrke'), p('bein', 'styrke', 'bein'), p('løp', 'lop'), p('feil dag', 'lop', null, '2026-12-23')];
+  assert.deepEqual([...planDone(plan, [w('1', '2026-12-22', null, { templateId: 'bein' })])], ['bein']);
+  assert.deepEqual([...planDone(plan, [w('1', '2026-12-22', null, { templateId: 'bein' }), w('2', '2026-12-22', null, { templateId: 'x' }), w('3', '2026-12-22', null, { type: 'lop' })])].sort(), ['bein', 'løp', 'styrke']);
+  assert.equal(planDone(plan, []).size, 0);
+});
+test('ukeplanen holdes under grensen i databasen', () => {
+  const list = Array.from({ length: 300 }, (_, i) => ({ id: String(i), date: i < 10 ? '2026-01-01' : i < 150 ? '2026-12-01' : '2026-12-29', type: 'lop', templateId: null, name: 'Løpetur', detail: 'ø'.repeat(80) })), out = trimPlan(list, '2026-12-27');
+  assert.ok(new TextEncoder().encode(JSON.stringify(out)).length <= 18000); assert.equal(out.at(-1).id, '299'); assert.ok(!out.some((x) => +x.id < 10));
+  assert.equal(trimPlan(list.slice(0, 20), '2026-12-27').length, 10);
 });

@@ -1,7 +1,9 @@
 import { addDays, weekStart } from './dates.js';
 
 // Beregninger. Alt her er dekket av tester.
-/** warm: oppvarming, som ikke teller i volum, 1RM eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
+/** warm: oppvarming, som ikke teller i volum, 1RM eller antall sett. rir: reps igjen, 4 betyr 4 eller flere. @typedef {{kg:number, reps:number, warm?:boolean, rir?:number}} DoneSet */
+/** @typedef {'lett'|'middels'|'tung'} Feel */
+/** En økt i ukeplanen. detail er fritekst, som «6 km rolig». @typedef {{id:string, date:string, type:'styrke'|'lop'|'annet', templateId:string|null, name:string, detail?:string}} Planned */
 /** @typedef {{id:string, sets:DoneSet[]}} DoneExercise */
 /**
  * @typedef {Object} Workout
@@ -21,6 +23,8 @@ import { addDays, weekStart } from './dates.js';
  * @property {number|null} [avgHr]
  * @property {number|null} [maxHr]
  * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
+ * @property {Feel} [feel] hvor tung økten føltes
+ * @property {string} [note]
  * @property {number} createdAt
  * @property {number} updatedAt
  * @property {number} [deletedAt]
@@ -83,3 +87,28 @@ export const runWeeks = (log, today, weeks) => Array.from({ length: weeks }, (_,
   const from = addDays(weekStart(today), 7 * (i - weeks + 1)), to = addDays(from, 6);
   return { from, to, ...runSum(log.filter((w) => w.date >= from && w.date <= to)) };
 });
+
+const RATE_DAYS = 3;
+/** Neste økt appen skal spørre om følelsen på: nyeste løpe- eller styrkeøkt uten svar, lagt inn før appen ble åpnet og ikke eldre enn tre dager.
+ * @param {Workout[]} log @param {number} opened da appen ble åpnet @param {string[]} skipped */
+export function toRate(log, opened, skipped) {
+  // En styrkeøkt fra klokka som også er logget i appen, slås snart sammen med den.
+  const twin = (/** @type {Workout} */ w) => w.source === 'garmin' && w.type === 'styrke' && log.some((m) => m.source === 'manual' && m.type === 'styrke' && m.date === w.date);
+  return [...log].reverse().find((w) => w.type !== 'annet' && !w.feel && w.createdAt < opened && w.createdAt > opened - RATE_DAYS * 864e5 && !skipped.includes(w.id) && !twin(w)) ?? null;
+}
+/** Hvilke planlagte økter som er gjort. Hver økt teller for én plan samme dag: først samme faste økt, så samme type. @param {Planned[]} plan @param {Workout[]} log @returns {Set<string>} */
+export function planDone(plan, log) {
+  /** @type {Set<string>} */ const done = new Set(), used = new Set();
+  for (const exact of [true, false]) for (const p of plan) {
+    if (done.has(p.id)) continue;
+    const w = log.find((x) => !used.has(x.id) && x.date === p.date && x.type === p.type && (!exact || (!!p.templateId && x.templateId === p.templateId)));
+    if (w) { done.add(p.id); used.add(w.id); }
+  }
+  return done;
+}
+/** Databasen tar høyst 20 000 tegn per post. Planer eldre enn tolv uker fjernes, og de eldste først om det fortsatt er for mye. @param {Planned[]} plan @param {string} today @param {number} [max] */
+export function trimPlan(plan, today, max = 18000) {
+  const list = plan.filter((p) => p.date >= addDays(today, -84)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), size = () => new TextEncoder().encode(JSON.stringify(list)).length;
+  while (list.length && size() > max) list.shift();
+  return list;
+}

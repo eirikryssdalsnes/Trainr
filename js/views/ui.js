@@ -32,4 +32,10 @@ export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? (vol
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** @param {Workout} w @param {string} right */
 export const row = (w, right) => { const [big, unit] = headline(w); return `<button class="row t-${w.type}" data-act="open:${w.id}"><span class="disc">${pic(workoutIcon(w), 36)}</span><span class="grow"><span class="row-name">${esc(w.name)}</span><span class="row-big">${big}<small>${unit}</small></span></span><span class="row-when">${right}</span></button>`; };
+/** @type {[import('../calc.js').Feel, string][]} */
+export const FEELS = [['lett', 'Lett'], ['middels', 'Middels'], ['tung', 'Tung']];
+/** @param {number} n */
+export const rirText = (n) => (n >= 4 ? '4+' : String(n));
+/** @param {string} field @param {string|undefined} v */
+export const noteField = (field, v) => `<label class="name">Notat<textarea data-input="${field}" rows="2" maxlength="500">\n${esc(v)}</textarea></label>`;
 export { esc, num, setsText };

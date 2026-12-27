@@ -1,6 +1,6 @@
 // De fire fanene.
-import { S, activeTemplates, planOf, templateIcon } from '../state.js';
-import { totals, history, runSum, runWeeks, setsPerMuscle } from '../calc.js';
+import { S, activeTemplates, planOf, planOfWeek, templateIcon } from '../state.js';
+import { totals, history, planDone, runSum, runWeeks, setsPerMuscle } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
 import { MUSCLES, exercise, shortName } from '../data/program.js';
@@ -71,8 +71,13 @@ export function calendar() {
 </div>`;
 }
 
+function planCard() {
+  const mine = planOfWeek(weekStart(S.today)), n = planDone(mine, S.log).size;
+  return `<button class="row plan-link" data-act="plan"><span class="grow"><b>Ukeplan</b><span class="s14">${mine.length ? `${n} av ${mine.length} gjort denne uka` : 'Ingenting planlagt denne uka'}</span></span>${line(D.right)}</button>`;
+}
 export function training() {
   return `<div class="screen" data-key="trening"><h1 class="alone">Trening</h1>
+  ${planCard()}
   ${activeTemplates().map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[templateIcon(t)], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
   <div class="tpl-btns"><button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button><button class="tpl-btn" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}">Rediger</button></div>
   ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id), n = planOf(t, id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${n.sets} × ${n.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
