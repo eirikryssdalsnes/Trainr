@@ -83,6 +83,7 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 - Skrift: systemskrift (-apple-system, deretter Inter), med like brede tall.
 - Avrunding: kort 22 px, rader 18 px, knapper helt runde. Trykkflater minst 44 px. Skrift i felt minst 16 px, så iPhone ikke zoomer.
 - Ta hensyn til trygge soner øverst og nederst på iPhone.
+- Trykk utenfor et ark eller et spørsmål er det samme som lukkeknappen. Er tastaturet oppe, lukkes bare det først.
 - Tall skrives på norsk: 82,5 kg, 2 480 kg.
 
 ### Ikoner

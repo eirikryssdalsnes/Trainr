@@ -74,7 +74,7 @@ export function picker() {
 }
 
 /** @param {string} title @param {string} sub @param {string} close @param {string} body @param {string} cls */
-const sheet = (title, sub, close, body, cls) => `<div class="shade"><div class="sheet ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar44 p0">${round(close, 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${title}</div><div class="s14">${sub}</div></div></div>${body}</div></div>`;
+const sheet = (title, sub, close, body, cls) => `<div class="shade" data-outside="${close}"><div class="sheet ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar44 p0">${round(close, 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${title}</div><div class="s14">${sub}</div></div></div>${body}</div></div>`;
 export function sheets() {
   if (S.adding) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
@@ -88,7 +88,7 @@ export function sheets() {
 }
 export function ask() {
   const a = S.ask; if (!a) return '';
-  return `<div class="shade pad"><div class="ask" role="alertdialog" aria-modal="true" aria-label="${esc(a.title)}"><div class="ask-t">${esc(a.title)}</div><button class="main b52${a.bad ? ' bad' : ''}" data-act="yes">${a.yes}</button><button class="no-btn" data-act="no">${a.no}</button></div></div>`;
+  return `<div class="shade pad" data-outside="no"><div class="ask" role="alertdialog" aria-modal="true" aria-label="${esc(a.title)}"><div class="ask-t">${esc(a.title)}</div><button class="main b52${a.bad ? ' bad' : ''}" data-act="yes">${a.yes}</button><button class="no-btn" data-act="no">${a.no}</button></div></div>`;
 }
 export function mini() {
   const s = S.session; if (!s || !s.min) return '';

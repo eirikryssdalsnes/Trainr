@@ -1,5 +1,5 @@
 // Laget av tools/build-sw.mjs. Ikke endre for hånd.
-const VERSION = 'trainr-db5de91881da';
+const VERSION = 'trainr-b681c04b1377';
 const FILES = ["./","css/app.css","icons/trainr-180.png","icons/trainr-192.png","icons/trainr-512.png","js/account.js","js/app.js","js/calc.js","js/data/avatars.js","js/data/icons.js","js/data/program.js","js/dates.js","js/db.js","js/format.js","js/morph.js","js/state.js","js/sync/api.js","js/sync/config.js","js/sync/sync.js","js/views/account.js","js/views/overlays.js","js/views/tabs.js","js/views/ui.js","manifest.webmanifest"];
 // Alle filene hentes ferske før en ny versjon tas i bruk, så to versjoner aldri blandes.
 self.addEventListener('install', (e) => e.waitUntil((async () => {

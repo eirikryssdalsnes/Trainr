@@ -40,7 +40,14 @@ const ACT = {
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
   yes: () => A.answer(true), no: () => A.answer(false),
 };
+// Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
+let outside = false;
+root.addEventListener('pointerdown', (e) => { outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement); });
 root.addEventListener('click', (e) => {
+  if (e.target instanceof HTMLElement && e.target.dataset.outside) {
+    if (outside) ACT[e.target.dataset.outside](); else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    return;
+  }
   const b = /** @type {Element} */ (e.target).closest?.('[data-act]');
   if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
   const [name, ...args] = (b.getAttribute('data-act') || '').split(':');
