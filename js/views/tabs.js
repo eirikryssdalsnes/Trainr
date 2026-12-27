@@ -12,8 +12,6 @@ import { D, esc, line, num, pic, play, round, row, setsText, when, workoutIcon }
 const lastOf = (id) => S.log.filter((w) => w.templateId === id).pop();
 /** @param {import('../data/program.js').Template} t */
 const templateSub = (t) => { const l = lastOf(t.id); return `${t.exercises.length} ${t.exercises.length === 1 ? 'øvelse' : 'øvelser'}${l ? ', sist ' + longDate(l.date, S.today) : ''}`; };
-/** Den faste økten det er lengst siden sist. */
-const nextTemplate = () => activeTemplates().sort((a, b) => (lastOf(a.id)?.date ?? '').localeCompare(lastOf(b.id)?.date ?? ''))[0];
 /** @param {string} text */
 const empty = (text) => `<div class="empty">${text}</div>`;
 /** @param {string} label @param {string} act @param {boolean} on @param {string} [cls] */
@@ -38,7 +36,7 @@ function tiles() {
     + (st ? `<button class="card tile" data-act="health"><b>Stress</b><span class="tile-s">Snitt ${dayName(st.date)}</span><span class="tile-v near stress">${st.v}<small class="word">${stressWord(st.v)}</small></span>${bars(lastDays(R, 'stress', addDays(S.today, -1), 7), 146, 56, 9, 'str', 'Stress siste 7 dager')}<span class="tile-f">Siste 7 dager</span></button>` : none('Stress', 'stress', latest(R, 'stress', S.today)));
 }
 export function today() {
-  const mon = weekStart(S.today), n = nextTemplate();
+  const mon = weekStart(S.today);
   const week = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = addDays(mon, i), w = S.log.find((x) => x.date === d), now = d === S.today;
     return `<button data-act="day:${d}" aria-label="${DAYS[weekday(d)]}: ${w ? esc(w.name) : 'ingen økt'}"><span>${'MTOTFLS'[i]}</span><span class="wk ${w ? 'has t-' + w.type : now ? 'now' : ''}">${pic(w ? workoutIcon(w) : now ? I.tom : I.hvile, 28)}</span></button>`;
@@ -47,7 +45,6 @@ export function today() {
   return `<div class="screen" data-key="idag">
   <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div>${me()}</div>
   <div class="card week"><div class="spread base"><b>Denne uka</b><span class="week-n">${count} ${count === 1 ? 'økt' : 'økter'}</span></div><div class="seven">${week}</div></div>
-  ${n ? `<div class="card next">${pic(I[templateIcon(n)], 46)}<div class="grow"><div class="next-name">${esc(n.name)}</div><div class="sub">${templateSub(n)}</div></div><button class="play" data-act="begin:${n.id}" aria-label="Start ${esc(n.name)}">${play}</button></div>` : ''}
   <div class="two">${tiles()}</div>
   <div class="spread head"><h2>Siste økter</h2>${S.log.length ? '<button class="link" data-act="tab:kalender">Vis alle</button>' : ''}</div>
   ${S.log.slice(-4).reverse().map((w) => row(w, when(w.date, S.today))).join('') || empty('Ingen økter ennå')}

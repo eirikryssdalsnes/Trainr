@@ -55,7 +55,6 @@ h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.6px; } .alone { marg
 .week button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--fg3); }
 .wk { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--s2); color: var(--fg4); }
 .wk.now { border-color: var(--ac); } .wk.has { background: var(--t); border-color: var(--t); color: var(--c); }
-.next { background: var(--card); display: flex; align-items: center; gap: 14px; } .next-name { font-size: 20px; font-weight: 600; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tile { text-align: left; padding: 14px 16px; } .tile b { display: block; } .tile-v { display: block; margin-top: 8px; font-size: 27px; font-weight: 500; }
 .sleep { color: var(--rec); } .stress { color: var(--str); } .run { color: var(--run); }
@@ -145,7 +144,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 @media (max-width: 359px) { .cal-top h1 { font-size: 22px; } .set-in { grid-template-columns: 1fr; } .set .now { font-size: 14px; } .seven .wk { width: 34px; height: 34px; } }
 
 /* Hovedfargen */
-.week-n, .link, .next > svg, .tpl-top > svg, .ex-line > svg, .ex-top > svg, .sq, .day-head .round, .sums div:first-child b, .now:not(.sel) .num,
+.week-n, .link, .tpl-top > svg, .ex-line > svg, .ex-top > svg, .sq, .day-head .round, .sums div:first-child b, .now:not(.sel) .num,
 .stats3 div:first-child b, .delta, .trend:last-child .arrow, .trend:last-child b, .pill, .txt:not(.dim2), .add-ex, nav .on { color: var(--ac); }
 .tpl-btn { color: var(--txt); }
 .trend.stress .trend-l, .trend.run .trend-l { color: var(--fg); }

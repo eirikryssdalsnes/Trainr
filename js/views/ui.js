@@ -18,10 +18,12 @@ export const round = (act, label, d, cls = '') => `<button class="round ${cls}" 
 
 /** @param {string|null} id */
 const iconOf = (id) => { const t = templateById(id); return t ? templateIcon(t) : 'overkropp'; };
-/** @param {string} [s] */
-const sportIcon = (s = '') => (/tennis|squash|padd?el|badminton|pickleball|racket/.test(s) ? 'racket' : /walking|hiking/.test(s) ? 'tur' : 'ski');
+/** Navn hos Garmin først, ellers det økten heter. Rekkefølgen teller. @type {[RegExp, string][]} */
+const SPORTS = [[/tennis/, 'tennis'], [/squash|racquetball|badminton|pickle/, 'squash'], [/padd?el/, 'padel'], [/backcountry|topptur|randon/, 'topptur'], [/resort|snowboard|alpin|slalom/, 'alpint'], [/ski|langrenn/, 'ski'], [/gåtur/, 'ga'], [/hiking|fjell|tur\b/, 'tur'], [/walk|gange/, 'ga'], [/cycl|bik|sykk|spinning/, 'sykkel'], [/swim|svøm/, 'svom']];
+/** @param {string} s */
+const sportIcon = (s) => SPORTS.find(([r]) => r.test(s.toLowerCase()))?.[1] ?? 'klokke';
 /** @param {Workout} w */
-export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(w.sport)] : I[iconOf(w.templateId)]);
+export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(w.sport && w.sport !== 'other' ? w.sport : w.name)] : I[iconOf(w.templateId)]);
 /** @param {Workout} w */
 export const setCount = (w) => w.exercises.reduce((a, e) => a + e.sets.length, 0);
 /** Volum, eller antall sett når økten bare har kroppsvekt. @param {Workout} w */

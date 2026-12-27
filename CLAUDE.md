@@ -88,13 +88,13 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 
 ### Ikoner
 
-Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil.
+Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil. Aktiviteter får ikon etter Garmins navn på idretten, ellers etter navnet på økten (`SPORTS` i `js/views/ui.js`).
 
 ## Skjermer og funksjon
 
 Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
-**I dag:** denne uka, neste økt med startknapp, søvn, stress og siste økter. Ikke fyll på med mer.
+**I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik.
 
 **Kalender:** måned med merker per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
