@@ -1,11 +1,11 @@
 // Øvelsene, og de faste øktene appen starter med.
 // Behold id-ene: historikken er knyttet til dem.
 
-/** kind: 'body' er kroppsvekt (kg er ekstra vekt), 'time' er sekunder i stedet for reps. favorite: favoritt fra start. also: andre navn søket finner.
- * @typedef {{kind?:'body'|'time', favorite?:boolean, also?:string}} Extra */
+/** kind: 'body' er kroppsvekt (kg er ekstra vekt), 'time' er sekunder i stedet for reps. favorite: favoritt fra start. also: andre navn søket finner. short: navnet i loggingen når det fulle er for langt.
+ * @typedef {{kind?:'body'|'time', favorite?:boolean, also?:string, short?:string}} Extra */
 /** @typedef {{name:string, muscle:string, step:number, first:number, sets:number, reps:number} & Extra} Exercise */
 /** icon settes bare på de to første. Ellers brukes ikonet til første øvelse. deleted: beholdes så gamle økter får riktig ikon.
- * @typedef {{id:string, name:string, icon?:string, exercises:string[], deleted?:boolean}} Template */
+ * @typedef {{id:string, name:string, icon?:string, exercises:string[], plan?:Record<string, {sets:number, reps:number}>, deleted?:boolean}} Template */
 
 /**
  * step: hvor mye pluss og minus endrer vekten.
@@ -19,7 +19,7 @@ export const EXERCISES = {
   // Bryst
   benk: x('Benkpress', 'Bryst', 2.5, 20, 4, 8, { favorite: true, also: 'bench press' }),
   benkmanual: x('Benkpress med manualer', 'Bryst', 2, 10, 3, 10, { favorite: true, also: 'dumbbell press' }),
-  skra: x('Skråbenkpress med manualer', 'Bryst', 2, 10, 3, 10, { favorite: true, also: 'skråbenk incline' }),
+  skra: x('Skråbenkpress med manualer', 'Bryst', 2, 10, 3, 10, { favorite: true, also: 'skråbenk incline', short: 'Skråbenk, manualer' }),
   skrastang: x('Skråbenkpress med stang', 'Bryst', 2.5, 20, 3, 8, { also: 'incline' }),
   decline: x('Decline benkpress', 'Bryst', 2.5, 20, 3, 8, { also: 'nedoverbenk' }),
   brystpress: x('Brystpress i maskin', 'Bryst', 5, 20, 3, 10, { favorite: true, also: 'chest press' }),
@@ -37,16 +37,16 @@ export const EXERCISES = {
   chinup: x('Chin-ups', 'Rygg', 2.5, 5, 3, 6, { kind: 'body', also: 'chin ups chins kroppsheving' }),
   roing: x('Sittende kabelroing', 'Rygg', 2.5, 20, 3, 10, { favorite: true, also: 'sittende roing seated cable row' }),
   roingmaskin: x('Roing i maskin', 'Rygg', 5, 20, 3, 10, { favorite: true, also: 'machine row seated row' }),
-  stangroing: x('Foroverbøyd roing med stang', 'Rygg', 2.5, 20, 3, 8, { also: 'barbell row bent over' }),
+  stangroing: x('Foroverbøyd roing med stang', 'Rygg', 2.5, 20, 3, 8, { also: 'barbell row bent over', short: 'Roing med stang' }),
   manualroing: x('Enarms roing med manual', 'Rygg', 2, 10, 3, 10, { also: 'dumbbell row' }),
   tbar: x('T-bar-roing', 'Rygg', 2.5, 10, 3, 10, { also: 't bar row' }),
-  strakenedtrekk: x('Nedtrekk med strake armer', 'Rygg', 2.5, 10, 3, 12, { also: 'straight arm pulldown' }),
+  strakenedtrekk: x('Nedtrekk med strake armer', 'Rygg', 2.5, 10, 3, 12, { also: 'straight arm pulldown', short: 'Nedtrekk, strake armer' }),
   mark: x('Markløft', 'Rygg', 2.5, 20, 3, 5, { also: 'deadlift' }),
   rygghev: x('Rygghev', 'Rygg', 2.5, 5, 3, 12, { kind: 'body', also: 'back extension' }),
   shrugs: x('Shrugs med manualer', 'Rygg', 2, 10, 3, 12, { also: 'skuldertrekk trapezius' }),
 
   // Skuldre
-  skulder: x('Skulderpress med manualer', 'Skuldre', 2, 10, 3, 9, { also: 'shoulder press' }),
+  skulder: x('Skulderpress med manualer', 'Skuldre', 2, 10, 3, 9, { also: 'shoulder press', short: 'Skulderpress, manualer' }),
   militar: x('Militærpress', 'Skuldre', 2.5, 20, 3, 6, { also: 'overhead press military' }),
   skuldermaskin: x('Skulderpress i maskin', 'Skuldre', 5, 10, 3, 10, { also: 'shoulder press' }),
   arnold: x('Arnoldpress', 'Skuldre', 2, 10, 3, 10, { also: 'arnold press' }),
@@ -54,7 +54,7 @@ export const EXERCISES = {
   sidehevkabel: x('Sidehev i kabel', 'Skuldre', 1.25, 2.5, 3, 14, { also: 'lateral raise cable' }),
   fronthev: x('Fronthev', 'Skuldre', 1, 5, 3, 12, { also: 'front raise' }),
   omvendtkabel: x('Omvendt flyes i kabel', 'Skuldre', 1.25, 2.5, 3, 12, { favorite: true, also: 'reverse fly rear delt bakside skulder' }),
-  omvendtmanual: x('Omvendt flyes med manualer', 'Skuldre', 1, 5, 3, 12, { also: 'reverse fly rear delt bakside skulder' }),
+  omvendtmanual: x('Omvendt flyes med manualer', 'Skuldre', 1, 5, 3, 12, { also: 'reverse fly rear delt bakside skulder', short: 'Omvendt flyes, manualer' }),
   omvendtmaskin: x('Omvendt flyes i maskin', 'Skuldre', 5, 10, 3, 12, { also: 'reverse pec deck rear delt bakside skulder' }),
   facepull: x('Face pull', 'Skuldre', 2.5, 10, 3, 15),
 
@@ -70,8 +70,8 @@ export const EXERCISES = {
 
   // Triceps
   triceps: x('Triceps pushdown', 'Triceps', 2.5, 10, 3, 12, { favorite: true, also: 'pulldown pressdown' }),
-  tricepsmanual: x('Sittende tricepspress over hodet', 'Triceps', 2, 8, 3, 10, { favorite: true, also: 'manual fransk press overhead extension' }),
-  tricepskabel: x('Tricepspress over hodet i kabel', 'Triceps', 2.5, 10, 3, 12, { favorite: true, also: 'overhead extension' }),
+  tricepsmanual: x('Sittende tricepspress over hodet', 'Triceps', 2, 8, 3, 10, { favorite: true, also: 'manual fransk press overhead extension', short: 'Tricepspress, manual' }),
+  tricepskabel: x('Tricepspress over hodet i kabel', 'Triceps', 2.5, 10, 3, 12, { favorite: true, also: 'overhead extension', short: 'Tricepspress, kabel' }),
   fransk: x('Liggende fransk press', 'Triceps', 2.5, 10, 3, 10, { favorite: true, also: 'skull crusher' }),
   smalbenk: x('Smal benkpress', 'Triceps', 2.5, 20, 3, 8, { also: 'close grip bench' }),
   kickback: x('Triceps kickback', 'Triceps', 1, 5, 3, 12),
@@ -119,3 +119,5 @@ export const MUSCLES = ['Bryst', 'Rygg', 'Skuldre', 'Biceps', 'Triceps', 'Bein',
 
 /** Tåler at en øvelse er fjernet fra lista, så gammel historikk fortsatt vises. @param {string} id @returns {Exercise} */
 export const exercise = (id) => EXERCISES[id] || { name: id, muscle: '', step: 2.5, first: 5, sets: 3, reps: 10 };
+/** @param {string} id */
+export const shortName = (id) => { const x = exercise(id); return x.short || x.name; };

@@ -1,9 +1,11 @@
 // De fire fanene.
-import { S, activeTemplates, templateIcon } from '../state.js';
-import { totals, history } from '../calc.js';
+import { S, activeTemplates, planOf, templateIcon } from '../state.js';
+import { totals, history, runSum, runWeeks, setsPerMuscle } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
-import { exercise } from '../data/program.js';
+import { MUSCLES, exercise, shortName } from '../data/program.js';
+import { pace } from '../format.js';
+import { getStatus } from '../sync/sync.js';
 import { lastDays, latest, mean, stressWord, weekTrend } from '../health.js';
 import { me } from './account.js';
 import { D, esc, line, num, pic, play, round, row, setsText, when, workoutIcon } from './ui.js';
@@ -46,7 +48,7 @@ export function today() {
   <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div>${me()}</div>
   <div class="card week"><div class="spread base"><b>Denne uka</b><span class="week-n">${count} ${count === 1 ? 'økt' : 'økter'}</span></div><div class="seven">${week}</div></div>
   <div class="two">${tiles()}</div>
-  <div class="spread head"><h2>Siste økter</h2>${S.log.length ? '<button class="link" data-act="tab:kalender">Vis alle</button>' : ''}</div>
+  <div class="spread head"><h2>Siste økter</h2>${S.log.length ? '<button class="link" data-act="list:alle">Vis alle</button>' : ''}</div>
   ${S.log.slice(-4).reverse().map((w) => row(w, when(w.date, S.today))).join('') || empty('Ingen økter ennå')}
 </div>`;
 }
@@ -62,7 +64,7 @@ export function calendar() {
   return `<div class="screen" data-key="kalender">
   <div class="spread cal-top"><h1>${name[0].toUpperCase() + name.slice(1)} <span class="dim">${y}</span></h1><div class="gap8">${round('month:-1', 'Forrige måned', D.left)}<button class="round" data-act="month:1" aria-label="Neste måned"${isNow ? ' disabled' : ''}>${line(D.right)}</button></div></div>
   <div class="sums"><div><span>Økter</span><b>${t.count}</b></div><div><span>Tid</span><b>${Math.floor(t.minutes / 60)}<small>T</small> ${t.minutes % 60}<small>MIN</small></b></div><div><span>Løping</span><b class="run">${num(t.runKm, 1)}<small>KM</small></b></div></div>
-  <div class="card cal"><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells">${cells}</div>
+  <div class="card cal"><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${S.monthDir > 0 ? ' in-r' : S.monthDir < 0 ? ' in-l' : ''}" data-key="${S.month}">${cells}</div>
   <div class="legend"><span><i class="m-styrke"></i>Styrke</span><span><i class="m-lop"></i>Løping</span><span><i class="m-annet"></i>Annet</span></div></div>
   <div class="spread day-head"><h2>${dayDate(S.day, S.today)}</h2>${S.day <= S.today ? `<button class="round" data-act="add" aria-label="Legg til økt denne dagen">${line(D.plus, 22)}</button>` : ''}</div>
   ${day.map((w) => row(w, Math.max(1, Math.round(w.durationSec / 60)) + ' min')).join('') || empty('Ingen økter denne dagen')}
@@ -73,7 +75,7 @@ export function training() {
   return `<div class="screen" data-key="trening"><h1 class="alone">Trening</h1>
   ${activeTemplates().map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[templateIcon(t)], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
   <div class="tpl-btns"><button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button><button class="tpl-btn" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}">Rediger</button></div>
-  ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${x.sets} × ${x.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
+  ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id), n = planOf(t, id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${n.sets} × ${n.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
   <button class="wide" data-act="begin:">Start tom økt</button>
   <button class="wide" data-act="tpl-edit:">Lag fast økt</button></div>`;
 }
@@ -83,24 +85,65 @@ function chart(pts, H = 150, t = 14, b = 126) {
   const W = 326, vs = pts.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs), span = daysBetween(pts[0].date, pts[pts.length - 1].date);
   const xy = pts.map((p) => [span ? 8 + daysBetween(pts[0].date, p.date) / span * (W - 16) : W / 2, hi > lo ? b - (p.v - lo) / (hi - lo) * (b - t) : (t + b) / 2]);
   const s = 'M' + xy.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L'), e = xy[xy.length - 1];
-  return { s, area: span ? `${s}L${e[0]} ${b + 10}L8 ${b + 10}Z` : 'M0 0', x: e[0], y: e[1], lo, hi };
+  return { xy, s, area: span ? `${s}L${e[0]} ${b + 10}L8 ${b + 10}Z` : 'M0 0', x: e[0], y: e[1], lo, hi };
+}
+/** Punktene fingeren kan lese av, og markøren. @param {number[][]} xy @param {string[]} labels */
+const points = (xy, labels) => `data-graph="${esc(JSON.stringify(xy.map((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), labels[i]])))}"`;
+/** @param {string} color */
+const cursor = (color) => `<g class="cur"><path stroke="var(--fg3)" stroke-width="1.5"></path><circle r="6" fill="var(--${color})" stroke="var(--s1)" stroke-width="2.5"></circle></g>`;
+const GRID = '<path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path>';
+/** @param {{from:string, to:string}} w */
+const weekName = (w) => (w.from.slice(0, 7) === w.to.slice(0, 7) ? `${parts(w.from).d}.–${shortDate(w.to)}` : `${shortDate(w.from)}–${shortDate(w.to)}`);
+function running() {
+  if (!S.log.some((w) => w.type === 'lop' && w.km)) return empty('Ingen løpeturer ennå');
+  const W = runWeeks(S.log, S.today, S.runPeriod), now = W[W.length - 1], four = runSum(S.log.filter((w) => w.date > addDays(S.today, -28) && w.date <= S.today)), all = runSum(S.log.filter((w) => w.date >= W[0].from)), k = S.runMetric;
+  /** @param {string} l @param {string|null} v @param {string} u @param {string} s @param {string} [c] */
+  const stat = (l, v, u, s, c = '') => `<div><span>${l}</span><b class="${c}">${v === null ? '–' : v + '<small>' + u + '</small>'}</b><em>${s}</em></div>`;
+  let graph = '', head = '', mid = '';
+  if (k === 'km') {
+    const hi = Math.max(...W.map((w) => w.km)), step = 326 / W.length, w = Math.min(14, step * 0.62), y = (/** @type {number} */ km) => 136 - w / 2 - km / (hi || 1) * (122 - w), xy = W.map((x, i) => [step * (i + 0.5), x.km ? y(x.km) : 136]);
+    graph = `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(xy, W.map((x) => `${num(x.km, 1)} km, ${weekName(x)}`))} role="img" aria-label="Løpte km per uke, mest ${num(hi, 1)}">${GRID}<path d="${W.map((x, i) => (x.km ? `M${xy[i][0].toFixed(1)} ${(136 - w / 2).toFixed(1)}V${y(x.km).toFixed(1)}` : '')).join('')}" stroke="var(--run)" stroke-width="${w.toFixed(1)}" stroke-linecap="round"></path>${cursor('run')}</svg>`;
+    head = `Snitt ${num(all.km / W.length, 1)} km`; mid = hi ? `Mest ${num(hi, 1)} km` : '';
+  } else {
+    // Raskere tempo vises høyere oppe.
+    const P = W.flatMap((x) => { const v = k === 'pace' ? x.pace : x.hr; return v === null ? [] : [{ date: x.from, v: k === 'pace' ? -v : v, w: x }]; }), t = (/** @type {number} */ v) => (k === 'pace' ? pace(Math.abs(v)) + ' /km' : Math.round(v) + ' bpm'), avg = k === 'pace' ? all.pace : all.hr;
+    if (P.length) {
+      const c = chart(P), bare = (/** @type {number} */ v) => t(v).split(' ')[0];
+      graph = `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, P.map((x) => `${t(x.v)}, ${weekName(x.w)}`))} role="img" aria-label="${k === 'pace' ? 'Tempo' : 'Puls'} per uke">${GRID}<path d="${c.s}" fill="none" stroke="var(--run)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('run')}</svg>`;
+      mid = c.lo === c.hi ? t(c.lo) : `${bare(k === 'pace' ? c.hi : c.lo)}–${t(k === 'pace' ? c.lo : c.hi)}`; head = avg ? `Snitt ${t(avg)}` : '';
+    }
+  }
+  return `<div class="stats3 runs">${stat('Denne uka', num(now.km, 1), 'KM', now.count === 1 ? '1 tur' : now.count + ' turer', 'run')}${stat('Tempo', four.pace ? pace(four.pace) : null, '/KM', 'snitt 4 uker')}${stat('Puls', four.hr ? String(Math.round(four.hr)) : null, 'BPM', 'snitt 4 uker')}</div>
+  <div class="card runs"><div class="spread"><div class="metric">${choice('Km', 'run-metric:km', k === 'km')}${choice('Tempo', 'run-metric:pace', k === 'pace')}${choice('Puls', 'run-metric:hr', k === 'hr')}</div><span class="delta">${head}</span></div>
+  ${graph ? `${graph}<div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${mid}</span><span>Denne uka</span></div>` : '<div class="chart-empty">Ingen data i perioden</div>'}
+  <div class="periods">${[[13, '3 mnd'], [26, '6 mnd'], [52, '1 år']].map(([n, l]) => choice(String(l), 'run-period:' + n, S.runPeriod === n)).join('')}</div></div>
+  <div class="spread head"><h2>Siste turer</h2><button class="link" data-act="list:lop">Vis alle</button></div>
+  ${S.log.filter((w) => w.type === 'lop').slice(-5).reverse().map((w) => row(w, `${w.km ? pace(w.durationSec / w.km) + ' /km<br>' : ''}${when(w.date, S.today)}`)).join('')}`;
+}
+/** Hver øvelse teller for hovedmuskelen sin. */
+function muscles() {
+  const mon = weekStart(S.today), of = (/** @type {string} */ id) => exercise(id).muscle, now = setsPerMuscle(S.log, of, mon, S.today), before = setsPerMuscle(S.log, of, addDays(mon, -28), addDays(mon, -1));
+  const R = MUSCLES.map((m) => ({ m, n: now[m] || 0, avg: (before[m] || 0) / 4 })), hi = Math.max(1, ...R.flatMap((r) => [r.n, r.avg]));
+  return `<h2 class="h-hist">Sett per muskelgruppe</h2><div class="card muscles"><div class="mus mus-h"><span></span><span></span><span>Nå</span><span>Snitt 4 uker</span></div>${R.map((r) => `<div class="mus"><span>${r.m}</span><span class="mus-b"><i style="width:${(r.n / hi * 100).toFixed(1)}%"></i>${r.avg ? `<u style="left:${(r.avg / hi * 100).toFixed(1)}%"></u>` : ''}</span><b>${r.n}</b><span class="dim">${num(r.avg, 1)}</span></div>`).join('')}</div>`;
 }
 function strength() {
-  const planned = activeTemplates().flatMap((t) => t.exercises), ids = [...new Set([...planned, ...S.log.flatMap((w) => w.exercises.map((e) => e.id))])];
-  const id = ids.includes(S.lift) ? S.lift : ids[0], H = history(S.log, id), last = H[H.length - 1], rm = S.metric === 'rm', kind = exercise(id).kind, unit = kind === 'time' ? 'sek' : kind ? 'reps' : 'kg';
+  // Det som ble trent sist, kommer først.
+  const planned = activeTemplates().flatMap((t) => t.exercises), ids = [...new Set([...[...S.log].reverse().flatMap((w) => w.exercises.map((e) => e.id)), ...planned])];
+  if (!ids.length) return empty('Ingen styrkeøkter ennå');
+  const id = S.lift && ids.includes(S.lift) ? S.lift : ids[0], H = history(S.log, id), last = H[H.length - 1], rm = S.metric === 'rm', kind = exercise(id).kind, unit = kind === 'time' ? 'sek' : kind ? 'reps' : 'kg';
   // Kroppsvekt og tid har ikke 1RM og volum. Da vises beste sett og sum i stedet.
   const best = (/** @type {typeof H[number]} */ h) => (kind ? Math.max(...h.sets.map((s) => s.reps)) : h.rm), sum = (/** @type {typeof H[number]} */ h) => (kind ? h.sets.reduce((a, s) => a + s.reps, 0) : h.vol);
   const pts = H.filter((h) => h.date > addDays(S.today, -S.period)).map((h) => ({ date: h.date, v: Math.round(rm ? best(h) : sum(h)) })), c = pts.length ? chart(pts) : null;
   const delta = pts.length > 1 ? pts[pts.length - 1].v - pts[0].v : null;
   /** @param {string} l @param {string|null} v @param {string} s */
   const stat = (l, v, s) => `<div><span>${l}</span><b>${v === null ? '–' : v + '<small>' + unit.toUpperCase() + '</small>'}</b><em>${s}</em></div>`;
-  return `<div class="chips bleed">${ids.map((k) => choice(esc(exercise(k).name), 'lift:' + k, k === id, 'chip')).join('')}</div>
+  return `<div class="chips bleed">${ids.map((k) => choice(esc(shortName(k)), 'lift:' + k, k === id, 'chip')).join('')}</div>
   <div class="stats3">${kind ? stat('Beste sett', last ? num(best(last)) : null, 'siste økt') + stat('Totalt', last ? num(sum(last)) : null, 'siste økt') : stat('Sist', last ? num(last.kg) : null, last ? last.sets.map((s) => s.reps).join(', ') + ' reps' : '') + stat('1RM', last ? num(last.rm, 0) : null, 'beregnet') + stat('Volum', last ? num(last.vol, 0) : null, 'siste økt')}</div>
   <div class="card"><div class="spread"><div class="metric">${choice(kind ? 'Beste sett' : 'Beregnet 1RM', 'metric:rm', rm)}${choice(kind ? 'Totalt' : 'Volum', 'metric:vol', !rm)}</div><span class="delta">${delta === null ? '' : (delta > 0 ? '+' : '') + num(delta, 0) + ' ' + unit}</span></div>
-  ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" role="img" aria-label="${esc(exercise(id).name)} fra ${pts[0].v} til ${pts[pts.length - 1].v} ${unit}"><path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path><path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)" stroke="var(--s1)" stroke-width="2.5"></circle></svg>
+  ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, pts.map((q) => `${num(q.v, 0)} ${unit}, ${shortDate(q.date)}`))} role="img" aria-label="${esc(exercise(id).name)} fra ${pts[0].v} til ${pts[pts.length - 1].v} ${unit}">${GRID}<path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('ac')}</svg>
   <div class="spread axis"><span>${shortDate(pts[0].date)}</span><span>${c.lo === c.hi ? num(c.lo, 0) : num(c.lo, 0) + '–' + num(c.hi, 0)} ${unit}</span><span>${pts.length > 1 ? shortDate(pts[pts.length - 1].date) : ''}</span></div>` : `<div class="chart-empty">${H.length ? 'Ingen økter i perioden' : 'Ingen økter ennå'}</div>`}
   <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([k, l]) => choice(String(l), 'period:' + k, S.period === k)).join('')}</div></div>
-  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}</div>` : ''}`;
+  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? muscles() : ''}`;
 }
 function health() {
   const mon = weekStart(S.today), R = rows(), G = S.health;
@@ -139,11 +182,12 @@ function health() {
   const left = G?.expires ? daysBetween(S.today, G.expires) : null;
   const foot = !G ? 'Garmin er ikke koblet til' : G.error === 'key' ? 'Garmin-nøkkelen virker ikke. Lag en ny, og legg den inn i Supabase.' : left !== null && left <= 14 ? `Garmin-nøkkelen går ut ${left <= 0 ? 'nå' : 'om ' + left + (left === 1 ? ' dag' : ' dager')}. Lag en ny, og legg den inn i Supabase.` : '';
   const got = G?.syncedAt ? `Hentet fra Garmin ${dateKey(G.syncedAt) === S.today ? '' : shortDate(dateKey(G.syncedAt)) + ' '}kl. ${timeOf(G.syncedAt)}` : '';
+  const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   return `${foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${stress}${vo2}
   <h2 class="h-trend">Trender</h2><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', voNow && num(voNow.v, 1), '', '', voNow && before ? Math.sign(Math.round((voNow.v - before.v) * 10)) : 0)}${trend('Body Battery', bb && String(Math.round(bb.v)), '', 'sleep', bb?.dir ?? 0)}${trend('Løping', num(km(mon), 1), 'KM/UKE', 'run', km(mon) - km(prev))}${trend('Styrke', String(n(mon)), 'ØKTER/UKE', '', n(mon) - n(prev))}</div>
-  <div class="foot">${G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}</div>`;
+  <div class="foot">${G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${miss ? `<div role="alert">${miss}</div>` : ''}${fetchBtn}</div>`;
 }
 export function progress() {
-  const s = S.dev === 'styrke';
-  return `<div class="screen dev" data-key="utvikling"><h1 class="alone">Utvikling</h1><div class="seg">${choice('Styrke', 'dev:styrke', s)}${choice('Helse', 'dev:helse', !s)}</div><div class="dev-body ${s ? '' : 'tight'}" data-key="${S.dev}">${s ? strength() : health()}</div></div>`;
+  const k = S.dev;
+  return `<div class="screen dev" data-key="utvikling"><h1 class="alone">Utvikling</h1><div class="seg three">${choice('Styrke', 'dev:styrke', k === 'styrke')}${choice('Løping', 'dev:lop', k === 'lop')}${choice('Helse', 'dev:helse', k === 'helse')}</div><div class="dev-body ${k === 'styrke' ? '' : 'tight'}" data-key="${k}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
 }

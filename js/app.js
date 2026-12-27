@@ -5,10 +5,12 @@ import * as sync from './sync/sync.js';
 import { account } from './views/account.js';
 import { S } from './state.js';
 import { render } from './morph.js';
+import { armSound, chime, keepAwake } from './device.js';
+import { dismiss, isLeaving, listen, swallow } from './gestures.js';
 import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training } from './views/tabs.js';
-import { ask, detail, logging, mini, picker, sheets, template } from './views/overlays.js';
+import { ask, detail, list, logging, mini, picker, sheets, template } from './views/overlays.js';
 import { line } from './views/ui.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -17,7 +19,7 @@ const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'
 
 function draw() {
   if (!S.ready) return;
-  const m = mini(), layers = [detail(), logging(), template(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), detail(), logging(), template(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   /** @param {string} html @param {boolean} covered */
   const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
   render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
@@ -29,29 +31,37 @@ function draw() {
 /** @type {Record<string, (...a: string[]) => void>} */
 const ACT = {
   tab: A.go, day: A.goDay, health: () => { S.dev = 'helse'; A.go('utvikling'); }, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
-  template: (openTemplate) => A.set({ openTemplate }), dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
+  template: (openTemplate) => A.set({ openTemplate }), dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'run-metric': (runMetric) => A.set({ runMetric }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
+  list: (type) => A.set({ list: { type, n: 40 } }), 'list-more': () => A.set({ list: S.list && { ...S.list, n: S.list.n + 40 } }), 'close-list': () => A.set({ list: null }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
   open: (detail) => A.set({ detail }), 'close-detail': () => A.set({ detail: null }), edit: A.editWorkout, delete: A.remove,
-  begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, finish: A.finish, discard: A.discard, 'close-draft': A.closeDraft,
-  exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => A.completeSet(+i, +j), 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
+  begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
+  exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); A.completeSet(+i, +j); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: A.swapExercise, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
-  'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-up': (i) => A.raiseExercise(+i), 'tpl-drop': (i) => A.dropExercise(+i),
+  'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-up': (i) => A.raiseExercise(+i), 'tpl-drop': (i) => A.dropExercise(+i), 'tpl-plan': (i, f, d) => A.stepPlan(+i, /** @type {'sets'|'reps'} */ (f), +d),
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
   yes: () => A.answer(true), no: () => A.answer(false),
 };
+/** Ark glir ut før de lukkes. @param {string} name @param {string[]} args */
+function act(name, args) {
+  const sheet = /** @type {HTMLElement|null} */ (root.querySelector(`[data-close="${CSS.escape(name)}"]`));
+  if (sheet) dismiss(sheet, () => ACT[name]()); else ACT[name]?.(...args);
+}
+listen(root, { close: (name) => ACT[name]?.(), month: (n) => A.moveMonth(n) });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
 let outside = false;
 root.addEventListener('pointerdown', (e) => { outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement); });
 root.addEventListener('click', (e) => {
+  if (swallow(e) || isLeaving()) return;
   if (e.target instanceof HTMLElement && e.target.dataset.outside) {
-    if (outside) ACT[e.target.dataset.outside](); else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (outside) act(e.target.dataset.outside, []); else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     return;
   }
   const b = /** @type {Element} */ (e.target).closest?.('[data-act]');
   if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
   const [name, ...args] = (b.getAttribute('data-act') || '').split(':');
-  ACT[name]?.(...args);
+  act(name, args);
 });
 root.addEventListener('input', (e) => {
   const t = /** @type {HTMLInputElement} */ (e.target);
@@ -61,7 +71,11 @@ root.addEventListener('input', (e) => {
   else if (name === 'minutes') A.setMinutes(t.value);
   else if (name === 'tpl-name') A.nameTemplate(t.value);
   else if (name === 'query') A.set({ query: t.value });
-  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'} */ (a), t.value);
+  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'|'date'} */ (a), t.value);
+  else if (name === 'draft') A.setDraft(/** @type {'name'|'date'} */ (a), t.value);
+  else if (name === 'note') A.setNote(t.value);
+  // Avvist dato: feltet settes tilbake.
+  if (t.type === 'date') A.redraw();
 });
 root.addEventListener('submit', (e) => { e.preventDefault(); U.submit(new FormData(/** @type {HTMLFormElement} */ (e.target))); });
 root.addEventListener('change', (e) => { const t = e.target; if (t instanceof HTMLInputElement && t.hasAttribute('data-photo') && t.files?.[0]) U.photo(t.files[0]); });
@@ -70,13 +84,17 @@ root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof H
 root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form) e.target.blur(); });
 
 // Klokka regnes alltid fra starttidspunktet.
-let resting = false;
+let resting = false, second = 0;
+const IDLE = 30 * 60000; // glemmes økten, skal ikke skjermen stå på
 setInterval(() => {
-  const s = S.session; if (!s) return;
-  const now = Date.now(), r = s.restUntil > now;
+  const s = S.session, now = Date.now();
+  if (now - second > 1000 || now < second) { second = now; keepAwake(!!s && now - Math.max(s.start, s.lastAt ?? 0) < IDLE); if (s) A.tick(); }
+  if (!s) { resting = false; return; }
+  const r = s.restUntil > now;
   document.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = clock((now - s.start) / 1000); });
   document.querySelectorAll('[data-rest]').forEach((el) => { el.textContent = clock(Math.ceil((s.restUntil - now) / 1000)); });
-  if (resting && !r) draw();
+  document.querySelectorAll('[data-rest-line]').forEach((el) => { /** @type {HTMLElement} */ (el).style.transform = `scaleX(${Math.max(0, Math.min(1, (s.restUntil - now) / (s.restMs || 90000)))})`; });
+  if (resting && !r) { if (s.restUntil && now - s.restUntil < 3000) chime(); draw(); }
   resting = r;
 }, 250);
 

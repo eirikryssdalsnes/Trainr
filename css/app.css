@@ -167,3 +167,33 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .phases .deep { background: #6e7460; } .phases .light { background: var(--rec); } .phases .rem { background: #e6eade; } .phases .awake { background: var(--fg3); }
 .phase-l { display: flex; justify-content: space-between; font-size: 13px; color: var(--fg2); padding-bottom: 8px; } .phase-l > span > span { display: block; color: var(--rec); } .phase-l .rem { color: #e6eade; } .phase-l .awake { color: var(--fg3); }
 .trend.sleep .trend-l { color: var(--fg); } .hr { margin-top: 10px; } .d-stats .stress { color: var(--str); } .warn { color: var(--fg); }
+
+/* Mer om en øvelse, plan, liste og løping */
+.two6.three { grid-template-columns: 1.2fr 1.1fr 0.7fr; } .note { min-height: 44px; padding: 4px 12px; text-align: left; font-size: 15px; color: var(--fg2); overflow-wrap: anywhere; }
+.rest-set { min-height: 60px; padding: 8px 10px 8px 16px; gap: 4px; } .rest-set > span { min-width: 62px; text-align: center; font-size: 20px; font-weight: 600; }
+.acts { background: var(--s2); border-radius: 18px; padding: 0 16px; } .acts button { display: block; width: 100%; min-height: 48px; text-align: left; font-weight: 500; } .acts button + button { border-top: 1px solid var(--s3); }
+.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 12px; } .plan + .ex-line { border-top: 1px solid var(--s2); } .plan-s { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; background: var(--s2); border-radius: 22px; font-weight: 600; font-size: 15px; } .plan-s .step { background: var(--s3); }
+.log .two { align-items: end; } input[type='date'] { text-align: left; -webkit-appearance: none; appearance: none; } input::-webkit-date-and-time-value { text-align: left; } input::-webkit-calendar-picker-indicator { display: none; }
+.l-rows { display: flex; flex-direction: column; gap: 10px; } .l-rows > * { flex-shrink: 0; } .l-month { font-size: 20px; margin: 10px 4px 0; } .l-month:first-child { margin-top: 0; }
+.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .row-when { text-align: right; } .delta { white-space: nowrap; } .card > .spread:has(.metric) { min-height: 44px; }
+.hist .txt { width: 100%; border-top: 1px solid var(--s2); } .foot .txt { display: block; margin: 0 auto; padding: 0 24px; }
+.mus { display: grid; grid-template-columns: 68px 1fr 30px 78px; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; } .mus b, .mus > :last-child { text-align: right; } .mus-h { min-height: 24px; font-size: 13px; color: var(--fg3); } .mus-h span { text-align: right; }
+.mus-b { position: relative; height: 8px; border-radius: 4px; background: var(--s2); } .mus-b i { display: block; height: 8px; border-radius: 4px; background: var(--ac); } .mus-b u { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg2); }
+
+/* Bevegelser */
+.pick { background: rgba(0, 0, 0, 0.7); cursor: pointer; } .pick-in { cursor: default; }
+.sheet, .pick-in { position: relative; } .sheet::before, .pick-in::before { content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--s3); }
+[data-close] > .bar44 { touch-action: none; } .cal { touch-action: pan-y; overflow: hidden; } [data-graph] { touch-action: pan-y; cursor: crosshair; }
+.cur { visibility: hidden; } .reading .cur { visibility: visible; } .reading .metric { display: none; }
+.rest { overflow: hidden; } .rest i { position: absolute; inset: 0; background: var(--btn); transform-origin: left; transition: transform 0.26s linear; } .rest > :not(i) { position: relative; }
+@keyframes up { from { transform: translateY(100%); } } @keyframes dim { from { background-color: transparent; } }
+@keyframes from-r { from { transform: translateX(60px); opacity: 0; } } @keyframes from-l { from { transform: translateX(-60px); opacity: 0; } }
+@keyframes fill { from { transform: scale(0.5); background: transparent; } } @keyframes tick { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } } @keyframes set-in { from { transform: translateY(14px); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet, .pick-in { animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); } .shade, .pick { animation: dim 0.2s; }
+  .in-r { animation: from-r 0.22s ease-out; } .in-l { animation: from-l 0.22s ease-out; }
+  .just .ring { animation: fill 0.28s cubic-bezier(0.2, 1.4, 0.4, 1); } .just .ring path { stroke-dasharray: 24; animation: tick 0.3s 0.08s ease-out backwards; } .set-on.in { animation: set-in 0.24s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .rest i { transition: none; } }
+.no.warm { font-size: 13px; }
+.runs .metric { gap: 10px; } .runs .metric button { min-width: 44px; text-align: left; }

@@ -1,5 +1,7 @@
+import { addDays, weekStart } from './dates.js';
+
 // Beregninger. Alt her er dekket av tester.
-/** @typedef {{kg:number, reps:number}} DoneSet */
+/** warm: oppvarming, som ikke teller i volum, 1RM eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
 /** @typedef {{id:string, sets:DoneSet[]}} DoneExercise */
 /**
  * @typedef {Object} Workout
@@ -24,14 +26,16 @@
  * @property {number} [deletedAt]
  */
 
+/** Settene som teller. @template {{warm?:boolean}} T @param {T[]} sets @returns {T[]} */
+export const working = (sets) => sets.filter((s) => !s.warm);
 /** Sum av kg × reps. @param {DoneSet[]} sets */
-export const setsVolume = (sets) => sets.reduce((a, s) => a + s.kg * s.reps, 0);
+export const setsVolume = (sets) => working(sets).reduce((a, s) => a + s.kg * s.reps, 0);
 /** @param {DoneExercise[]} exercises */
 export const volume = (exercises) => exercises.reduce((a, e) => a + setsVolume(e.sets), 0);
 /** Beregnet 1RM etter Epley. @param {number} kg @param {number} reps */
 export const epley = (kg, reps) => (reps > 0 ? kg * (1 + reps / 30) : 0);
 /** Høyeste beregnede 1RM blant settene. @param {DoneSet[]} sets */
-export const bestOneRm = (sets) => sets.reduce((a, s) => Math.max(a, epley(s.kg, s.reps)), 0);
+export const bestOneRm = (sets) => working(sets).reduce((a, s) => Math.max(a, epley(s.kg, s.reps)), 0);
 
 /** Eldst først. Samme dag: rekkefølgen de ble startet eller lagt inn. @param {Workout} a @param {Workout} b */
 export const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start ?? a.createdAt) - (b.start ?? b.createdAt));
@@ -52,8 +56,8 @@ export function previous(log, exerciseId, date, editingId) {
 
 /** Resultat per økt for én øvelse, eldst først. @param {Workout[]} log @param {string} exerciseId */
 export const history = (log, exerciseId) => log.flatMap((w) => {
-  const e = w.exercises.find((x) => x.id === exerciseId);
-  return e && e.sets.length ? [{ date: w.date, sets: e.sets, kg: Math.max(...e.sets.map((s) => s.kg)), rm: bestOneRm(e.sets), vol: setsVolume(e.sets) }] : [];
+  const sets = working(w.exercises.find((x) => x.id === exerciseId)?.sets ?? []);
+  return sets.length ? [{ date: w.date, sets, kg: Math.max(...sets.map((s) => s.kg)), rm: bestOneRm(sets), vol: setsVolume(sets) }] : [];
 });
 
 /** Antall, tid og løpte km. @param {Workout[]} list */
@@ -61,4 +65,21 @@ export const totals = (list) => ({
   count: list.length,
   minutes: Math.round(list.reduce((a, w) => a + w.durationSec, 0) / 60),
   runKm: list.filter((w) => w.type === 'lop').reduce((a, w) => a + (w.km || 0), 0),
+});
+
+/** Fullførte sett per muskelgruppe fra og med from til og med to. @param {Workout[]} log @param {(id:string) => string} muscleOf @param {string} from @param {string} to */
+export function setsPerMuscle(log, muscleOf, from, to) {
+  /** @type {Record<string, number>} */ const out = {};
+  for (const w of log) if (w.date >= from && w.date <= to) for (const e of w.exercises) { const m = muscleOf(e.id); out[m] = (out[m] || 0) + working(e.sets).length; }
+  return out;
+}
+/** Samlet for løpeturer. Tempo er samlet tid delt på samlet distanse, og puls er vektet etter tid. Mangler det data, er verdien null. @param {Workout[]} log */
+export function runSum(log) {
+  const runs = log.filter((w) => w.type === 'lop' && w.km), hr = runs.filter((w) => w.avgHr), sec = (/** @type {Workout[]} */ l) => l.reduce((a, w) => a + w.durationSec, 0), km = runs.reduce((a, w) => a + (w.km || 0), 0);
+  return { count: runs.length, km, pace: km ? sec(runs) / km : null, hr: hr.length ? hr.reduce((a, w) => a + (w.avgHr || 0) * w.durationSec, 0) / sec(hr) : null };
+}
+/** Løping per uke, eldst først. Den siste er denne uka. @param {Workout[]} log @param {string} today @param {number} weeks */
+export const runWeeks = (log, today, weeks) => Array.from({ length: weeks }, (_, i) => {
+  const from = addDays(weekStart(today), 7 * (i - weeks + 1)), to = addDays(from, 6);
+  return { from, to, ...runSum(log.filter((w) => w.date >= from && w.date <= to)) };
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, previous, setsVolume, totals, volume } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, previous, runSum, runWeeks, setsPerMuscle, setsVolume, totals, volume } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -33,4 +33,20 @@ test('historikk og summer', () => {
   assert.equal(h.kg, 85); assert.equal(h.vol, 1065); near(h.rm, Math.max(80 * 38 / 30, 85 * 35 / 30));
   const t = totals([w('a', '', null, { durationSec: 90 }), w('b', '', null, { type: 'lop', km: 5.2, durationSec: 90 }), w('c', '', null, { type: 'annet', km: 14, durationSec: 0 })]);
   assert.deepEqual(t, { count: 3, minutes: 3, runKm: 5.2 });
+});
+test('oppvarming teller ikke', () => {
+  const sets = [{ kg: 40, reps: 30, warm: true }, s(80, 8)];
+  assert.equal(setsVolume(sets), 640); near(bestOneRm(sets), 80 * 38 / 30);
+  const h = history([w('a', '2026-12-01', sets), w('b', '2026-12-02', [sets[0]])], 'benk');
+  assert.equal(h.length, 1); assert.equal(h[0].kg, 80); assert.equal(h[0].sets.length, 1);
+  assert.deepEqual(setsPerMuscle([w('a', '2026-12-01', sets), w('b', '2026-12-08', [s(80, 8), s(80, 8)]), w('c', '2026-12-09', [s(1, 1)])], () => 'Bryst', '2026-12-01', '2026-12-08'), { Bryst: 3 });
+});
+test('løping: tempo er samlet tid delt på samlet distanse, og puls vektes etter tid', () => {
+  const r = (date, km, durationSec, avgHr) => w(date, date, null, { type: 'lop', km, durationSec, avgHr });
+  const log = [r('2026-12-14', 5, 1500, 150), r('2026-12-20', 10, 3600, 160), r('2026-12-21', 4, 1200), w('x', '2026-12-22', null, { type: 'annet', km: 9 }), r('2026-12-22', null, 900, 100)];
+  const [a, b, c] = runWeeks(log, '2026-12-27', 3);
+  assert.deepEqual([a.count, a.km, a.pace, a.hr], [0, 0, null, null]); assert.equal(a.from, '2026-12-07');
+  assert.equal(b.km, 15); near(b.pace, 340); near(b.hr, (150 * 1500 + 160 * 3600) / 5100);
+  assert.deepEqual([c.from, c.to, c.count, c.km, c.pace, c.hr], ['2026-12-21', '2026-12-27', 1, 4, 300, null]);
+  assert.equal(runSum([]).pace, null);
 });

@@ -13,7 +13,7 @@ const status = { phase: 'idle', email: null, syncedAt: null, waiting: 0 };
 /** @type {{status:() => void, data:() => Promise<void>}} */
 let tell = { status() {}, async data() {} };
 
-export const getStatus = () => ({ ...status, signedIn: !!auth, configured: api.configured });
+export const getStatus = () => ({ ...status, garmin: asking ? 'busy' : failed ? 'failed' : '', signedIn: !!auth, configured: api.configured });
 /** @param {Partial<typeof status>} v */
 const setStatus = (v) => { Object.assign(status, v); tell.status(); };
 /** @param {number} ms */
@@ -69,7 +69,14 @@ async function garmin() {
     authorized(api.askGarmin).then(() => later(0), () => later(0)).finally(() => { asking = false; });
   }
 }
-let asking = false, askedAt = 0;
+let asking = false, askedAt = 0, failed = false;
+/** Henter fra Garmin med en gang. */
+export async function fetchGarmin() {
+  if (asking || !auth) return;
+  asking = true; failed = false; askedAt = Date.now(); tell.status();
+  try { await authorized(api.askGarmin); } catch { failed = true; }
+  await sync(); asking = false; tell.status();
+}
 async function run() {
   auth = await db.getKv('auth'); // en annen fane kan ha fornyet økten eller logget ut
   if (!auth) return;

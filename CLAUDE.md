@@ -38,6 +38,7 @@ Filer:
 - `js/data/icons.js`: figurene fra prototypen, og nye i samme stil
 - `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
+- `js/gestures.js`: dra ned ark, sveip mellom måneder, lese av grafer. `js/device.js`: lyd og skjerm som holder seg på
 - `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
 - `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
 
@@ -90,24 +91,32 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 
 Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil. Aktiviteter får ikon etter Garmins navn på idretten, ellers etter navnet på økten (`SPORTS` i `js/views/ui.js`).
 
+### Bevegelser
+
+Bare der de forklarer noe eller sparer trykk: ark glir opp og kan dras ned, månedene sveipes, pausen tømmes, haken fylles, og grafer leses av med fingeren. Ikke konfetti, tall som teller opp eller animasjon mellom fanene. Alt slås av når iPhone er satt til redusert bevegelse.
+
 ## Skjermer og funksjon
 
 Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
-**I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik.
+**I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 
 **Kalender:** måned med merker per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
-**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes. Kan redigeres og slettes, og sletting må bekreftes.
+**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
 
-**Trening:** faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser og rekkefølge). Overkropp og Bein er startoppsettet. Sletting må bekreftes og rører ikke loggede økter.
+**Trening:** faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Overkropp og Bein er startoppsettet. Sletting må bekreftes og rører ikke loggede økter.
 
 **Logging:**
 
 - Kg og reps er fylt ut fra forrige gang. Forrige resultat vises for hvert sett. Er øvelsen aldri gjort, er vekten tom til den er skrevet inn.
 - Pluss og minus, og mulighet til å skrive tall direkte. Vektsteg per øvelse.
 - Endrer du vekt, følger de neste ufullførte settene med. Reps gjør ikke det.
-- «Sett fullført» starter 90 sekunders pause som kan hoppes over.
+- «Sett fullført» starter pausen, som kan hoppes over. Den er 90 sekunder til noe annet er valgt for øvelsen. Lyd når den er over, bare mens appen er åpen (iPhone støtter ikke vibrasjon her).
+- «Mer» på en øvelse: pausetid, notat, oppvarmingssett, bytt, flytt og fjern. Pausetid og notat hører til øvelsen og synkes (`settings`).
+- Oppvarmingssett (`warm`) teller ikke i volum, 1RM eller antall sett.
+- Skjermen holdes på under økten, til det har gått 30 minutter uten et sett.
+- Etter tre timer spør appen om økten er glemt. Den regnes da som ferdig ett minutt etter siste sett.
 - Sett og øvelser kan legges til og fjernes. Øvelser velges med søk, favoritter og muskelgruppe.
 - Favoritter merkes med stjerne i øvelseslista. Startfavorittene står i `program.js`, og det Eirik endrer lagres på brukeren.
 - Øvelser med kroppsvekt logges med reps og ev. ekstra kg, planker i sekunder. De får beste sett og sum i Utvikling i stedet for 1RM og volum.
@@ -120,8 +129,9 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Utvikling:**
 
-- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse.
-- Helse: søvn med faser, stress, VO2-maks og trender.
+- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: sett per muskelgruppe denne uka og snitt for de fire foregående. En øvelse teller bare for hovedmuskelen.
+- Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe.
+- Helse: søvn med faser, stress, VO2-maks og trender. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
 
 ## Beregninger
 
@@ -135,7 +145,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `data` er posten slik den ligger på telefonen, så nye felter i appen ikke krever endringer i databasen. `rev` er et løpenummer databasen setter, og appen henter alt med høyere nummer enn det siste den har sett. Er en post endret to steder, vinner den nyeste.
 
 - `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, og øvelser med sett. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
-- `favorites`, `profile` og `templates` (faste økter): én post hver, med fast id
+- `favorites`, `profile`, `settings` (pausetid og notat per øvelse) og `templates` (faste økter): én post hver, med fast id
 - Pågående økt og kladd ligger bare på telefonen.
 - Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
 

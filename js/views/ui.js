@@ -1,6 +1,6 @@
 // Felles byggeklosser for visningene.
 import { esc, num, setsText } from '../format.js';
-import { volume } from '../calc.js';
+import { volume, working } from '../calc.js';
 import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
 import { I } from '../data/icons.js';
 import { templateById, templateIcon } from '../state.js';
@@ -25,7 +25,7 @@ const sportIcon = (s) => SPORTS.find(([r]) => r.test(s.toLowerCase()))?.[1] ?? '
 /** @param {Workout} w */
 export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(w.sport && w.sport !== 'other' ? w.sport : w.name)] : I[iconOf(w.templateId)]);
 /** @param {Workout} w */
-export const setCount = (w) => w.exercises.reduce((a, e) => a + e.sets.length, 0);
+export const setCount = (w) => w.exercises.reduce((a, e) => a + working(e.sets).length, 0);
 /** Volum, eller antall sett når økten bare har kroppsvekt. @param {Workout} w */
 export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? (volume(w.exercises) ? [num(volume(w.exercises), 0), 'KG'] : [String(setCount(w)), 'SETT']) : w.km ? [num(w.km), 'KM'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'MIN']);
 /** @param {string} date @param {string} today */

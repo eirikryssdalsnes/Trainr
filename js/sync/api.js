@@ -8,9 +8,9 @@ export class ApiError extends Error {
   /** @param {number} status @param {string} message @param {string|null} [code] */
   constructor(status, message, code = null) { super(message); this.status = status; this.code = code; }
 }
-/** @param {string} path @param {{method?:string, token?:string, body?:any, headers?:Record<string,string>}} [o] @returns {Promise<any>} */
-async function call(path, { method = 'GET', token, body, headers = {} } = {}) {
-  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 20000);
+/** @param {string} path @param {{method?:string, token?:string, ms?:number, body?:any, headers?:Record<string,string>}} [o] @returns {Promise<any>} */
+async function call(path, { method = 'GET', token, ms = 20000, body, headers = {} } = {}) {
+  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), ms);
   try {
     const r = await fetch(SUPABASE_URL + path, { method, cache: 'no-store', signal: abort.signal, headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body && JSON.stringify(body) });
     const text = await r.text();
@@ -31,7 +31,7 @@ export const signOut = (auth) => call('/auth/v1/logout?scope=local', { method: '
 /** Poster med høyere løpenummer, i rekkefølge. @param {string} token @param {number} rev @param {number} limit */
 export const fetchAfter = (token, rev, limit) => call(`/rest/v1/records?select=store,data,rev&rev=gt.${rev}&order=rev.asc&limit=${limit}`, { token });
 /** Ber serveren hente nytt fra Garmin. @param {string} token */
-export const askGarmin = (token) => call('/functions/v1/garmin', { method: 'POST', token, body: {} });
+export const askGarmin = (token) => call('/functions/v1/garmin', { method: 'POST', token, ms: 90000, body: {} });
 /** @param {string} token */
 export const garminStatus = async (token) => (await call('/rest/v1/garmin_sync?select=synced_at,error,key_expires', { token }))[0] ?? null;
 /** @param {string} token @param {string} from */

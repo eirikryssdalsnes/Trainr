@@ -6,7 +6,7 @@ const HOST = 'https://personal.connectapi.garmin.com';
 const DB = Deno.env.get('SUPABASE_URL')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const APP = 'https://eirikryssdalsnes.github.io';
 const CORS = { 'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST', Vary: 'Origin' };
-const DAY = 864e5, FRESH = 10 * 60000;
+const DAY = 864e5, FRESH = 60000;
 // deno-lint-ignore no-explicit-any
 type Any = any;
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));

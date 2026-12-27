@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, addMonths, dateKey, dayDate, daysBetween, daysInMonth, longDate, timeOf, weekStart, weekday } from '../js/dates.js';
+import { addDays, addMonths, dateKey, dayDate, daysBetween, daysInMonth, longDate, timeOf, weekStart, weekday, moveTo } from '../js/dates.js';
 const at = (iso) => Date.parse(iso);
 
 test('datoen følger norsk tid, ikke UTC', () => {
@@ -26,4 +26,7 @@ test('måneder', () => {
 });
 test('norsk datotekst', () => {
   assert.equal(dayDate('2026-12-27', '2026-12-27'), 'Søndag 27. desember'); assert.equal(longDate('2026-12-27', '2027-01-02'), '27. desember 2026');
+});
+test('flyttes en økt til en annen dato, beholdes klokkeslettet også over sommertid', () => {
+  for (const [from, date, want] of [['2026-12-27T18:30:00+01:00', '2026-12-20', '2026-12-20T18:30:00+01:00'], ['2026-04-10T18:30:00+02:00', '2026-03-10', '2026-03-10T18:30:00+01:00'], ['2026-03-10T00:10:00+01:00', '2026-04-10', '2026-04-10T00:10:00+02:00'], ['2026-10-26T23:50:00+01:00', '2026-10-24', '2026-10-24T23:50:00+02:00']]) assert.equal(moveTo(Date.parse(from), date), Date.parse(want));
 });

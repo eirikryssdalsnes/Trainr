@@ -1,21 +1,22 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
-import { dateKey, daysInMonth, makeKey, addMonths, parts } from './dates.js';
-import { byTime, previous } from './calc.js';
+import { dateKey, daysInMonth, makeKey, addMonths, moveTo, parts } from './dates.js';
+import { byTime, previous, working } from './calc.js';
 import { parse } from './format.js';
 import { TEMPLATES, exercise } from './data/program.js';
 import * as db from './db.js';
 
 /** @typedef {import('./calc.js').Workout} Workout */
 /** @typedef {import('./data/program.js').Template} Template */
-/** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean}} LiveSet */
+/** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean, warm?:boolean}} LiveSet */
 /** @typedef {{id:string, sets:LiveSet[]}} LiveExercise */
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[]}} Base */
-/** @typedef {Base & {start:number, restUntil:number, min:boolean}} Session */
+/** @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number}} Session */
 /** @typedef {Base & {editId:string|null, minutes:number|string, sel:[number,number]|null, dirty:boolean}} Draft */
 /** @typedef {{id:string|null, type:'lop'|'annet', date:string, name:string, km:string, min:string}} Form */
 /** @typedef {{title:string, yes:string, no:string, bad?:boolean, fn:()=>void}} Ask */
 
-export const REST_MS = 90000;
+export const REST = 90; // sekunder, når øvelsen ikke har egen pausetid
+export const LONG = 3 * 36e5; // da spør appen om økten er glemt
 const today = dateKey();
 
 export const S = {
@@ -26,9 +27,17 @@ export const S = {
   /** @type {Session|null} */ session: null,
   /** @type {Draft|null} */ draft: null,
   tab: 'idag', today, day: today, month: today.slice(0, 7),
-  openTemplate: 'overkropp', dev: 'styrke', lift: 'benk', metric: 'rm', period: 91,
+  openTemplate: 'overkropp', dev: 'styrke',
+  /** @type {string|null} */ lift: null,
+  metric: 'rm', period: 91, runMetric: 'km', runPeriod: 13, allHistory: false,
+  /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
+  /** Hvilken vei kalenderen bladde sist. */ monthDir: 0,
+  /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
+  /** Øvelsen som skal byttes ut. @type {number|null} */ swap: null,
+  /** Settet som nettopp ble fullført, til bevegelsen. */ justDone: '',
+  /** Pausetid og notat per øvelse. @type {Record<string, {rest?:number, note?:string}>} */ settings: {},
   /** @type {Template[]} */ templates: TEMPLATES,
-  /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], dirty:boolean}|null} */ tpl: null,
+  /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, dirty:boolean}|null} */ tpl: null,
   /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null}|null} */ health: null,
   /** @type {string|null} */ detail: null,
   picking: false, query: '', muscle: 'Favoritter',
@@ -54,18 +63,18 @@ const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; refreshLog();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; refreshLog(); checkForgotten();
     navigator.storage?.persist?.().catch(() => {});
   } catch { S.error = 'Får ikke åpnet lagringen på telefonen'; }
   S.ready = true; draw();
 }
 /** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
-export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; refreshLog(); draw(); }
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey();
   if (t !== S.today) { if (S.day === S.today) { S.day = t; S.month = t.slice(0, 7); } S.today = t; }
-  draw();
+  checkForgotten(); draw();
 }
 
 // ---------- hjelpere ----------
@@ -78,17 +87,22 @@ export const templateIcon = (t) => t.icon || t.exercises[0] || 'overkropp';
 /** @param {LiveSet} s */
 export const validSet = (s) => { const kg = parse(s.kg), r = parse(s.reps); return kg !== null && kg <= 1500 && r !== null && r >= 1 && r <= 999 && Number.isInteger(r); };
 /** @param {Base} b */
-const clean = (b) => b.exercises.map((e) => ({ id: e.id, sets: e.sets.filter((s) => s.done && validSet(s)).map((s) => ({ kg: Number(parse(s.kg)), reps: Number(parse(s.reps)) })) })).filter((e) => e.sets.length);
+const clean = (b) => b.exercises.map((e) => ({ id: e.id, sets: e.sets.filter((s) => s.done && validSet(s)).map((s) => ({ kg: Number(parse(s.kg)), reps: Number(parse(s.reps)), ...(s.warm ? { warm: true } : {}) })) })).filter((e) => e.sets.length);
 
-/** Setter fylles ut fra forrige gang. Er øvelsen ny, er vekten tom. @param {string} id @param {string} date @param {boolean} done @param {boolean} [planned] @returns {LiveExercise} */
-function prepare(id, date, done, planned) {
+/** Sett og reps i en fast økt: det Eirik har valgt, ellers det øvelsen starter med. @param {{plan?:Template['plan']}} t @param {string} id */
+export const planOf = (t, id) => t.plan?.[id] ?? { sets: exercise(id).sets, reps: exercise(id).reps };
+/** Setter fylles ut fra forrige gang. Er øvelsen ny, er vekten tom. Er sett og reps valgt i den faste økten, gjelder de. @param {string} id @param {string} date @param {boolean} done @param {{sets:number, reps:number}} [plan] @returns {LiveExercise} */
+function prepare(id, date, done, plan) {
   const x = exercise(id), p = previous(S.log, id, date);
-  /** @type {LiveSet[]} */
-  const sets = p ? p.sets.map((s) => ({ kg: s.kg, reps: s.reps, done })) : [];
-  while (sets.length < (p && !planned ? 1 : x.sets)) { const l = sets[sets.length - 1]; sets.push(l ? { ...l } : { kg: x.kind ? 0 : null, reps: x.reps, done: false }); }
-  return { id, sets };
+  /** @type {LiveSet[]} */ const old = p ? p.sets.map((s) => ({ ...s, done })) : [];
+  const warm = old.filter((s) => s.warm), sets = working(old), n = plan ? plan.sets : Math.max(sets.length, x.sets);
+  while (sets.length < n) { const l = sets[sets.length - 1]; sets.push(l ? { ...l } : { kg: x.kind ? 0 : null, reps: plan?.reps ?? x.reps, done: false }); }
+  if (plan && !done) for (const s of sets) s.reps = plan.reps;
+  return { id, sets: [...warm, ...sets.slice(0, n)] };
 }
-const openPicker = () => { S.picking = true; S.query = ''; S.muscle = 'Favoritter'; };
+/** @param {string} id */
+export const restOf = (id) => S.settings[id]?.rest ?? REST;
+const openPicker = () => { S.picking = true; S.swap = null; S.query = ''; S.muscle = 'Favoritter'; };
 /** @param {string} id */
 export const isFavorite = (id) => S.favorites[id] ?? !!exercise(id).favorite;
 /** @param {string} id */
@@ -96,13 +110,14 @@ export function toggleFavorite(id) { S.favorites[id] = !isFavorite(id); guard(db
 
 // ---------- navigasjon ----------
 /** @param {string} tab */
-export const go = (tab) => { S.tab = tab; draw(); };
+export const go = (tab) => { S.tab = tab; S.monthDir = 0; draw(); };
 /** @param {string} date */
-export const goDay = (date) => { S.tab = 'kalender'; S.day = date; S.month = date.slice(0, 7); draw(); };
+export const goDay = (date) => { S.tab = 'kalender'; S.monthDir = 0; S.day = date; S.month = date.slice(0, 7); draw(); };
 /** @param {number} n */
 export function moveMonth(n) {
   const m = addMonths(S.month, n), now = S.today.slice(0, 7);
   if (m > now) return;
+  S.monthDir = n;
   const { y, m: mm } = parts(m + '-01');
   S.month = m; S.day = m === now ? S.today : makeKey(y, mm, daysInMonth(y, mm)); draw();
 }
@@ -120,8 +135,8 @@ export function begin(templateId) {
 function start(t) {
   const now = Date.now(), date = dateKey(now);
   S.today = date;
-  S.session = { name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date, start: now, open: 0, restUntil: 0, min: false, exercises: t ? t.exercises.map((id) => prepare(id, date, false, true)) : [] };
-  S.detail = null;
+  S.session = { name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date, start: now, open: 0, restUntil: 0, min: false, asked: now, exercises: t ? t.exercises.map((id) => prepare(id, date, false, t.plan?.[id])) : [] };
+  S.detail = null; S.list = null;
   if (t) S.picking = false; else openPicker();
   keep('session'); draw();
 }
@@ -133,7 +148,7 @@ export function skipRest() { if (!S.session) return; S.session.restUntil = 0; ke
 /** @param {string|null} templateId */
 export function addStrength(templateId) {
   const t = templateById(templateId);
-  S.draft = { editId: null, name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date: S.day, minutes: 60, open: 0, sel: null, dirty: true, exercises: t ? t.exercises.map((id) => prepare(id, S.day, true, false)) : [] };
+  S.draft = { editId: null, name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date: S.day, minutes: 60, open: 0, sel: null, dirty: true, exercises: t ? t.exercises.map((id) => prepare(id, S.day, true, t.plan?.[id])) : [] };
   S.adding = false;
   if (t) S.picking = false; else openPicker();
   keep('draft'); draw();
@@ -154,6 +169,7 @@ export function editWorkout(id) {
 /** @param {(b: Session|Draft) => void} fn @param {boolean} [quiet] endrer bare visningen */
 function edit(fn, quiet) {
   const b = live(); if (!b) return;
+  S.justDone = '';
   fn(b);
   if (S.draft) { if (!quiet) S.draft.dirty = true; keep('draft'); } else keep('session');
   draw();
@@ -166,7 +182,7 @@ function settle(d) {
   s.done = validSet(s);
   if (!s.done) return;
   s.kg = parse(s.kg); s.reps = parse(s.reps);
-  for (const q of sets.slice(j + 1)) if (parse(q.kg) === null) { q.kg = s.kg; q.done = validSet(q); }
+  for (const q of sets.slice(j + 1)) if (parse(q.kg) === null && !q.warm === !s.warm) { q.kg = s.kg; q.done = validSet(q); }
 }
 /** @param {number} i */
 export const toggleExercise = (i) => edit((b) => { if (S.draft) settle(S.draft); b.open = b.open === i ? -1 : i; }, true);
@@ -176,7 +192,7 @@ export const setValue = (field, i, j, v) => edit((b) => {
   const sets = b.exercises[i].sets;
   sets[j][field] = v;
   // Ny vekt følger med til de neste ufullførte settene. Reps gjør ikke det.
-  if (b === S.session && field === 'kg') for (const q of sets.slice(j + 1)) if (!q.done) q.kg = v;
+  if (b === S.session && field === 'kg') for (const q of sets.slice(j + 1)) if (!q.done && !q.warm === !sets[j].warm) q.kg = v;
 });
 /** @param {'kg'|'reps'} field @param {number} i @param {number} j @param {number} dir */
 export function stepValue(field, i, j, dir) {
@@ -195,7 +211,7 @@ export function completeSet(i, j) {
   edit(() => {
     const n = /** @type {Session} */ (b), s = n.exercises[i].sets[j];
     s.kg = parse(s.kg); s.reps = parse(s.reps); s.done = true;
-    n.restUntil = Date.now() + REST_MS;
+    const ms = restOf(n.exercises[i].id) * 1000; n.restMs = ms; n.restUntil = ms ? Date.now() + ms : 0; n.lastAt = Date.now(); S.justDone = `${i}:${j}`;
     if (n.exercises[i].sets.every((q) => q.done)) n.open = n.exercises.findIndex((e) => e.sets.some((q) => !q.done));
   });
 }
@@ -209,7 +225,7 @@ export function tapSet(i, j) {
 export const addSet = (i) => edit((b) => {
   if (S.draft) settle(S.draft);
   const sets = b.exercises[i].sets, l = sets[sets.length - 1];
-  sets.push({ kg: parse(l.kg), reps: parse(l.reps) ?? exercise(b.exercises[i].id).reps, done: !!S.draft && validSet(l) });
+  sets.push({ kg: l.warm ? null : parse(l.kg), reps: parse(l.reps) ?? exercise(b.exercises[i].id).reps, done: !!S.draft && !l.warm && validSet(l) });
   if (S.draft) S.draft.sel = [i, sets.length - 1];
 });
 /** @param {number} i */
@@ -227,9 +243,52 @@ export function removeSet(i) {
 /** @param {string} id */
 export const pickExercise = (id) => (S.tpl ? editTemplate((t) => { t.exercises.push(id); S.picking = false; }) : edit((b) => {
   if (S.draft) settle(S.draft);
+  if (S.swap !== null) {
+    // Er noe alt gjort, beholdes det, og den nye øvelsen kommer rett etter.
+    const i = S.swap, old = b.exercises[i], done = S.draft ? [] : old.sets.filter((s) => s.done), x = prepare(id, b.date, !!S.draft);
+    if (done.length) { old.sets = done; b.exercises.splice(i + 1, 0, x); b.open = i + 1; } else { b.exercises[i] = x; b.open = i; }
+    S.swap = null; S.picking = false; return;
+  }
   b.exercises.push(prepare(id, b.date, !!S.draft)); b.open = b.exercises.length - 1; S.picking = false;
 }));
 export const showPicker = () => { openPicker(); draw(); };
+// ---------- «Mer» på en øvelse ----------
+/** @param {number|null} i */
+export const showMore = (i) => { S.more = i; draw(); };
+export const swapExercise = () => { const i = S.more; S.more = null; openPicker(); S.swap = i; draw(); };
+/** @param {number} dir */
+export const moveExercise = (dir) => edit((b) => {
+  const i = S.more, to = (i ?? 0) + dir; if (i === null || to < 0 || to >= b.exercises.length) return;
+  if (S.draft) settle(S.draft);
+  const open = b.exercises[b.open]; b.exercises.splice(to, 0, ...b.exercises.splice(i, 1)); b.open = open ? b.exercises.indexOf(open) : -1; S.more = to;
+});
+/** Halve vekten av første arbeidssett, rundet til vektsteget. */
+export const addWarmup = () => edit((b) => {
+  const i = S.more; if (i === null) return;
+  if (S.draft) settle(S.draft);
+  const e = b.exercises[i], x = exercise(e.id), n = e.sets.filter((s) => s.warm).length, kg = parse(working(e.sets)[0]?.kg);
+  const w = x.kind ? 0 : kg === null ? null : Math.max(x.first && kg >= x.first ? x.first : 0, Math.round(kg / 2 / x.step) * x.step);
+  e.sets.splice(n, 0, { kg: w, reps: x.reps, done: false, warm: true }); e.sets[n].done = !!S.draft && validSet(e.sets[n]);
+  b.open = i; S.more = null;
+});
+export const dropWarmup = () => edit((b) => { const e = b.exercises[S.more ?? -1]; if (!e) return; if (S.draft) S.draft.sel = null; const n = e.sets.filter((s) => s.warm).length; if (n && e.sets.length > 1) e.sets.splice(n - 1, 1); S.more = null; });
+export function dropWhole() {
+  const i = S.more, b = live(); if (i === null || !b) return; S.more = null;
+  const fn = () => edit((n) => { if (S.draft) S.draft.sel = null; n.exercises.splice(i, 1); n.open = -1; });
+  if (!b.exercises[i].sets.some((s) => s.done)) return fn();
+  set({ ask: { title: `Fjerne ${exercise(b.exercises[i].id).name}?`, yes: 'Fjern', no: 'Behold', bad: true, fn } });
+}
+/** @param {{rest?:number, note?:string}} v */
+function setting(v) { const id = live()?.exercises[S.more ?? -1]?.id; if (!id) return; S.settings[id] = { ...S.settings[id], ...v }; guard(db.saveDoc('settings', { map: S.settings })); draw(); }
+/** @param {number} dir */
+export const stepRest = (dir) => { const id = live()?.exercises[S.more ?? -1]?.id; if (id) setting({ rest: Math.min(600, Math.max(0, restOf(id) + dir * 15)) }); };
+/** @param {string} note */
+export const setNote = (note) => setting({ note: note.slice(0, 200) });
+
+/** @param {'name'|'date'} field @param {string} v */
+export const setDraft = (field, v) => { const d = S.draft; if (d && d[field] !== v && (field === 'name' || validDate(v))) edit(() => { d[field] = v; }); };
+/** @param {string} v */
+const validDate = (v) => /^\d{4}-\d\d-\d\d$/.test(v) && v <= S.today;
 /** @param {number|string} v */
 export const setMinutes = (v) => edit(() => { if (S.draft) S.draft.minutes = v; });
 /** @param {number} n */
@@ -240,7 +299,7 @@ export const stepMinutes = (n) => setMinutes(Math.max(5, Math.round(parse(S.draf
 function store(w, clear) {
   S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog();
   if (clear) S[clear] = null;
-  S.form = null; S.picking = false; S.detail = w.id; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
+  S.form = null; S.picking = false; S.more = null; S.detail = w.id; S.monthDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
   guard(db.saveWorkout(w, clear)); draw();
 }
 /** @param {Partial<Workout> & Pick<Workout,'date'|'durationSec'|'type'|'name'>} v @param {string|null} [id] @returns {Workout} */
@@ -248,25 +307,36 @@ function make(v, id) {
   const old = id ? S.all.find((x) => x.id === id) : null, now = Date.now();
   return { id: id || crypto.randomUUID(), start: null, templateId: null, km: null, exercises: [], source: 'manual', garminActivityId: null, createdAt: now, ...old, ...v, updatedAt: now };
 }
+/** Ny dato på en økt med klokkeslett: klokkeslettet beholdes. @param {Workout|undefined} old @param {string} date */
+const moved = (old, date) => (old?.start && old.date !== date ? { start: moveTo(old.start, date) } : {});
 export function discard() {
   const d = !!S.draft;
   set({ ask: { title: d ? 'Forkaste endringene?' : 'Forkaste økten?', yes: 'Forkast', no: d ? 'Fortsett å redigere' : 'Fortsett å trene', bad: true, fn: () => { S[d ? 'draft' : 'session'] = null; S.picking = false; keep(d ? 'draft' : 'session'); draw(); } } });
 }
 export function closeDraft() { if (S.draft?.dirty) return discard(); S.draft = null; keep('draft'); draw(); }
-export function finish() {
+/** Er økten glemt, regnes den som ferdig ved siste sett. */
+function checkForgotten() {
+  const n = S.session, now = Date.now();
+  if (!n || S.ask || S.draft || now - Math.max(n.start, n.asked ?? 0) < LONG) return;
+  n.asked = now; keep('session');
+  const h = Math.floor((now - n.start) / 36e5);
+  S.ask = { title: `Økten har vart i ${h} timer`, yes: 'Avslutt økten', no: 'Fortsett å trene', fn: () => { n.min = false; finish(n.lastAt ? n.lastAt + 60000 : now); } };
+}
+/** @param {number} [end] */
+export function finish(end) {
   const b = live(); if (!b) return;
   if (S.draft) settle(S.draft);
   const exercises = clean(b);
   if (!exercises.length) return discard();
-  const left = b.exercises.reduce((a, e) => a + e.sets.filter((s) => !s.done).length, 0);
+  const left = b.exercises.reduce((a, e) => a + e.sets.filter((s) => !s.done && !s.warm).length, 0);
   const fn = () => {
     if (b === S.draft) {
       const d = S.draft, old = S.log.find((x) => x.id === d.editId), min = Math.max(1, Math.round(parse(d.minutes) ?? 0));
       const same = old && Math.max(1, Math.round(old.durationSec / 60)) === min;
-      return store(make({ date: d.date, durationSec: same ? old.durationSec : min * 60, type: 'styrke', name: d.name, templateId: d.templateId, exercises }, d.editId), 'draft');
+      return store(make({ date: d.date, ...moved(old, d.date), durationSec: same ? old.durationSec : min * 60, type: 'styrke', name: d.name.trim() || 'Styrke', templateId: d.templateId, exercises }, d.editId), 'draft');
     }
     const n = /** @type {Session} */ (b);
-    store(make({ date: n.date, start: n.start, durationSec: Math.max(1, Math.round((Date.now() - n.start) / 1000)), type: 'styrke', name: n.name, templateId: n.templateId, exercises }), 'session');
+    store(make({ date: n.date, start: n.start, durationSec: Math.max(1, Math.round(((end ?? Date.now()) - n.start) / 1000)), type: 'styrke', name: n.name, templateId: n.templateId, exercises }), 'session');
   };
   if (left) return set({ ask: { title: left === 1 ? '1 sett er ikke fullført' : `${left} sett er ikke fullført`, yes: S.draft ? 'Lagre uten' : 'Fullfør økten', no: 'Tilbake', fn } });
   fn();
@@ -283,13 +353,18 @@ export const remove = (id) => set({ ask: { title: 'Slette økten?', yes: 'Slett'
 
 // ---------- faste økter ----------
 /** @param {string|null} id */
-export function openTemplate(id) { const t = templateById(id); S.tpl = { id: t ? t.id : null, name: t ? t.name : '', exercises: t ? [...t.exercises] : [], dirty: false }; draw(); }
+export function openTemplate(id) { const t = templateById(id); S.tpl = { id: t ? t.id : null, name: t ? t.name : '', exercises: t ? [...t.exercises] : [], plan: { ...t?.plan }, dirty: false }; draw(); }
 /** @param {(t: NonNullable<typeof S.tpl>) => void} fn */
 function editTemplate(fn) { if (!S.tpl) return; fn(S.tpl); S.tpl.dirty = true; draw(); }
 /** @param {string} v */
 export const nameTemplate = (v) => editTemplate((t) => { t.name = v; });
 /** @param {number} i */
 export const raiseExercise = (i) => editTemplate((t) => { if (i > 0) t.exercises.splice(i - 1, 0, ...t.exercises.splice(i, 1)); });
+/** @param {number} i @param {'sets'|'reps'} field @param {number} dir */
+export const stepPlan = (i, field, dir) => editTemplate((t) => {
+  const id = t.exercises[i], x = exercise(id), p = planOf(t, id);
+  t.plan[id] = { ...p, [field]: Math.min(field === 'sets' ? 12 : 600, Math.max(1, p[field] + dir * (field === 'reps' && x.kind === 'time' ? 5 : 1))) };
+});
 /** @param {number} i */
 export const dropExercise = (i) => editTemplate((t) => { t.exercises.splice(i, 1); });
 export const validTemplate = () => !!S.tpl && !!S.tpl.name.trim() && S.tpl.exercises.length > 0;
@@ -297,10 +372,12 @@ export const validTemplate = () => !!S.tpl && !!S.tpl.name.trim() && S.tpl.exerc
 function storeTemplates(list) { S.templates = list; S.tpl = null; S.picking = false; guard(db.saveDoc('templates', { list })); draw(); }
 export function saveTemplate() {
   const t = S.tpl; if (!t || !validTemplate()) return;
-  const v = { name: t.name.trim(), exercises: t.exercises };
+  const v = { name: t.name.trim(), exercises: t.exercises, plan: Object.fromEntries(Object.entries(t.plan).filter(([x]) => t.exercises.includes(x))) };
   if (t.id) return storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, ...v } : x)));
   const id = crypto.randomUUID(); S.openTemplate = id; storeTemplates([...S.templates, { id, ...v }]);
 }
+/** Kalles hvert sekund. */
+export const tick = () => { const had = S.ask; checkForgotten(); if (S.ask !== had) draw(); };
 export const closeTemplate = () => (S.tpl?.dirty ? set({ ask: { title: 'Forkaste endringene?', yes: 'Forkast', no: 'Fortsett å redigere', bad: true, fn: () => { S.tpl = null; } } }) : set({ tpl: null }));
 export const deleteTemplate = () => { const t = S.tpl; if (t?.id) set({ ask: { title: `Slette ${templateById(t.id)?.name}?`, yes: 'Slett', no: 'Behold', bad: true, fn: () => storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, deleted: true } : x))) } }); };
 
@@ -309,12 +386,12 @@ export function validForm(f) {
   const min = parse(f.min), km = parse(f.km);
   return min !== null && min >= 0.5 && min <= 2880 && (km !== null ? km <= 1000 && (f.type === 'annet' || km > 0) : f.type === 'annet' && !f.km.trim());
 }
-/** @param {'name'|'km'|'min'} field @param {string} v */
-export const setForm = (field, v) => { if (S.form) { S.form[field] = v; draw(); } };
+/** @param {'name'|'km'|'min'|'date'} field @param {string} v */
+export const setForm = (field, v) => { if (S.form && (field !== 'date' || validDate(v))) { S.form[field] = v; draw(); } };
 export function saveForm() {
   const f = S.form; if (!f || !validForm(f)) return;
   const old = S.log.find((w) => w.id === f.id), min = Math.max(1, Math.round(Number(parse(f.min))));
   const same = old && Math.max(1, Math.round(old.durationSec / 60)) === min;
-  store(make({ date: f.date, durationSec: same ? old.durationSec : min * 60, type: f.type, name: f.name.trim() || (f.type === 'lop' ? 'Løpetur' : 'Annet'), km: parse(f.km) || null }, f.id));
+  store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : min * 60, type: f.type, name: f.name.trim() || (f.type === 'lop' ? 'Løpetur' : 'Annet'), km: parse(f.km) || null }, f.id));
 }
 export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = null; if (yes && a) a.fn(); draw(); }

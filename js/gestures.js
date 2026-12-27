@@ -1,0 +1,75 @@
+// Bevegelser: ark som dras ned, sveip mellom måneder og avlesing av grafer.
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+let leaving = false, block = false;
+/** Et ark er på vei ut. */
+export const isLeaving = () => leaving;
+/** Klikket som følger etter en bevegelse skal ikke telle. @param {MouseEvent} e */
+export const swallow = (e) => { const b = block && e.detail !== 0; block = false; return b; };
+
+/** Lar arket gli ut før det lukkes. @param {HTMLElement} el @param {() => void} done @param {number} [from] */
+export function dismiss(el, done, from = 0) {
+  if (leaving) return;
+  if (still.matches) return done();
+  leaving = true;
+  const h = el.offsetHeight, o = { duration: Math.max(120, 220 * (1 - from / h)), easing: 'cubic-bezier(.4,0,1,1)', fill: /** @type {FillMode} */ ('forwards') };
+  const a = el.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${h}px)` }], o), b = /** @type {HTMLElement} */ (el.closest('[data-outside]')).animate([{}, { backgroundColor: 'transparent' }], o);
+  a.finished.catch(() => {}).then(() => { leaving = false; done(); a.cancel(); b.cancel(); });
+}
+/** @typedef {{kind:'sheet'|'month'|'graph', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
+/** @param {HTMLElement} root @param {{close:(name:string) => void, month:(n:number) => void}} on */
+export function listen(root, on) {
+  /** @type {Move|null} */ let g = null;
+  root.addEventListener('pointerdown', (e) => {
+    block = false;
+    if (g || leaving || !e.isPrimary || !(e.target instanceof Element)) return;
+    const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), cal = e.target.closest('.cal');
+    const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || cal?.querySelector('.cells'));
+    if (!el) return;
+    g = { kind: bar ? 'sheet' : graph ? 'graph' : 'month', el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 };
+    if (graph) read(g, e.clientX);
+  });
+  root.addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    if (g.kind === 'graph') return read(g, e.clientX);
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, sheet = g.kind === 'sheet', d = sheet ? dy : dx;
+    if (!g.on) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (sheet ? dy < Math.abs(dx) : Math.abs(dx) < Math.abs(dy)) { g = null; return; }
+      g.on = true; try { root.setPointerCapture(g.id); } catch { /* fingeren er alt løftet */ }
+    }
+    g.speed = (d - g.d) / Math.max(1, e.timeStamp - g.at); g.at = e.timeStamp; g.d = d;
+    if (!still.matches) g.el.style.transform = sheet ? `translateY(${Math.max(0, d)}px)` : `translateX(${d * 0.5}px)`;
+  });
+  /** @param {PointerEvent} e */
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const { kind, el, d, speed, on: moved } = g, cancel = e.type === 'pointercancel'; g = null;
+    if (kind === 'graph') return unread(el);
+    if (!moved) return;
+    block = !cancel; el.style.transform = '';
+    const fast = Math.abs(speed) > 0.4 && Math.sign(speed) === Math.sign(d) && Math.abs(d) > 24 && e.timeStamp - 80 < performance.now();
+    if (kind === 'sheet') {
+      if (!cancel && d > 0 && (d > 110 || fast)) return dismiss(el, () => on.close(el.dataset.close || ''), d);
+      if (!still.matches) el.animate([{ transform: `translateY(${Math.max(0, d)}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+    } else {
+      const month = root.querySelector('.cells')?.getAttribute('data-key');
+      if (!cancel && (Math.abs(d) > 60 || fast)) on.month(d < 0 ? 1 : -1);
+      if (!still.matches && root.querySelector('.cells')?.getAttribute('data-key') === month) el.animate([{ transform: `translateX(${d * 0.5}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+    }
+  };
+  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+}
+/** Viser nærmeste punkt, og verdien øverst i kortet. @param {Move} g @param {number} x */
+function read(g, x) {
+  const pts = /** @type {[number, number, string][]} */ (JSON.parse(g.el.getAttribute('data-graph') || '[]')), r = g.el.getBoundingClientRect(), at = (x - r.left) / r.width * 326;
+  const card = g.el.closest('.card'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null), cur = g.el.querySelector('.cur');
+  if (!pts.length || !card || !out || !cur) return;
+  const p = pts.reduce((a, b) => (Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a));
+  out.dataset.was ??= out.textContent || ''; out.textContent = p[2]; card.classList.add('reading');
+  cur.querySelector('path')?.setAttribute('d', `M${p[0]} 8V142`); cur.querySelector('circle')?.setAttribute('cx', String(p[0])); cur.querySelector('circle')?.setAttribute('cy', String(p[1]));
+}
+/** @param {HTMLElement} el */
+function unread(el) {
+  const card = el.closest('.card'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null); card?.classList.remove('reading');
+  if (out && out.dataset.was !== undefined) { out.textContent = out.dataset.was; delete out.dataset.was; }
+}

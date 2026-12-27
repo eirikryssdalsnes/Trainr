@@ -32,6 +32,11 @@ export const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 /** @param {string} ym 'ÅÅÅÅ-MM' @param {number} n */
 export function addMonths(ym, n) { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); }
 
+/** Flytter et tidspunkt til en ny dato, med samme norske klokkeslett også over sommertid. @param {number} ms @param {string} date */
+export function moveTo(ms, date) {
+  const t = ms + daysBetween(dateKey(ms), date) * 864e5, want = timeOf(ms);
+  return [t, t - 36e5, t + 36e5].find((x) => timeOf(x) === want && dateKey(x) === date) ?? t;
+}
 /** '27. desember', med årstall når det ikke er i år. @param {string} key @param {string} [today] */
 export function longDate(key, today = dateKey()) { const { y, m, d } = parts(key); return `${d}. ${MONTHS[m - 1]}${y === parts(today).y ? '' : ' ' + y}`; }
 /** '27. des' @param {string} key */
