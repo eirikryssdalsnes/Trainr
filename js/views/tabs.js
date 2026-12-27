@@ -57,15 +57,15 @@ export function calendar() {
   const { y, m } = parts(S.month + '-01'), first = makeKey(y, m, 1), t = totals(S.log.filter((w) => w.date.startsWith(S.month)));
   const name = MONTHS[m - 1], isNow = S.month === S.today.slice(0, 7);
   const cells = '<span></span>'.repeat((weekday(first) + 6) % 7) + Array.from({ length: daysInMonth(y, m) }, (_, i) => {
-    const d = makeKey(y, m, i + 1), ws = S.log.filter((w) => w.date === d), types = [...new Set(ws.map((w) => w.type))];
-    return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(w.name)).join('')}"><span class="num">${i + 1}</span><span class="marks">${types.map((x) => `<i class="m-${x}"></i>`).join('')}</span></button>`;
+    const d = makeKey(y, m, i + 1), ws = S.log.filter((w) => w.date === d), figs = [...new Map(ws.map((w) => [workoutIcon(w), w])).values()];
+    return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(w.name)).join('')}"><span class="num">${i + 1}</span><span class="marks">${figs.slice(0, 3).map((w) => `<i class="t-${w.type}">${pic(workoutIcon(w), figs.length > 2 ? 16 : figs.length > 1 ? 21 : 26)}</i>`).join('')}</span></button>`;
   }).join('');
   const day = S.log.filter((w) => w.date === S.day);
   return `<div class="screen" data-key="kalender">
   <div class="spread cal-top"><h1>${name[0].toUpperCase() + name.slice(1)} <span class="dim">${y}</span></h1><div class="gap8">${round('month:-1', 'Forrige måned', D.left)}<button class="round" data-act="month:1" aria-label="Neste måned"${isNow ? ' disabled' : ''}>${line(D.right)}</button></div></div>
   <div class="sums"><div><span>Økter</span><b>${t.count}</b></div><div><span>Tid</span><b>${Math.floor(t.minutes / 60)}<small>T</small> ${t.minutes % 60}<small>MIN</small></b></div><div><span>Løping</span><b class="run">${num(t.runKm, 1)}<small>KM</small></b></div></div>
   <div class="card cal"><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${S.monthDir > 0 ? ' in-r' : S.monthDir < 0 ? ' in-l' : ''}" data-key="${S.month}">${cells}</div>
-  <div class="legend"><span><i class="m-styrke"></i>Styrke</span><span><i class="m-lop"></i>Løping</span><span><i class="m-annet"></i>Annet</span></div></div>
+  <div class="legend"><span><i class="t-styrke">${pic(I.overkropp, 24)}</i>Styrke</span><span><i class="t-lop">${pic(I.lop, 24)}</i>Løping</span><span><i class="t-annet">${pic(I.klokke, 24)}</i>Annet</span></div></div>
   <div class="spread day-head"><h2>${dayDate(S.day, S.today)}</h2>${S.day <= S.today ? `<button class="round" data-act="add" aria-label="Legg til økt denne dagen">${line(D.plus, 22)}</button>` : ''}</div>
   ${day.map((w) => row(w, Math.max(1, Math.round(w.durationSec / 60)) + ' min')).join('') || empty('Ingen økter denne dagen')}
 </div>`;

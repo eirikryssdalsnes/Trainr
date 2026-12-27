@@ -80,7 +80,7 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 | Slett og forkast | `#ff7089` tekst, `#ff4f6e` knapp |
 
 - Hver type data har sin faste farge. Hovedfargen brukes til styrke, knapper og det som kan trykkes på.
-- Typer skilles også på form. I kalenderen: styrke er en strek, løping en fylt prikk, annet en åpen ring.
+- Typer skilles også på form. I kalenderen vises figuren for aktiviteten under datoen, i fargen til typen (valgt av Eirik i stedet for strek, prikk og ring).
 - Skrift: systemskrift (-apple-system, deretter Inter), med like brede tall.
 - Avrunding: kort 22 px, rader 18 px, knapper helt runde. Trykkflater minst 44 px. Skrift i felt minst 16 px, så iPhone ikke zoomer.
 - Ta hensyn til trygge soner øverst og nederst på iPhone.
@@ -101,7 +101,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 
-**Kalender:** måned med merker per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
+**Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
 **Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
 

@@ -19,7 +19,7 @@ export const round = (act, label, d, cls = '') => `<button class="round ${cls}" 
 /** @param {string|null} id */
 const iconOf = (id) => { const t = templateById(id); return t ? templateIcon(t) : 'overkropp'; };
 /** Navn hos Garmin først, ellers det økten heter. Rekkefølgen teller. @type {[RegExp, string][]} */
-const SPORTS = [[/tennis/, 'tennis'], [/squash|racquetball|badminton|pickle/, 'squash'], [/padd?el/, 'padel'], [/backcountry|topptur|randon/, 'topptur'], [/resort|snowboard|alpin|slalom/, 'alpint'], [/ski|langrenn/, 'ski'], [/gåtur/, 'ga'], [/hiking|fjell|tur\b/, 'tur'], [/walk|gange/, 'ga'], [/cycl|bik|sykk|spinning/, 'sykkel'], [/swim|svøm/, 'svom']];
+const SPORTS = [[/tennis/, 'tennis'], [/squash|racquetball|badminton|pickle/, 'squash'], [/padd?el/, 'padel'], [/backcountry|topptur|randon/, 'topptur'], [/resort|snowboard|alpin|slalom/, 'alpint'], [/ski|langrenn/, 'ski'], [/gåtur/, 'ga'], [/hiking|fjell|tur\b/, 'tur'], [/walk|gange/, 'ga'], [/cycl|bik|syk[kl]|spinning/, 'sykkel'], [/swim|svøm/, 'svom']];
 /** @param {string} s */
 const sportIcon = (s) => SPORTS.find(([r]) => r.test(s.toLowerCase()))?.[1] ?? 'klokke';
 /** @param {Workout} w */
