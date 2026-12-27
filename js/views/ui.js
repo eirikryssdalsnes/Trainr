@@ -1,0 +1,27 @@
+// Felles byggeklosser for visningene.
+import { esc, num, setsText } from '../format.js';
+import { volume } from '../calc.js';
+import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
+import { I } from '../data/icons.js';
+import { templateById } from '../data/program.js';
+/** @typedef {import('../calc.js').Workout} Workout */
+/** @typedef {import('../data/icons.js').Icon} Icon */
+
+/** @param {Icon|undefined} i @param {number} size */
+export const pic = (i, size) => { const x = i || I.overkropp; return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g opacity="0.62"><path d="${x.e}" stroke-width="2.6"></path><path d="${x.p}" stroke-width="4.6"></path></g><path d="${x.b}" stroke-width="4.4"></path><circle cx="${x.hx}" cy="${x.hy}" r="${x.hr}" fill="currentColor" stroke="none"></circle></svg>`; };
+/** @param {string} d @param {number} [size] @param {number} [w] */
+export const line = (d, size = 20, w = 2.6) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
+export const D = { left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 5L19 6.5' };
+export const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"></path></svg>';
+/** @param {string} act @param {string} label @param {string} d @param {string} [cls] */
+export const round = (act, label, d, cls = '') => `<button class="round ${cls}" data-act="${act}" aria-label="${label}">${line(d)}</button>`;
+
+/** @param {Workout} w */
+export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I.ski : I[templateById(w.templateId)?.icon || 'overkropp']);
+/** @param {Workout} w */
+export const headline = (w) => (w.type === 'styrke' ? [num(volume(w.exercises), 0), 'KG'] : w.km ? [num(w.km), 'KM'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'MIN']);
+/** @param {string} date @param {string} today */
+export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
+/** @param {Workout} w @param {string} right */
+export const row = (w, right) => { const [big, unit] = headline(w); return `<button class="row t-${w.type}" data-act="open:${w.id}"><span class="disc">${pic(workoutIcon(w), 36)}</span><span class="grow"><span class="row-name">${esc(w.name)}</span><span class="row-big">${big}<small>${unit}</small></span></span><span class="row-when">${right}</span></button>`; };
+export { esc, num, setsText };

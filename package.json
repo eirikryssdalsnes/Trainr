@@ -1,0 +1,1 @@
+{ "name": "trainr", "private": true, "type": "module", "scripts": { "build": "node tools/build-sw.mjs", "test": "node --test tests/", "types": "tsc -p jsconfig.json" } }

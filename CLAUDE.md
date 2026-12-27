@@ -1,0 +1,188 @@
+Les denne før du svarer eller koder i prosjektet. Appen heter Trainr.
+
+## Mål
+
+En treningslogg til Eiriks eget bruk på iPhone. Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, stress, VO2-maks, puls og aktiviteter fra Garmin.
+
+Utenfor omfanget: måltider, treningsprogram fra KI, mål, merker, streaks, deling og andre brukere. Ikke foreslå dette uten at Eirik spør.
+
+## Slik jobber du med Eirik
+
+- Svar på norsk, kort og enkelt. Forklar teknisk stoff uten sjargong.
+- Vær kritisk. Velg det som er best for appen, også når det betyr å si imot instruksen eller Eirik.
+- Si tydelig hva som er usikkert. Ikke kom med ideer som ikke er gjennomtenkt.
+- Ta små tekniske valg selv, og nevn dem i én setning. Spør først når valget koster penger, sletter data eller endrer funksjon eller utseende.
+- Si hva du har testet og hva du ikke har testet.
+- Når noe må gjøres av Eirik (GitHub, Supabase, Garmin), gi nøyaktige steg, ett om gangen.
+
+## Kilder, i prioritert rekkefølge
+
+1. Det Eirik sier i chatten
+2. Denne instruksen
+3. `prototype-mono.html` i Claude-prosjektet: fasit for layout, tekster, ikoner og oppførsel
+4. Klikkbar prototype, siden «Appen»: https://claude.ai/artifact/5ZtEY4PGCvBgbxudFpbPmH
+
+Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenskap den i ordentlig kode, ikke kopier formatet. Bruk bare `PAL.mono`. Alle tall i den er eksempeldata og skal ikke inn i appen.
+
+## Teknisk oppsett
+
+- App: PWA i vanlig HTML, CSS og JavaScript-moduler, uten rammeverk, biblioteker eller nedlastede pakker (bestemt 27. desember 2026, i stedet for Vite, React og TypeScript). Typer skrives som JSDoc og kontrolleres med TypeScript. Legges på hjemskjermen på iPhone.
+- Kode: GitHub-repoet eirikryssdalsnes/Trainr, adskilt fra Fristet. Publiseres med GitHub Pages fra `main` under `/Trainr/`, med stor T.
+- Database: eget Supabase-prosjekt med innlogging og Row Level Security på alle tabeller. Sjekk kostnad og få ja fra Eirik før du oppretter noe.
+- Lokalt først: økter lagres på telefonen (IndexedDB) med en gang og synkes etterpå. Logging må virke uten nett.
+- Garmin: hentes av en Supabase Edge Function på tidsplan, aldri direkte fra appen.
+
+Filer:
+
+- `js/data/program.js`: øvelser og faste økter. Endres her når Eirik har bestemt de endelige.
+- `js/data/icons.js`: figurene fra prototypen
+- `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
+- `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
+- `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
+
+Før hver publisering:
+
+```
+node tools/build-sw.mjs
+node --test tests/*.test.js
+tsc -p jsconfig.json
+```
+
+Uten det første steget får ikke telefonen den nye versjonen. En test sier fra hvis det er glemt.
+
+## Sikkerhet
+
+- Garmin-nøkkelen ligger bare som hemmelighet i Supabase. Aldri i kode, repo, logger eller chat. Be aldri Eirik lime den inn i chatten.
+- Bare Supabases offentlige nøkkel får ligge i appen. Service role-nøkkelen brukes kun på serveren.
+- Ingen ekte trenings- eller helsedata i repoet, heller ikke som testdata.
+- Registrering av nye brukere stenges når Eiriks bruker er opprettet.
+
+## Design: mono
+
+Moderne, minimalistisk og bare mørkt tema. Skal ikke se KI-laget ut: ingen gradientflater, emojier, pynt eller forklarende småtekst.
+
+| Bruk | Farge |
+| --- | --- |
+| Bakgrunn | `#000000` |
+| Kort | `#1c1c1e` |
+| Felt i kort | `#2c2c2e` |
+| Knapper og valgt segment | `#48484c` |
+| Hovedfarge, styrke, hovedknapp | `#ffffff` (tekst på: `#1a1a1a`) |
+| Kort for øktstart | `#404042` |
+| Knapp i øktstart-kort | `#575759` |
+| Løping | `#8d8d95` |
+| Søvn, HRV, Body Battery | `#c9c9d0` |
+| Andre økter | `#c4cad4` |
+| Stress og puls | `#ff5147` |
+| Tekst: vanlig, dempet, svak | `#ffffff`, `#c7c7cc`, `#98989f` |
+| Slett og forkast | `#ff7089` tekst, `#ff4f6e` knapp |
+
+- Rødt er den eneste fargen. Bruk den bare til stress, puls og sletting.
+- Når fargene er så like, skal typer også skilles på form. I kalenderen: styrke er en strek, løping en fylt prikk, annet en åpen ring.
+- Skrift: systemskrift (-apple-system, deretter Inter), med like brede tall.
+- Avrunding: kort 22 px, rader 18 px, knapper helt runde. Trykkflater minst 44 px. Skrift i felt minst 16 px, så iPhone ikke zoomer.
+- Ta hensyn til trygge soner øverst og nederst på iPhone.
+- Tall skrives på norsk: 82,5 kg, 2 480 kg.
+
+### Ikoner
+
+Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil.
+
+## Skjermer og funksjon
+
+Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
+
+**I dag:** denne uka, neste økt med startknapp, søvn, stress og siste økter. Ikke fyll på med mer.
+
+**Kalender:** måned med merker per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
+
+**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes. Kan redigeres og slettes, og sletting må bekreftes.
+
+**Trening:** faste økter og tom økt. Overkropp og Bein er foreløpige. Eirik bestemmer de endelige senere, så de må være enkle å endre.
+
+**Logging:**
+
+- Kg og reps er fylt ut fra forrige gang. Forrige resultat vises for hvert sett. Er øvelsen aldri gjort, er vekten tom til den er skrevet inn.
+- Pluss og minus, og mulighet til å skrive tall direkte. Vektsteg per øvelse.
+- Endrer du vekt, følger de neste ufullførte settene med. Reps gjør ikke det.
+- «Sett fullført» starter 90 sekunders pause som kan hoppes over.
+- Sett og øvelser kan legges til og fjernes. Øvelser velges med søk og muskelgruppe.
+- Økten kan minimeres til en linje over menyen mens klokka går.
+- Hvert sett lagres straks. Lukkes appen, fortsetter økten der den var.
+- Tiden regnes fra starttidspunktet, ikke fra en teller som stopper i bakgrunnen.
+- Bare én økt kan være i gang.
+- Appen spør før økten avsluttes med ufullførte sett, og før et fullført sett fjernes.
+
+**Utvikling:**
+
+- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse.
+- Helse: søvn med faser, stress, VO2-maks og trender.
+
+## Beregninger
+
+- Volum: sum av kg × reps for fullførte sett.
+- 1RM (Epley): kg × (1 + reps / 30), høyeste sett i økten. Vises alltid som «beregnet».
+- Uka starter mandag. Datoer følger norsk tid, ikke UTC.
+- Skriv tester for beregningene. Feil tall ødelegger tilliten til appen.
+
+## Datamodell, utgangspunkt
+
+- `exercises`: navn, muskelgruppe, ikon, vektsteg
+- `templates` og `template_exercises`: faste økter
+- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garmin_activity_id
+- `workout_sets`: økt, øvelse, rekkefølge, kg, reps, fullført
+- `daily_health`: dato, søvn og faser, søvnscore, stress, HRV, hvilepuls, Body Battery, VO2-maks
+- `garmin_raw`: rådata som JSON, så feil kan rettes uten ny henting
+
+Alle tabeller har user_id. Mangler data, vis «–», aldri 0.
+
+Lokalt ligger settene inne i økten. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes i fase 2.
+
+## Garmin Personal API
+
+Offisielt API for egne data. Nøkkelen lages på Garmin Connect på web: Settings → Personal API Key. Den varer 30, 90 eller 180 dager eller ett år.
+
+Token: `POST https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token` med `Authorization: ApiKey <nøkkel>`. Svaret er ren tekst, ikke JSON, og varer 24 timer. Deretter GET mot samme vert med `Authorization: Bearer <token>`.
+
+| Data | Sti | Maks periode |
+| --- | --- | --- |
+| Søvn per dag | `/sleep-service/sleep/dailySleep?date=` | 1 dag |
+| Søvn, periode | `/sleep-service/sleep/dailySleepSummariesByDate?startDate=&endDate=` | 31 dager |
+| Stress | `/usersummary-service/stats/stress/daily/{fra}/{til}` | 28 dager |
+| Dagssammendrag | `/usersummary-service/v2/dailysummaries?startDate=&endDate=` | 1 år |
+| HRV | `/hrv-service/hrv/daily/{fra}/{til}` | ukjent |
+| Body Battery | `/wellness-service/wellness/bodyBattery/reports/daily?startDate=&endDate=` | 31 dager |
+| Puls | `/wellness-service/wellness/dailyHeartRate?date=` | 1 dag |
+| VO2-maks | `/metrics-service/metrics/maxmet/daily/{fra}/{til}` | ukjent |
+| Aktiviteter | `/activitylist-service/activities/search/activities?start=&limit=&startDate=&endDate=` | sidevis |
+
+Stiene kommer delvis fra Garmins egen Python-klient og delvis fra andre utviklere. Sjekk dem mot Garmins Swagger og et ekte svar før du bygger på dem. Uavklart:
+
+- om stress time for time er tilgjengelig, eller bare per dag. Finnes det bare per dag, vis siste 7 dager i stedet for timegrafen
+- om VO2-maks kommer med desimal (kildene er uenige)
+- om styrkesett fra klokka er med
+- hvor langt tilbake historikken går
+
+Regler for henting:
+
+- Hent i bolker på 7 dager med pause mellom kallene. Ved 429, vent og prøv igjen.
+- Hent de siste dagene på nytt hver gang, siden klokka kan synke sent.
+- Bruk garmin_activity_id, så ingenting lagres dobbelt.
+- Styrkeøkt fra klokka som overlapper med en manuell økt: slå dem sammen. Sett og vekt fra appen gjelder, puls og varighet fra Garmin.
+- Vis når data sist ble hentet. Varsle i appen 14 dager før nøkkelen utløper, og når henting feiler.
+
+## Rekkefølge
+
+1. Appen på telefonen: alle skjermer, logging, kalender og redigering, med lokal lagring. Helse viser tom tilstand.
+2. Supabase: innlogging, database, synk og sikkerhetskopi.
+3. Garmin: test nøkkelen og svarene først, deretter søvn, stress, VO2-maks og aktiviteter.
+4. Finpuss: etter at Eirik har brukt appen på ekte økter.
+
+Fullfør og test én fase før neste. Eirik godkjenner overgangen.
+
+## Når noe er ferdig
+
+- Bygg og tester går gjennom.
+- Skjermen er sammenlignet med prototypen i 390 × 844.
+- Det er trykket gjennom, også med tomme data, lange navn og uten nett.
+- Endringen er publisert, og Eirik får lenken og én setning om hva han bør teste.

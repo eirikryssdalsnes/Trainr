@@ -1,0 +1,35 @@
+// Piktogrammer på 48-rute: hode, kropp, utstyr (62 % dekkevne) og vektskiver.
+/** @typedef {{hx:number, hy:number, hr:number, b:string, e:string, p:string}} Icon */
+
+/** @returns {Icon} */
+const P = (/** @type {number} */ hx, /** @type {number} */ hy, /** @type {string} */ b, e = 'M0 0', p = 'M0 0') => ({ hx, hy, hr: 4.2, b, e, p });
+
+/** @type {Record<string, Icon>} */
+export const I = {
+  benk: P(9, 26, 'M16 27H30L38 25L40 41M18 27V17', 'M7 34H33M12 34V43M28 34V43M11.5 9.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0', 'M18 9.5h.01'),
+  skra: P(13, 11, 'M16 18L25 31L36 30L38 42M17 19L30 15', 'M8 16L20 35H33M22 35V43', 'M31 9.5V20.5'),
+  skulder: P(24, 16, 'M24 24V34L18 44M24 34L30 44M24 24L12 23V11M24 24L36 23V11', 'M6 8H18M30 8H42', 'M7 5V11M17 5V11M31 5V11M41 5V11'),
+  sidehev: P(24, 10, 'M24 18V31L19 44M24 31L29 44M8 20H40', 'M0 0', 'M6 14V26M42 14V26'),
+  triceps: P(16, 9, 'M16 17V30L12 44M16 30L20 44M16 18L17 27L28 28', 'M41 44V5H29V28M25 28H33M36 44H45', 'M41 26V37'),
+  nedtrekk: P(24, 17, 'M24 25V35L14 36V45M24 35L34 36V45M24 25L13 21L11 10M24 25L35 21L37 10', 'M24 1V7M6 11L10 7H38L42 11', 'M0 0'),
+  roing: P(15, 11, 'M15 19L17 33L28 28L37 36M16 20L20 27L29 23', 'M29 23H42M29 19V27M8 38H23M42 8V44M38 44H46', 'M42 27V38'),
+  curl: P(21, 8, 'M21 16V30L17 44M21 30L26 44M21 17L22 27L32 21', 'M29 14L36 26', 'M26.5 15.5L31.5 12.5M33.5 27.5L38.5 24.5'),
+  kneboy: P(24, 7, 'M24 16V27L12 28L15 43M24 27L36 28L33 43M24 17L15 22L14 15M24 17L33 22L34 15', 'M3 15H45', 'M7 8.5V21.5M41 8.5V21.5'),
+  mark: P(35, 12, 'M29 16L13 22L22 31L17 43M28 17L30 29', 'M23.5 37a7 7 0 1 0 14 0a7 7 0 1 0-14 0M7 44H43', 'M30.5 37h.01'),
+  beinpress: P(8, 16, 'M11 23L18 36L25 22L34 19', 'M5 24L13 41H24M37 9L42 29M22 44L46 33', 'M43 11L45 19'),
+  legcurl: P(7, 21, 'M14 23H34L38 11', 'M6 30H34M11 30V42M29 30V42', 'M34 8.5L43 11.5'),
+  tahev: P(20, 8, 'M20 16V30V40L25 43M20 17L25 26', 'M22 46H36M36 27V11M31 16L36 11L41 16', 'M0 0'),
+  overkropp: P(24, 15, 'M24 23V33L17 44M24 33L31 44M24 23L14 19V8M24 23L34 19V8', 'M3 7H45', 'M7 3V12M41 3V12'),
+  lop: P(31, 7, 'M27 15L22 27L31 32L28 43M22 27L17 36H7M27 16L34 22L41 19M27 16L17 17L13 25', 'M0 0', 'M0 0'),
+  ski: P(29, 8, 'M26 16L20 27L27 33L25 42M20 27L15 35L9 42M26 17L35 22', 'M35 18L30 43M3 44H16M19 44H41L44 41', 'M0 0'),
+  hvile: { hx: 0, hy: 0, hr: 0, b: 'M19 24H29', e: 'M0 0', p: 'M0 0' },
+  tom: { hx: 0, hy: 0, hr: 0, b: 'M0 0', e: 'M0 0', p: 'M0 0' },
+};
+
+// Ikonene i bunnmenyen. Skal ikke endres.
+export const M = {
+  idag: 'M12 3a9 9 0 1 0 9 9M12 7.5a4.5 4.5 0 1 0 4.5 4.5',
+  kalender: 'M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5M3.5 10.5h17M8 3v4M16 3v4',
+  utvikling: 'M4 19V13M9.5 19V9M15 19v-7M20.5 19V5',
+  trening: 'M2 12h20M6 7v10M18 7v10M3.5 9.5v5M20.5 9.5v5',
+};

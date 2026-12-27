@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addDays, addMonths, dateKey, dayDate, daysBetween, daysInMonth, longDate, timeOf, weekStart, weekday } from '../js/dates.js';
+const at = (iso) => Date.parse(iso);
+
+test('datoen følger norsk tid, ikke UTC', () => {
+  assert.equal(dateKey(at('2026-12-26T22:59:59Z')), '2026-12-26'); // 23:59 vintertid
+  assert.equal(dateKey(at('2026-12-26T23:00:00Z')), '2026-12-27'); // 00:00 vintertid
+  assert.equal(dateKey(at('2026-07-01T21:59:59Z')), '2026-07-01');
+  assert.equal(dateKey(at('2026-07-01T22:00:00Z')), '2026-07-02'); // sommertid
+  assert.equal(dateKey(at('2026-12-31T23:30:00Z')), '2027-01-01');
+  assert.equal(timeOf(at('2026-12-26T23:05:00Z')), '00:05'); assert.equal(timeOf(at('2026-07-01T14:30:00Z')), '16:30');
+});
+test('uka starter mandag', () => {
+  assert.equal(weekStart('2026-12-27'), '2026-12-21'); assert.equal(weekStart('2026-12-28'), '2026-12-28'); assert.equal(weekStart('2026-12-21'), '2026-12-21');
+  assert.equal(weekStart('2027-01-03'), '2026-12-28'); // over årsskiftet
+  assert.equal(weekday('2026-12-27'), 0);
+});
+test('dager telles riktig over sommertid', () => {
+  assert.equal(addDays('2026-03-28', 2), '2026-03-30'); assert.equal(daysBetween('2026-03-28', '2026-03-30'), 2);
+  assert.equal(addDays('2026-10-24', 2), '2026-10-26'); assert.equal(weekStart('2026-03-29'), '2026-03-23');
+});
+test('måneder', () => {
+  assert.equal(daysInMonth(2028, 2), 29); assert.equal(daysInMonth(2026, 2), 28); assert.equal(daysInMonth(2026, 12), 31);
+  assert.equal(addMonths('2026-12', 1), '2027-01'); assert.equal(addMonths('2027-01', -1), '2026-12');
+});
+test('norsk datotekst', () => {
+  assert.equal(dayDate('2026-12-27', '2026-12-27'), 'Søndag 27. desember'); assert.equal(longDate('2026-12-27', '2027-01-02'), '27. desember 2026');
+});

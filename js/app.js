@@ -1,0 +1,78 @@
+// Oppstart, tegning og trykk.
+import * as A from './state.js';
+import { S } from './state.js';
+import { render } from './morph.js';
+import { clock } from './format.js';
+import { M } from './data/icons.js';
+import { calendar, progress, today, training } from './views/tabs.js';
+import { ask, detail, logging, mini, picker, sheets } from './views/overlays.js';
+import { line } from './views/ui.js';
+
+const root = /** @type {HTMLElement} */ (document.getElementById('app'));
+const VIEWS = { idag: today, kalender: calendar, trening: training, utvikling: progress };
+const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'], ['utvikling', 'Utvikling']];
+
+function draw() {
+  if (!S.ready) return;
+  const m = mini(), layers = [detail(), logging(), picker(), sheets(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  /** @param {string} html @param {boolean} covered */
+  const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
+  render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
+  <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}`, top >= 0)
+    + layers.map((l, i) => slot(l, i < top)).join('') + `<div class="slot" role="alert">${S.error ? `<div class="error">${S.error}</div>` : ''}</div>`);
+  root.classList.toggle('has-mini', !!m);
+}
+
+/** @type {Record<string, (...a: string[]) => void>} */
+const ACT = {
+  tab: A.go, day: A.goDay, health: () => { S.dev = 'helse'; A.go('utvikling'); }, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
+  template: (openTemplate) => A.set({ openTemplate }), dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
+  open: (detail) => A.set({ detail }), 'close-detail': () => A.set({ detail: null }), edit: A.editWorkout, delete: A.remove,
+  begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, finish: A.finish, discard: A.discard, 'close-draft': A.closeDraft,
+  exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => A.completeSet(+i, +j), 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
+  step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
+  picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise,
+  add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
+  'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, yes: () => A.answer(true), no: () => A.answer(false),
+};
+root.addEventListener('click', (e) => {
+  const b = /** @type {Element} */ (e.target).closest?.('[data-act]');
+  if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
+  const [name, ...args] = (b.getAttribute('data-act') || '').split(':');
+  ACT[name]?.(...args);
+});
+root.addEventListener('input', (e) => {
+  const t = /** @type {HTMLInputElement} */ (e.target), [name, a, b] = (t.dataset.input || '').split(':');
+  if (name === 'kg' || name === 'reps') A.setValue(name, +a, +b, t.value);
+  else if (name === 'minutes') A.setMinutes(t.value);
+  else if (name === 'query') A.set({ query: t.value });
+  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'} */ (a), t.value);
+});
+// Tallet merkes når feltet åpnes, så det kan skrives over med en gang.
+root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes)/.test(t.dataset.input || '')) setTimeout(() => t.setSelectionRange(0, 99)); });
+root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.target.blur(); });
+
+// Klokka regnes alltid fra starttidspunktet.
+let resting = false;
+setInterval(() => {
+  const s = S.session; if (!s) return;
+  const now = Date.now(), r = s.restUntil > now;
+  document.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = clock((now - s.start) / 1000); });
+  document.querySelectorAll('[data-rest]').forEach((el) => { el.textContent = clock(Math.ceil((s.restUntil - now) / 1000)); });
+  if (resting && !r) draw();
+  resting = r;
+}, 250);
+
+A.onChange(draw);
+A.init();
+
+// Ny versjon tas i bruk når appen ligger i bakgrunnen, aldri mens den er i bruk.
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let fresh = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
+  const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { if (fresh && !S.form) location.reload(); return; }
+    A.wake(); reg.then((r) => r?.update().catch(() => {}));
+  });
+} else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });
