@@ -56,7 +56,7 @@ export function training() {
   return `<div class="screen" data-key="trening"><h1 class="alone">Trening</h1>
   ${TEMPLATES.map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[t.icon], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
   <button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button>
-  ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${x.sets} × ${x.reps}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
+  ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${x.sets} × ${x.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
   <button class="wide" data-act="begin:">Start tom økt</button></div>`;
 }
 
@@ -69,18 +69,20 @@ function chart(pts) {
 }
 function strength() {
   const planned = TEMPLATES.flatMap((t) => t.exercises), ids = [...new Set([...planned, ...S.log.flatMap((w) => w.exercises.map((e) => e.id))])];
-  const id = ids.includes(S.lift) ? S.lift : ids[0], H = history(S.log, id), last = H[H.length - 1], rm = S.metric === 'rm';
-  const pts = H.filter((h) => h.date > addDays(S.today, -S.period)).map((h) => ({ date: h.date, v: Math.round(rm ? h.rm : h.vol) })), c = pts.length ? chart(pts) : null;
+  const id = ids.includes(S.lift) ? S.lift : ids[0], H = history(S.log, id), last = H[H.length - 1], rm = S.metric === 'rm', kind = exercise(id).kind, unit = kind === 'time' ? 'sek' : kind ? 'reps' : 'kg';
+  // Kroppsvekt og tid har ikke 1RM og volum. Da vises beste sett og sum i stedet.
+  const best = (/** @type {typeof H[number]} */ h) => (kind ? Math.max(...h.sets.map((s) => s.reps)) : h.rm), sum = (/** @type {typeof H[number]} */ h) => (kind ? h.sets.reduce((a, s) => a + s.reps, 0) : h.vol);
+  const pts = H.filter((h) => h.date > addDays(S.today, -S.period)).map((h) => ({ date: h.date, v: Math.round(rm ? best(h) : sum(h)) })), c = pts.length ? chart(pts) : null;
   const delta = pts.length > 1 ? pts[pts.length - 1].v - pts[0].v : null;
   /** @param {string} l @param {string|null} v @param {string} s */
-  const stat = (l, v, s) => `<div><span>${l}</span><b>${v === null ? '–' : v + '<small>KG</small>'}</b><em>${s}</em></div>`;
+  const stat = (l, v, s) => `<div><span>${l}</span><b>${v === null ? '–' : v + '<small>' + unit.toUpperCase() + '</small>'}</b><em>${s}</em></div>`;
   return `<div class="chips bleed">${ids.map((k) => choice(esc(exercise(k).name), 'lift:' + k, k === id, 'chip')).join('')}</div>
-  <div class="stats3">${stat('Sist', last ? num(last.kg) : null, last ? last.sets.map((s) => s.reps).join(', ') + ' reps' : '')}${stat('1RM', last ? num(last.rm, 0) : null, 'beregnet')}${stat('Volum', last ? num(last.vol, 0) : null, 'siste økt')}</div>
-  <div class="card"><div class="spread"><div class="metric">${choice('Beregnet 1RM', 'metric:rm', rm)}${choice('Volum', 'metric:vol', !rm)}</div><span class="delta">${delta === null ? '' : (delta > 0 ? '+' : '') + num(delta, 0) + ' kg'}</span></div>
-  ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" role="img" aria-label="${esc(exercise(id).name)} fra ${pts[0].v} til ${pts[pts.length - 1].v} kg"><path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path><path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)" stroke="var(--s1)" stroke-width="2.5"></circle></svg>
-  <div class="spread axis"><span>${shortDate(pts[0].date)}</span><span>${c.lo === c.hi ? num(c.lo, 0) : num(c.lo, 0) + '–' + num(c.hi, 0)} kg</span><span>${pts.length > 1 ? shortDate(pts[pts.length - 1].date) : ''}</span></div>` : `<div class="chart-empty">${H.length ? 'Ingen økter i perioden' : 'Ingen økter ennå'}</div>`}
+  <div class="stats3">${kind ? stat('Beste sett', last ? num(best(last)) : null, 'siste økt') + stat('Totalt', last ? num(sum(last)) : null, 'siste økt') : stat('Sist', last ? num(last.kg) : null, last ? last.sets.map((s) => s.reps).join(', ') + ' reps' : '') + stat('1RM', last ? num(last.rm, 0) : null, 'beregnet') + stat('Volum', last ? num(last.vol, 0) : null, 'siste økt')}</div>
+  <div class="card"><div class="spread"><div class="metric">${choice(kind ? 'Beste sett' : 'Beregnet 1RM', 'metric:rm', rm)}${choice(kind ? 'Totalt' : 'Volum', 'metric:vol', !rm)}</div><span class="delta">${delta === null ? '' : (delta > 0 ? '+' : '') + num(delta, 0) + ' ' + unit}</span></div>
+  ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" role="img" aria-label="${esc(exercise(id).name)} fra ${pts[0].v} til ${pts[pts.length - 1].v} ${unit}"><path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path><path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)" stroke="var(--s1)" stroke-width="2.5"></circle></svg>
+  <div class="spread axis"><span>${shortDate(pts[0].date)}</span><span>${c.lo === c.hi ? num(c.lo, 0) : num(c.lo, 0) + '–' + num(c.hi, 0)} ${unit}</span><span>${pts.length > 1 ? shortDate(pts[pts.length - 1].date) : ''}</span></div>` : `<div class="chart-empty">${H.length ? 'Ingen økter i perioden' : 'Ingen økter ennå'}</div>`}
   <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([k, l]) => choice(String(l), 'period:' + k, S.period === k)).join('')}</div></div>
-  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets)}</span></div>`).join('')}</div>` : ''}`;
+  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}</div>` : ''}`;
 }
 function health() {
   const mon = weekStart(S.today);

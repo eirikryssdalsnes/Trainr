@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { clock, esc, num, parse, setsText } from '../js/format.js';
 import { source } from '../tools/build-sw.mjs';
-import { EXERCISES, TEMPLATES } from '../js/data/program.js';
+import { EXERCISES, MUSCLES, TEMPLATES } from '../js/data/program.js';
 import { I } from '../js/data/icons.js';
 
 test('tall på norsk', () => {
@@ -17,6 +17,17 @@ test('tall skrevet for hånd', () => {
 test('klokke og sett', () => {
   assert.equal(clock(754), '12:34'); assert.equal(clock(3723), '1:02:03'); assert.equal(clock(-1), '0:00'); assert.equal(clock(59.9), '0:59');
   assert.equal(setsText([{ kg: 80, reps: 8 }, { kg: 82.5, reps: 7 }]), '80–82,5 kg × 8, 7');
+});
+test('kroppsvekt og tid vises uten kg', () => {
+  const a = [{ kg: 0, reps: 12 }, { kg: 0, reps: 10 }];
+  assert.equal(setsText(a, 'body'), '12, 10 reps'); assert.equal(setsText(a, 'time'), '12, 10 sek'); assert.equal(setsText([{ kg: 10, reps: 8 }], 'body'), '+10 kg × 8');
+  assert.equal(setsText([{ kg: 0, reps: 12 }, { kg: 2.5, reps: 8 }], 'body'), '12, 8 (+2,5 kg)');
+});
+test('øvelsene er gyldige, uten like navn eller ikoner', () => {
+  const all = Object.entries(EXERCISES), uniq = (l) => assert.equal(new Set(l).size, l.length);
+  uniq(all.map(([, x]) => x.name)); uniq(all.map(([id]) => JSON.stringify(I[id])));
+  for (const [id, x] of all) assert.ok(MUSCLES.includes(x.muscle) && x.sets > 0 && x.reps > 0 && (x.kind === 'time' || x.step > 0), id);
+  assert.equal(all.filter(([, x]) => x.favorite).length, 19);
 });
 test('navn kan ikke bli til kode', () => assert.equal(esc('<b>"'), '&#60;b&#62;&#34;'));
 test('alle øvelser i faste økter finnes og har ikon', () => { for (const id of [...TEMPLATES.flatMap((t) => t.exercises), ...Object.keys(EXERCISES)]) assert.ok(EXERCISES[id] && I[id], id); });

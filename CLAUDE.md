@@ -106,7 +106,9 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 - Pluss og minus, og mulighet til å skrive tall direkte. Vektsteg per øvelse.
 - Endrer du vekt, følger de neste ufullførte settene med. Reps gjør ikke det.
 - «Sett fullført» starter 90 sekunders pause som kan hoppes over.
-- Sett og øvelser kan legges til og fjernes. Øvelser velges med søk og muskelgruppe.
+- Sett og øvelser kan legges til og fjernes. Øvelser velges med søk, favoritter og muskelgruppe.
+- Favoritter merkes med stjerne i øvelseslista. Startfavorittene står i `program.js`, og det Eirik endrer lagres på telefonen.
+- Øvelser med kroppsvekt logges med reps og ev. ekstra kg, planker i sekunder. De får beste sett og sum i Utvikling i stedet for 1RM og volum.
 - Økten kan minimeres til en linje over menyen mens klokka går.
 - Hvert sett lagres straks. Lukkes appen, fortsetter økten der den var.
 - Tiden regnes fra starttidspunktet, ikke fra en teller som stopper i bakgrunnen.

@@ -33,12 +33,12 @@ export async function load() {
   const t = db.transaction(['workouts', 'kv']);
   /** @param {IDBRequest} r @returns {Promise<any>} */
   const get = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-  const [workouts, session, draft] = await Promise.all([get(t.objectStore('workouts').getAll()), get(t.objectStore('kv').get('session')), get(t.objectStore('kv').get('draft'))]);
-  return { workouts, session: session || null, draft: draft || null };
+  const [workouts, session, draft, favorites] = await Promise.all([get(t.objectStore('workouts').getAll()), get(t.objectStore('kv').get('session')), get(t.objectStore('kv').get('draft')), get(t.objectStore('kv').get('favorites'))]);
+  return { workouts, session: session || null, draft: draft || null, favorites: favorites || {} };
 }
-/** @param {'session'|'draft'} key @param {any} value */
+/** @param {'session'|'draft'|'favorites'} key @param {any} value */
 const setKv = (key, value) => (/** @type {IDBTransaction} */ t) => { if (value) t.objectStore('kv').put(value, key); else t.objectStore('kv').delete(key); };
-/** @param {'session'|'draft'} key @param {any} value */
+/** @param {'session'|'draft'|'favorites'} key @param {any} value */
 export const saveKv = (key, value) => { const copy = value && structuredClone(value); return enqueue(setKv(key, copy)); };
 /** Lagrer økten og fjerner kladden i samme operasjon, så ingenting kan bli halvveis. @param {any} workout @param {'session'|'draft'} [clear] */
 export const saveWorkout = (workout, clear) => { const copy = structuredClone(workout); return enqueue((t) => { t.objectStore('workouts').put(copy); if (clear) t.objectStore('kv').delete(clear); }); };

@@ -27,7 +27,9 @@ export const S = {
   tab: 'idag', today, day: today, month: today.slice(0, 7),
   openTemplate: 'overkropp', dev: 'styrke', lift: 'benk', metric: 'rm', period: 91,
   /** @type {string|null} */ detail: null,
-  picking: false, query: '', muscle: 'Alle', adding: false,
+  picking: false, query: '', muscle: 'Favoritter',
+  /** Bare det Eirik har endret. Resten følger lista i program.js. @type {Record<string, boolean>} */ favorites: {},
+  adding: false,
   /** @type {Form|null} */ form: null,
   /** @type {Ask|null} */ ask: null,
 };
@@ -46,7 +48,7 @@ const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; refreshLog();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; refreshLog();
     navigator.storage?.persist?.().catch(() => {});
   } catch { S.error = 'Får ikke åpnet lagringen på telefonen'; }
   S.ready = true; draw();
@@ -70,10 +72,14 @@ function prepare(id, date, done, planned) {
   const x = exercise(id), p = previous(S.log, id, date);
   /** @type {LiveSet[]} */
   const sets = p ? p.sets.map((s) => ({ kg: s.kg, reps: s.reps, done })) : [];
-  while (sets.length < (p && !planned ? 1 : x.sets)) { const l = sets[sets.length - 1]; sets.push(l ? { ...l } : { kg: null, reps: x.reps, done: false }); }
+  while (sets.length < (p && !planned ? 1 : x.sets)) { const l = sets[sets.length - 1]; sets.push(l ? { ...l } : { kg: x.kind ? 0 : null, reps: x.reps, done: false }); }
   return { id, sets };
 }
-const openPicker = () => { S.picking = true; S.query = ''; S.muscle = 'Alle'; };
+const openPicker = () => { S.picking = true; S.query = ''; S.muscle = 'Favoritter'; };
+/** @param {string} id */
+export const isFavorite = (id) => S.favorites[id] ?? !!exercise(id).favorite;
+/** @param {string} id */
+export function toggleFavorite(id) { S.favorites[id] = !isFavorite(id); guard(db.saveKv('favorites', S.favorites)); draw(); }
 
 // ---------- navigasjon ----------
 /** @param {string} tab */
@@ -158,7 +164,7 @@ export const setValue = (field, i, j, v) => edit((b) => {
 export function stepValue(field, i, j, dir) {
   const b = live(); if (!b) return;
   const x = exercise(b.exercises[i].id), cur = parse(b.exercises[i].sets[j][field]);
-  if (field === 'reps') return setValue('reps', i, j, Math.max(1, Math.round(cur ?? 0) + dir));
+  if (field === 'reps') return setValue('reps', i, j, Math.max(1, Math.round(cur ?? 0) + dir * (x.kind === 'time' ? 5 : 1)));
   setValue('kg', i, j, cur === null ? (dir > 0 ? x.first : 0) : Math.max(0, Math.round((cur + dir * x.step) * 100) / 100));
 }
 let lastDone = 0;

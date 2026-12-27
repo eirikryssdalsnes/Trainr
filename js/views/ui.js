@@ -19,7 +19,9 @@ export const round = (act, label, d, cls = '') => `<button class="round ${cls}" 
 /** @param {Workout} w */
 export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I.ski : I[templateById(w.templateId)?.icon || 'overkropp']);
 /** @param {Workout} w */
-export const headline = (w) => (w.type === 'styrke' ? [num(volume(w.exercises), 0), 'KG'] : w.km ? [num(w.km), 'KM'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'MIN']);
+export const setCount = (w) => w.exercises.reduce((a, e) => a + e.sets.length, 0);
+/** Volum, eller antall sett når økten bare har kroppsvekt. @param {Workout} w */
+export const headline = (w) => (w.type === 'styrke' ? (volume(w.exercises) ? [num(volume(w.exercises), 0), 'KG'] : [String(setCount(w)), 'SETT']) : w.km ? [num(w.km), 'KM'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'MIN']);
 /** @param {string} date @param {string} today */
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** @param {Workout} w @param {string} right */

@@ -16,10 +16,13 @@ export function clock(sec) {
   const s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
 }
-/** '80 kg × 8, 8, 7' eller '80–85 kg × …' @param {{kg:number, reps:number}[]} sets */
-export function setsText(sets) {
-  const k = sets.map((s) => s.kg), lo = Math.min(...k), hi = Math.max(...k);
-  return `${lo === hi ? num(lo) : num(lo) + '–' + num(hi)} kg × ${sets.map((s) => s.reps).join(', ')}`;
+/** '80 kg × 8, 8, 7', '80–85 kg × …', '12, 10 reps', '+10 kg × 8' eller '45, 40 sek' @param {{kg:number, reps:number}[]} sets @param {'body'|'time'} [kind] */
+export function setsText(sets, kind) {
+  const k = sets.map((s) => s.kg), lo = Math.min(...k), hi = Math.max(...k), r = sets.map((s) => s.reps).join(', ');
+  if (kind === 'time') return r + ' sek';
+  if (kind === 'body' && !hi) return r + ' reps';
+  if (kind === 'body' && !lo) return sets.map((s) => s.reps + (s.kg ? ` (+${num(s.kg)} kg)` : '')).join(', ');
+  return `${kind ? '+' : ''}${lo === hi ? num(lo) : num(lo) + '–' + num(hi)} kg × ${r}`;
 }
 /** @param {unknown} s */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

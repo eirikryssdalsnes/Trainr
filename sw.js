@@ -1,5 +1,5 @@
 // Laget av tools/build-sw.mjs. Ikke endre for hånd.
-const VERSION = 'trainr-2b55202e0d1a';
+const VERSION = 'trainr-85264537aef5';
 const FILES = ["./","css/app.css","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","js/app.js","js/calc.js","js/data/icons.js","js/data/program.js","js/dates.js","js/db.js","js/format.js","js/morph.js","js/state.js","js/views/overlays.js","js/views/tabs.js","js/views/ui.js","manifest.webmanifest"];
 // Alle filene hentes ferske før en ny versjon tas i bruk, så to versjoner aldri blandes.
 self.addEventListener('install', (e) => e.waitUntil((async () => {

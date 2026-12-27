@@ -31,7 +31,7 @@ const ACT = {
   begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, finish: A.finish, discard: A.discard, 'close-draft': A.closeDraft,
   exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => A.completeSet(+i, +j), 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
-  picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise,
+  picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, yes: () => A.answer(true), no: () => A.answer(false),
 };
