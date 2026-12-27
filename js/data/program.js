@@ -1,10 +1,11 @@
-// Øvelser og faste økter. Dette er stedet å endre når de endelige øktene er bestemt.
+// Øvelsene, og de faste øktene appen starter med.
 // Behold id-ene: historikken er knyttet til dem.
 
 /** kind: 'body' er kroppsvekt (kg er ekstra vekt), 'time' er sekunder i stedet for reps. favorite: favoritt fra start. also: andre navn søket finner.
  * @typedef {{kind?:'body'|'time', favorite?:boolean, also?:string}} Extra */
 /** @typedef {{name:string, muscle:string, step:number, first:number, sets:number, reps:number} & Extra} Exercise */
-/** @typedef {{id:string, name:string, icon:string, exercises:string[]}} Template */
+/** icon settes bare på de to første. Ellers brukes ikonet til første øvelse. deleted: beholdes så gamle økter får riktig ikon.
+ * @typedef {{id:string, name:string, icon?:string, exercises:string[], deleted?:boolean}} Template */
 
 /**
  * step: hvor mye pluss og minus endrer vekten.
@@ -108,7 +109,7 @@ export const EXERCISES = {
   kabelrotasjon: x('Kabelrotasjon', 'Mage', 2.5, 5, 3, 12, { also: 'woodchop' }),
 };
 
-/** @type {Template[]} */
+/** Startoppsettet. Endres i appen under Trening, og lagres da på brukeren. @type {Template[]} */
 export const TEMPLATES = [
   { id: 'overkropp', name: 'Overkropp', icon: 'overkropp', exercises: ['benk', 'skra', 'nedtrekk', 'skulder', 'curl'] },
   { id: 'bein', name: 'Bein', icon: 'kneboy', exercises: ['kneboy', 'beinpress', 'legcurl', 'tahev'] },
@@ -116,7 +117,5 @@ export const TEMPLATES = [
 
 export const MUSCLES = ['Bryst', 'Rygg', 'Skuldre', 'Biceps', 'Triceps', 'Bein', 'Mage'];
 
-/** @param {string|null|undefined} id */
-export const templateById = (id) => TEMPLATES.find((t) => t.id === id) || null;
 /** Tåler at en øvelse er fjernet fra lista, så gammel historikk fortsatt vises. @param {string} id @returns {Exercise} */
 export const exercise = (id) => EXERCISES[id] || { name: id, muscle: '', step: 2.5, first: 5, sets: 3, reps: 10 };

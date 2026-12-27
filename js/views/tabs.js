@@ -1,18 +1,18 @@
 // De fire fanene.
-import { S } from '../state.js';
+import { S, activeTemplates, templateIcon } from '../state.js';
 import { totals, history } from '../calc.js';
 import { DAYS, MONTHS, addDays, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
-import { TEMPLATES, exercise } from '../data/program.js';
+import { exercise } from '../data/program.js';
 import { me } from './account.js';
 import { D, esc, line, num, pic, play, round, row, setsText, when, workoutIcon } from './ui.js';
 
 /** @param {string} id */
 const lastOf = (id) => S.log.filter((w) => w.templateId === id).pop();
 /** @param {import('../data/program.js').Template} t */
-const templateSub = (t) => { const l = lastOf(t.id); return `${t.exercises.length} øvelser${l ? ', sist ' + longDate(l.date, S.today) : ''}`; };
+const templateSub = (t) => { const l = lastOf(t.id); return `${t.exercises.length} ${t.exercises.length === 1 ? 'øvelse' : 'øvelser'}${l ? ', sist ' + longDate(l.date, S.today) : ''}`; };
 /** Den faste økten det er lengst siden sist. */
-const nextTemplate = () => [...TEMPLATES].sort((a, b) => (lastOf(a.id)?.date ?? '').localeCompare(lastOf(b.id)?.date ?? ''))[0];
+const nextTemplate = () => activeTemplates().sort((a, b) => (lastOf(a.id)?.date ?? '').localeCompare(lastOf(b.id)?.date ?? ''))[0];
 /** @param {string} text */
 const empty = (text) => `<div class="empty">${text}</div>`;
 /** @param {string} label @param {string} act @param {boolean} on @param {string} [cls] */
@@ -28,7 +28,7 @@ export function today() {
   return `<div class="screen" data-key="idag">
   <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div>${me()}</div>
   <div class="card week"><div class="spread base"><b>Denne uka</b><span class="week-n">${count} ${count === 1 ? 'økt' : 'økter'}</span></div><div class="seven">${week}</div></div>
-  <div class="card next">${pic(I[n.icon], 46)}<div class="grow"><div class="next-name">${esc(n.name)}</div><div class="sub">${templateSub(n)}</div></div><button class="play" data-act="begin:${n.id}" aria-label="Start ${esc(n.name)}">${play}</button></div>
+  ${n ? `<div class="card next">${pic(I[templateIcon(n)], 46)}<div class="grow"><div class="next-name">${esc(n.name)}</div><div class="sub">${templateSub(n)}</div></div><button class="play" data-act="begin:${n.id}" aria-label="Start ${esc(n.name)}">${play}</button></div>` : ''}
   <div class="two"><button class="card tile" data-act="health"><b>Søvn</b><span class="tile-v sleep">–</span></button><button class="card tile" data-act="health"><b>Stress</b><span class="tile-v stress">–</span></button></div>
   <div class="spread head"><h2>Siste økter</h2>${S.log.length ? '<button class="link" data-act="tab:kalender">Vis alle</button>' : ''}</div>
   ${S.log.slice(-4).reverse().map((w) => row(w, when(w.date, S.today))).join('') || empty('Ingen økter ennå')}
@@ -55,10 +55,11 @@ export function calendar() {
 
 export function training() {
   return `<div class="screen" data-key="trening"><h1 class="alone">Trening</h1>
-  ${TEMPLATES.map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[t.icon], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
-  <button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button>
+  ${activeTemplates().map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[templateIcon(t)], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
+  <div class="tpl-btns"><button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button><button class="tpl-btn" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}">Rediger</button></div>
   ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${x.sets} × ${x.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
-  <button class="wide" data-act="begin:">Start tom økt</button></div>`;
+  <button class="wide" data-act="begin:">Start tom økt</button>
+  <button class="wide" data-act="tpl-edit:">Lag fast økt</button></div>`;
 }
 
 /** @param {{date:string, v:number}[]} pts */
@@ -69,7 +70,7 @@ function chart(pts) {
   return { s, area: span ? `${s}L${e[0]} ${b + 10}L8 ${b + 10}Z` : 'M0 0', x: e[0], y: e[1], lo, hi };
 }
 function strength() {
-  const planned = TEMPLATES.flatMap((t) => t.exercises), ids = [...new Set([...planned, ...S.log.flatMap((w) => w.exercises.map((e) => e.id))])];
+  const planned = activeTemplates().flatMap((t) => t.exercises), ids = [...new Set([...planned, ...S.log.flatMap((w) => w.exercises.map((e) => e.id))])];
   const id = ids.includes(S.lift) ? S.lift : ids[0], H = history(S.log, id), last = H[H.length - 1], rm = S.metric === 'rm', kind = exercise(id).kind, unit = kind === 'time' ? 'sek' : kind ? 'reps' : 'kg';
   // Kroppsvekt og tid har ikke 1RM og volum. Da vises beste sett og sum i stedet.
   const best = (/** @type {typeof H[number]} */ h) => (kind ? Math.max(...h.sets.map((s) => s.reps)) : h.rm), sum = (/** @type {typeof H[number]} */ h) => (kind ? h.sets.reduce((a, s) => a + s.reps, 0) : h.vol);

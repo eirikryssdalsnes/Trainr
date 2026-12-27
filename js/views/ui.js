@@ -3,7 +3,7 @@ import { esc, num, setsText } from '../format.js';
 import { volume } from '../calc.js';
 import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
 import { I } from '../data/icons.js';
-import { templateById } from '../data/program.js';
+import { templateById, templateIcon } from '../state.js';
 /** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {import('../data/icons.js').Icon} Icon */
 
@@ -16,8 +16,10 @@ export const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="curre
 /** @param {string} act @param {string} label @param {string} d @param {string} [cls] */
 export const round = (act, label, d, cls = '') => `<button class="round ${cls}" data-act="${act}" aria-label="${label}">${line(d)}</button>`;
 
+/** @param {string|null} id */
+const iconOf = (id) => { const t = templateById(id); return t ? templateIcon(t) : 'overkropp'; };
 /** @param {Workout} w */
-export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I.ski : I[templateById(w.templateId)?.icon || 'overkropp']);
+export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I.ski : I[iconOf(w.templateId)]);
 /** @param {Workout} w */
 export const setCount = (w) => w.exercises.reduce((a, e) => a + e.sets.length, 0);
 /** Volum, eller antall sett når økten bare har kroppsvekt. @param {Workout} w */

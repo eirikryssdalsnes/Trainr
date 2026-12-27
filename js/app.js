@@ -8,7 +8,7 @@ import { render } from './morph.js';
 import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training } from './views/tabs.js';
-import { ask, detail, logging, mini, picker, sheets } from './views/overlays.js';
+import { ask, detail, logging, mini, picker, sheets, template } from './views/overlays.js';
 import { line } from './views/ui.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -17,7 +17,7 @@ const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'
 
 function draw() {
   if (!S.ready) return;
-  const m = mini(), layers = [detail(), logging(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [detail(), logging(), template(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   /** @param {string} html @param {boolean} covered */
   const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
   render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
@@ -35,6 +35,7 @@ const ACT = {
   exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => A.completeSet(+i, +j), 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
+  'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-up': (i) => A.raiseExercise(+i), 'tpl-drop': (i) => A.dropExercise(+i),
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
   yes: () => A.answer(true), no: () => A.answer(false),
@@ -51,6 +52,7 @@ root.addEventListener('input', (e) => {
   const [name, a, b] = (t.dataset.input || '').split(':');
   if (name === 'kg' || name === 'reps') A.setValue(name, +a, +b, t.value);
   else if (name === 'minutes') A.setMinutes(t.value);
+  else if (name === 'tpl-name') A.nameTemplate(t.value);
   else if (name === 'query') A.set({ query: t.value });
   else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'} */ (a), t.value);
 });
@@ -80,7 +82,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

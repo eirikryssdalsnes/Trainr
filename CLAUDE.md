@@ -34,7 +34,7 @@ Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenska
 
 Filer:
 
-- `js/data/program.js`: øvelser og faste økter. Endres her når Eirik har bestemt de endelige.
+- `js/data/program.js`: øvelsene, og de faste øktene appen starter med
 - `js/data/icons.js`: figurene fra prototypen, og nye i samme stil
 - `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
@@ -99,7 +99,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes. Kan redigeres og slettes, og sletting må bekreftes.
 
-**Trening:** faste økter og tom økt. Overkropp og Bein er foreløpige. Eirik bestemmer de endelige senere, så de må være enkle å endre.
+**Trening:** faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser og rekkefølge). Overkropp og Bein er startoppsettet. Sletting må bekreftes og rører ikke loggede økter.
 
 **Logging:**
 
@@ -134,7 +134,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `data` er posten slik den ligger på telefonen, så nye felter i appen ikke krever endringer i databasen. `rev` er et løpenummer databasen setter, og appen henter alt med høyere nummer enn det siste den har sett. Er en post endret to steder, vinner den nyeste.
 
 - `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, og øvelser med sett. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
-- `favorites` og `profile`: én post hver, med fast id
+- `favorites`, `profile` og `templates` (faste økter): én post hver, med fast id
 - Pågående økt og kladd ligger bare på telefonen.
 - Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
 

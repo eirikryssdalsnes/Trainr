@@ -2,10 +2,11 @@
 import { dateKey, daysInMonth, makeKey, addMonths, parts } from './dates.js';
 import { byTime, previous } from './calc.js';
 import { parse } from './format.js';
-import { exercise, templateById } from './data/program.js';
+import { TEMPLATES, exercise } from './data/program.js';
 import * as db from './db.js';
 
 /** @typedef {import('./calc.js').Workout} Workout */
+/** @typedef {import('./data/program.js').Template} Template */
 /** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean}} LiveSet */
 /** @typedef {{id:string, sets:LiveSet[]}} LiveExercise */
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[]}} Base */
@@ -26,6 +27,8 @@ export const S = {
   /** @type {Draft|null} */ draft: null,
   tab: 'idag', today, day: today, month: today.slice(0, 7),
   openTemplate: 'overkropp', dev: 'styrke', lift: 'benk', metric: 'rm', period: 91,
+  /** @type {Template[]} */ templates: TEMPLATES,
+  /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], dirty:boolean}|null} */ tpl: null,
   /** @type {string|null} */ detail: null,
   picking: false, query: '', muscle: 'Favoritter',
   /** Bare det Eirik har endret. Resten følger lista i program.js. @type {Record<string, boolean>} */ favorites: {},
@@ -50,13 +53,13 @@ const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; refreshLog();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; refreshLog();
     navigator.storage?.persist?.().catch(() => {});
   } catch { S.error = 'Får ikke åpnet lagringen på telefonen'; }
   S.ready = true; draw();
 }
 /** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
-export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; refreshLog(); draw(); }
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey();
@@ -66,6 +69,11 @@ export function wake() {
 
 // ---------- hjelpere ----------
 export const live = () => S.draft || (S.session && !S.session.min ? S.session : null);
+/** Finner også slettede, til ikonet på gamle økter. @param {string|null|undefined} id */
+export const templateById = (id) => S.templates.find((t) => t.id === id) || null;
+export const activeTemplates = () => S.templates.filter((t) => !t.deleted);
+/** @param {Template} t */
+export const templateIcon = (t) => t.icon || t.exercises[0] || 'overkropp';
 /** @param {LiveSet} s */
 export const validSet = (s) => { const kg = parse(s.kg), r = parse(s.reps); return kg !== null && kg <= 1500 && r !== null && r >= 1 && r <= 999 && Number.isInteger(r); };
 /** @param {Base} b */
@@ -216,10 +224,10 @@ export function removeSet(i) {
   fn();
 }
 /** @param {string} id */
-export const pickExercise = (id) => edit((b) => {
+export const pickExercise = (id) => (S.tpl ? editTemplate((t) => { t.exercises.push(id); S.picking = false; }) : edit((b) => {
   if (S.draft) settle(S.draft);
   b.exercises.push(prepare(id, b.date, !!S.draft)); b.open = b.exercises.length - 1; S.picking = false;
-});
+}));
 export const showPicker = () => { openPicker(); draw(); };
 /** @param {number|string} v */
 export const setMinutes = (v) => edit(() => { if (S.draft) S.draft.minutes = v; });
@@ -271,6 +279,29 @@ export const remove = (id) => set({ ask: { title: 'Slette økten?', yes: 'Slett'
   S.form = null; S.detail = null; S.picking = false;
   guard(db.saveWorkout(w, draft ? 'draft' : undefined)); draw();
 } } });
+
+// ---------- faste økter ----------
+/** @param {string|null} id */
+export function openTemplate(id) { const t = templateById(id); S.tpl = { id: t ? t.id : null, name: t ? t.name : '', exercises: t ? [...t.exercises] : [], dirty: false }; draw(); }
+/** @param {(t: NonNullable<typeof S.tpl>) => void} fn */
+function editTemplate(fn) { if (!S.tpl) return; fn(S.tpl); S.tpl.dirty = true; draw(); }
+/** @param {string} v */
+export const nameTemplate = (v) => editTemplate((t) => { t.name = v; });
+/** @param {number} i */
+export const raiseExercise = (i) => editTemplate((t) => { if (i > 0) t.exercises.splice(i - 1, 0, ...t.exercises.splice(i, 1)); });
+/** @param {number} i */
+export const dropExercise = (i) => editTemplate((t) => { t.exercises.splice(i, 1); });
+export const validTemplate = () => !!S.tpl && !!S.tpl.name.trim() && S.tpl.exercises.length > 0;
+/** @param {Template[]} list */
+function storeTemplates(list) { S.templates = list; S.tpl = null; S.picking = false; guard(db.saveDoc('templates', { list })); draw(); }
+export function saveTemplate() {
+  const t = S.tpl; if (!t || !validTemplate()) return;
+  const v = { name: t.name.trim(), exercises: t.exercises };
+  if (t.id) return storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, ...v } : x)));
+  const id = crypto.randomUUID(); S.openTemplate = id; storeTemplates([...S.templates, { id, ...v }]);
+}
+export const closeTemplate = () => (S.tpl?.dirty ? set({ ask: { title: 'Forkaste endringene?', yes: 'Forkast', no: 'Fortsett å redigere', bad: true, fn: () => { S.tpl = null; } } }) : set({ tpl: null }));
+export const deleteTemplate = () => { const t = S.tpl; if (t?.id) set({ ask: { title: `Slette ${templateById(t.id)?.name}?`, yes: 'Slett', no: 'Behold', bad: true, fn: () => storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, deleted: true } : x))) } }); };
 
 /** @param {Form} f */
 export function validForm(f) {

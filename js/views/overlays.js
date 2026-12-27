@@ -1,9 +1,9 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { S, isFavorite, live, validForm, validSet } from '../state.js';
+import { S, activeTemplates, isFavorite, live, templateIcon, validTemplate, validForm, validSet } from '../state.js';
 import { previous, volume } from '../calc.js';
 import { DAYS, dayDate, longDate, timeOf, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
-import { EXERCISES, MUSCLES, TEMPLATES, exercise } from '../data/program.js';
+import { EXERCISES, MUSCLES, exercise } from '../data/program.js';
 import { clock, parse } from '../format.js';
 import { D, esc, headline, line, num, pic, round, setCount, setsText, workoutIcon } from './ui.js';
 
@@ -51,11 +51,19 @@ export function logging() {
 </div>`;
 }
 
+export function template() {
+  const t = S.tpl; if (!t) return '';
+  return `<div class="full log" data-key="tpl"><div class="bar44">${round('tpl-close', 'Lukk', D.close, 's2')}<div class="mid t17">${t.id ? 'Rediger fast økt' : 'Ny fast økt'}</div><button class="round ac" data-act="tpl-save" aria-label="Lagre"${validTemplate() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
+  <div class="log-body"><label class="name">Navn<input data-input="tpl-name" maxlength="30" autocomplete="off" enterkeyhint="done" value="${esc(t.name)}"></label>
+  ${t.exercises.length ? `<div class="ex tpl-ex">${t.exercises.map((id, i) => `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(exercise(id).name)}</span><button class="step" data-act="tpl-up:${i}" aria-label="Flytt ${esc(exercise(id).name)} opp"${i ? '' : ' disabled'}>${line('M5 15l7-7 7 7')}</button><button class="step" data-act="tpl-drop:${i}" aria-label="Fjern ${esc(exercise(id).name)}">${line(D.close)}</button></div>`).join('')}</div>` : ''}
+  <button class="add-ex" data-act="picker">Legg til øvelse</button>${t.id ? '<button class="danger" data-act="tpl-delete">Slett fast økt</button>' : ''}</div></div>`;
+}
+
 export function picker() {
-  const b = live(); if (!b || !S.picking) return '';
+  const chosen = S.tpl ? S.tpl.exercises : live()?.exercises.map((e) => e.id); if (!chosen || !S.picking) return '';
   // Søk går gjennom alle øvelsene når favorittene vises, så ingenting ser ut til å mangle.
   const words = S.query.toLowerCase().split(/[\s-]+/).filter(Boolean), fav = S.muscle === 'Favoritter';
-  const hits = Object.keys(EXERCISES).filter((id) => { const x = EXERCISES[id], text = `${x.name} ${x.also || ''}`.toLowerCase(); return !b.exercises.some((e) => e.id === id) && (fav ? words.length > 0 || isFavorite(id) : S.muscle === 'Alle' || x.muscle === S.muscle) && words.every((w) => text.includes(w)); });
+  const hits = Object.keys(EXERCISES).filter((id) => { const x = EXERCISES[id], text = `${x.name} ${x.also || ''}`.toLowerCase(); return !chosen.includes(id) && (fav ? words.length > 0 || isFavorite(id) : S.muscle === 'Alle' || x.muscle === S.muscle) && words.every((w) => text.includes(w)); });
   const star = 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z';
   const row = (/** @type {string} */ id) => { const on = isFavorite(id); return `<div class="f-row"><button class="f-pick" data-act="pick:${id}"><span class="sq">${pic(I[id], 38)}</span><span class="grow f-n">${esc(EXERCISES[id].name)}</span></button><button class="star${on ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${on}" aria-label="Favoritt: ${esc(EXERCISES[id].name)}">${line(star, 24, 1.9)}</button></div>`; };
   const groups = MUSCLES.map((m) => { const h = hits.filter((id) => EXERCISES[id].muscle === m); return h.length ? `<h3>${m}</h3>${h.map(row).join('')}` : ''; }).join('');
@@ -71,7 +79,7 @@ export function sheets() {
   if (S.adding) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
     const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}"><span class="disc s42">${pic(I[icon], 34)}</span><span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
-    return sheet('Legg til økt', dayDate(S.day, S.today), 'close-add', TEMPLATES.map((t) => o(t.name, 'Styrke', 'styrke', t.icon, 'add-strength:' + t.id)).join('') + o('Tom styrkeøkt', 'Velg øvelser selv', 'styrke', 'curl', 'add-strength:') + o('Løping', 'Distanse og tid', 'lop', 'lop', 'add-cardio:lop') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'add-cardio:annet'), '');
+    return sheet('Legg til økt', dayDate(S.day, S.today), 'close-add', activeTemplates().map((t) => o(t.name, 'Styrke', 'styrke', templateIcon(t), 'add-strength:' + t.id)).join('') + o('Tom styrkeøkt', 'Velg øvelser selv', 'styrke', 'curl', 'add-strength:') + o('Løping', 'Distanse og tid', 'lop', 'lop', 'add-cardio:lop') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'add-cardio:annet'), '');
   }
   const f = S.form; if (!f) return '';
   /** @param {string} l @param {'name'|'km'|'min'} k @param {string} mode */
