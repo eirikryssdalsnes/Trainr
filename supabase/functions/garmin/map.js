@@ -23,6 +23,25 @@ export const recordId = (activityId) => { const h = BigInt(activityId).toString(
 const utc = (s) => Date.parse(String(s).replace(' ', 'T').slice(0, 19) + 'Z');
 export const typeOf = (key = '') => (key.includes('running') ? 'lop' : key === 'strength_training' ? 'styrke' : 'annet');
 
+/** Det Garmin har regnet ut om økten: høydemeter, belastning, kadens, treningseffekt og sekunder i pulssone 1–5. Mangler noe, er feltet borte. */
+export function metrics(a) {
+  const v = { elev: int(a.elevationGain), load: int(a.activityTrainingLoad), cad: int(a.averageRunningCadenceInStepsPerMinute), effect: a.trainingEffectLabel && a.trainingEffectLabel !== 'UNKNOWN' ? a.trainingEffectLabel : null };
+  const zones = [1, 2, 3, 4, 5].map((n) => int(a[`hrTimeInZone_${n}`]) ?? 0);
+  return Object.fromEntries(Object.entries({ ...v, zones: zones.some((z) => z) ? zones : null }).filter(([, x]) => x !== null));
+}
+/** Runder som [km, sekunder, snittpuls, 1 ved pause]. Tom liste når det bare er én. Korte rester på under fem sekunder tas ikke med. */
+export function lapsOf(list) {
+  const l = list.filter((x) => x.s >= 5).map((x) => [Math.round((x.m ?? 0) / 10) / 100, Math.round(x.s), int(x.hr), ...(x.rest ? [1] : [])]);
+  return l.length > 1 ? l.slice(0, 200) : [];
+}
+/** Legger tall fra Garmin på økter som mangler dem. updatedAt økes med ett, så det Eirik endrer på telefonen alltid vinner. */
+export const addMetrics = (activities, workouts) => {
+  const by = new Map(activities.map((a) => [String(a.activityId), a]));
+  return workouts.flatMap((w) => { const a = !w.deletedAt && !w.gm && w.garminActivityId ? by.get(w.garminActivityId) : null; return a ? [{ ...w, gm: metrics(a), updatedAt: w.updatedAt + 1 }] : []; });
+};
+/** Løpeturer som mangler runder, nyeste først. */
+export const needLaps = (workouts, from) => workouts.filter((w) => !w.deletedAt && w.type === 'lop' && w.garminActivityId && !w.laps && w.start >= from).sort((a, b) => b.start - a.start);
+
 /** En aktivitet som økt i appen, eller null når den mangler tid. */
 export function toWorkout(a, now) {
   const start = utc(a.startTimeGMT), sec = Math.round(a.duration ?? 0), type = typeOf(a.activityType?.typeKey);
@@ -31,7 +50,7 @@ export function toWorkout(a, now) {
   return {
     id: recordId(a.activityId), date: a.startTimeLocal.slice(0, 10), start, localStart: a.startTimeLocal.slice(11, 16), durationSec: sec, type,
     name: String(a.activityName || (type === 'lop' ? 'Løpetur' : type === 'styrke' ? 'Styrke' : 'Aktivitet')).slice(0, 60), templateId: null, km: km || null, exercises: [],
-    source: 'garmin', garminActivityId: String(a.activityId), avgHr: int(a.averageHR), maxHr: int(a.maxHR), ...(type === 'annet' ? { sport: a.activityType?.typeKey ?? 'other' } : {}), createdAt: start, updatedAt: now,
+    source: 'garmin', garminActivityId: String(a.activityId), avgHr: int(a.averageHR), maxHr: int(a.maxHR), gm: metrics(a), ...(type === 'annet' ? { sport: a.activityType?.typeKey ?? 'other' } : {}), createdAt: start, updatedAt: now,
   };
 }
 /** Puls gjennom økten som [sekunder fra start, slag]. Dagens målinger kommer med noen minutters mellomrom. */
@@ -63,7 +82,7 @@ export function planWorkouts(activities, existing, now) {
     const m = manualMatch(g, [...byId.values()]);
     if (m && (!old?.mergedInto || old.mergedInto === m.id)) {
       // Sett og vekt fra appen gjelder, puls og varighet fra Garmin.
-      const merged = { ...m, durationSec: g.durationSec, start: m.start ?? g.start, localStart: g.localStart, garminActivityId: g.garminActivityId, avgHr: g.avgHr, maxHr: g.maxHr, updatedAt: now };
+      const merged = { ...m, durationSec: g.durationSec, start: m.start ?? g.start, localStart: g.localStart, garminActivityId: g.garminActivityId, avgHr: g.avgHr, maxHr: g.maxHr, gm: g.gm, updatedAt: now };
       byId.set(m.id, merged); out.push(merged);
       const gone = { id: g.id, deletedAt: now, updatedAt: now, mergedInto: m.id }; byId.set(g.id, gone); out.push(gone);
     } else if (!old) { byId.set(g.id, g); out.push(g); }

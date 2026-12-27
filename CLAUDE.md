@@ -106,13 +106,13 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
-**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, hvordan økten føltes, notat og reps igjen per sett. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
+**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, hvordan økten føltes, notat og reps igjen per sett. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner og runder. Det som mangler, vises ikke. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
 
 **Hvordan økten føltes:** lett, middels eller tung (`feel`). Appen spør neste gang den åpnes etter en ny løpe- eller styrkeøkt, også når økten kommer fra Garmin. Den spør om én økt om gangen, bare om økter fra de siste tre dagene, og aldri mens noe annet er åpent. Lukkes spørsmålet, kommer det ikke igjen for den økten. Svaret kan settes og endres i øktdetaljene.
 
 **Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Overkropp og Bein er startoppsettet. Sletting må bekreftes og rører ikke loggede økter.
 
-**Ukeplan:** egen side, åpnes øverst i Trening. Én uke om gangen, tolv uker tilbake og åtte fram. Planlegges med pluss på dagen: en fast økt, annen styrkeøkt, løping eller annet, med valgfri beskrivelse («6 km rolig»). En planlagt økt får hake når en økt av samme type er gjort samme dag. Styrkeøkter i dag kan startes derfra. En tom uke kan fylles med «Kopier uka før». Planen vises ikke på I dag eller i Kalender.
+**Ukeplan:** egen side, åpnes øverst i Trening. Én uke om gangen, tolv uker tilbake og åtte fram. Planlegges med pluss på dagen: en fast økt, styrkeøkt, løping eller annet, med valgfri beskrivelse («6 km rolig»). En planlagt økt får hake når en økt av samme type er gjort samme dag. Styrkeøkter i dag kan startes derfra. En tom uke kan fylles med «Kopier uka før». Planen vises ikke på I dag eller i Kalender.
 
 **Logging:**
 
@@ -139,7 +139,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 **Utvikling:**
 
 - Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: sett per muskelgruppe denne uka og snitt for de fire foregående. En øvelse teller bare for hovedmuskelen.
-- Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe.
+- Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Helse: søvn med faser, stress, VO2-maks og trender. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
 
 ## Beregninger
@@ -153,7 +153,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `data` er posten slik den ligger på telefonen, så nye felter i appen ikke krever endringer i databasen. `rev` er et løpenummer databasen setter, og appen henter alt med høyere nummer enn det siste den har sett. Er en post endret to steder, vinner den nyeste.
 
-- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, øvelser med sett, `feel` og `note`. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
+- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, øvelser med sett, `feel` og `note`. Fra Garmin: `gm` (høydemeter, belastning, kadens, treningseffekt og sekunder i pulssone 1–5) og `laps` (km, sekunder, snittpuls, 1 ved pause). En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
 - `favorites`, `profile`, `settings` (pausetid per øvelse), `templates` (faste økter) og `plan` (ukeplanen): én post hver, med fast id. En post kan høyst være 20 000 tegn, så `trimPlan` fjerner de eldste planene
 - Pågående økt, kladd og hvilke økter det ikke skal spørres om, ligger bare på telefonen.
 - Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
@@ -194,11 +194,11 @@ Stiene er bekreftet mot Garmins egen klient (`garmin/connect-personal-api-python
 - Puls gjennom en økt klippes ut av dagens pulsmålinger, for økter fra de siste 60 dagene.
 - Sett fra klokka brukes ikke.
 
-Dette ligger i svarene vi alt henter (`garmin_raw`), men brukes ikke i appen ennå. Kontrollert mot 192 løpeturer 27. desember 2026:
+Tall om hver økt (`gm`) kommer fra aktivitetslista og ligger på alle økter fra Garmin. Pulssoner, belastning og treningseffekt finnes på nesten alle løpeturer fra 2025, og bare unntaksvis før.
 
-- Per løpetur: høydemeter, antall runder, kadens, steglengde, raskeste 1, 5 og 10 km, tid i gange og løp, treningseffekt og `trainingEffectLabel` (blant annet AEROBIC_BASE, TEMPO, LACTATE_THRESHOLD og VO2MAX). Tid i pulssoner, treningsbelastning og watt finnes på alle turer fra 2025, og bare unntaksvis før.
-- Per natt og dag: leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, skritt og intensitetsminutter.
-- Tid og tempo for hver enkelt runde følger ikke med. Det krever et eget kall som ikke er testet.
+Runder (`laps`) hentes for løpeturer fra og med 2025, høyst 20 turer per henting. De finnes ikke i API-svarene (`/activity-service/activity/{id}/splits` gir 404), men leses fra øktfilen: `/download-service/files/activity/{id}` gir en zip med en FIT-fil, som `fit.js` leser (dekket av `tests/fit.test.js`).
+
+Dette ligger i `garmin_raw`, men brukes ikke: steglengde, watt, raskeste 1, 5 og 10 km, leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, skritt og intensitetsminutter. Søvn og HRV manglet etter 12. november 2026 da dette ble sjekket 27. desember, så det er lite å bygge på der ennå.
 
 Slik henger det sammen: `supabase/functions/garmin` henter og oversetter (`map.js`, dekket av `tests/garmin.test.js`). `pg_cron` kaller den hver time på dagtid, og appen ber om henting når den åpnes og det er over 30 minutter siden sist. Endres funksjonen, må den legges ut i Supabase på nytt.
 
@@ -209,7 +209,7 @@ Regler for henting:
 - Bruk garmin_activity_id, så ingenting lagres dobbelt.
 - Følelse og notat på en klokkeøkt flyttes med når den slås sammen med en manuell økt (`applyRemote` i `js/db.js`).
 - Styrkeøkt fra klokka som overlapper med en manuell økt: slå dem sammen. Sett og vekt fra appen gjelder, puls og varighet fra Garmin. Mangler den manuelle økten klokkeslett, slås de sammen bare når den er den eneste styrkeøkten den dagen.
-- Aktiviteter Eirik har endret eller slettet i appen, hentes ikke på nytt.
+- Aktiviteter Eirik har endret eller slettet i appen, hentes ikke på nytt. Mangler en økt `gm` eller `laps`, legges de på med `updatedAt` økt med ett, så det han endrer på telefonen alltid vinner.
 - Vis når data sist ble hentet. Varsle i appen 14 dager før nøkkelen utløper, og når henting feiler.
 
 ## Status

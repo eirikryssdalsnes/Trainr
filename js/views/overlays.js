@@ -4,8 +4,8 @@ import { planDone, previous, volume, working } from '../calc.js';
 import { DAYS, MONTHS, addDays, dayDate, daysBetween, parts, longDate, shortDate, timeOf, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, exercise, shortName } from '../data/program.js';
-import { clock, parse } from '../format.js';
-import { D, FEELS, esc, headline, line, noteField, num, pic, play, rirText, round, row, setCount, setsText, when, workoutIcon } from './ui.js';
+import { clock, pace, parse } from '../format.js';
+import { D, FEELS, esc, headline, line, noteField, num, pic, play, rirText, round, row, setCount, setsText, when, workoutIcon, zoneBars } from './ui.js';
 
 /** Puls gjennom økten, som i prototypen. @param {import('../calc.js').Workout} w */
 function heart(w) {
@@ -13,6 +13,13 @@ function heart(w) {
   const v = w.hr.map((p) => p[1]), lo = Math.min(...v), hi = Math.max(...v), end = Math.max(w.durationSec, w.hr[w.hr.length - 1][0]);
   const d = w.hr.map(([s, b]) => `M${(4 + s / end * 350).toFixed(1)} ${(90 - (b - lo) / (hi - lo || 1) * 84).toFixed(1)}h.01`).join('');
   return `<div class="line"><div class="spread"><span>Puls</span><span class="s14">${lo}–${hi}</span></div><svg class="hr" width="100%" viewBox="0 0 358 96" role="img" aria-label="Puls gjennom økten, fra ${lo} til ${hi}"><path d="M.5 0V96M119 0V96M238 0V96M357 0V96" stroke="var(--s2)"></path><path d="${d}" stroke="var(--str)" stroke-width="4.2" stroke-linecap="round"></path></svg></div>`;
+}
+/** Garmins navn på hva økten trente mest. @type {Record<string, string>} */
+const EFFECT = { RECOVERY: 'Restitusjon', AEROBIC_BASE: 'Grunntrening', TEMPO: 'Tempo', LACTATE_THRESHOLD: 'Terskel', VO2MAX: 'VO2-maks', ANAEROBIC_CAPACITY: 'Anaerob', SPEED: 'Sprint' };
+/** @param {import('../calc.js').Workout} w */
+function laps(w) {
+  if (!w.laps?.length) return '';
+  return `<div class="line"><h2>Runder</h2><div class="laps"><div class="lap lap-h"><span></span><span>Km</span><span>Tid</span><span>Tempo</span><span>Puls</span></div>${w.laps.map(([km, s, hr, rest], i) => `<div class="lap${rest ? ' off' : ''}"><span class="dim">${i + 1}</span><span>${num(km)}</span><span>${clock(s)}</span><b>${km && s / km < 1200 ? pace(s / km) : '–'}</b><span class="stress">${hr ?? '–'}</span></div>`).join('')}</div></div>`;
 }
 export function detail() {
   const w = S.log.find((x) => x.id === S.detail); if (!w) return '';
@@ -23,6 +30,11 @@ export function detail() {
   if (st && w.exercises.length) stats.push(...(volume(w.exercises) ? [stat('Volum', big, unit, 'type')] : []), stat('Sett', setCount(w)));
   else if (w.km) stats.push(stat('Distanse', big, unit, 'type'), stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/KM'));
   if (w.avgHr) stats.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
+  const g = w.gm ?? {};
+  if (g.elev && w.type !== 'styrke') stats.push(stat('Høydemeter', num(g.elev), 'M'));
+  if (g.cad && w.type === 'lop') stats.push(stat('Kadens', g.cad, 'STEG/MIN'));
+  if (g.load) stats.push(stat('Belastning', num(g.load)));
+  if (g.effect && EFFECT[g.effect]) stats.push(stat('Trente mest', EFFECT[g.effect], '', 'word'));
   const from = w.localStart || (w.start ? timeOf(w.start) : ''), to = from && timeOf(Date.UTC(2026, 0, 1, +from.slice(0, 2) - 1, +from.slice(3)) + w.durationSec * 1000);
   const time = from ? ` ${from}–${to}` : ', logget manuelt';
   return `<div class="full detail t-${w.type}" data-key="${w.id}">
@@ -30,7 +42,7 @@ export function detail() {
   <div class="d-head"><span class="disc big">${pic(workoutIcon(w), 48)}</span><div class="grow"><h1>${esc(w.name)}</h1><div class="dim15">${DAYS[weekday(w.date)]}${time}</div></div></div>
   <div class="d-stats line">${stats.join('')}</div>
   <div class="line feel-l"><span>Hvordan føltes økten?</span><div class="feels">${FEELS.map(([k, l]) => `<button class="${w.feel === k ? 'on' : ''}" data-act="feel:${w.id}:${w.feel === k ? '' : k}" aria-pressed="${w.feel === k}">${l}</button>`).join('')}</div></div>
-  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${st && w.exercises.length ? `<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}${working(e.sets).some((s) => s.rir !== undefined) ? `<em>${working(e.sets).map((s) => (s.rir === undefined ? '–' : rirText(s.rir))).join(', ')} igjen</em>` : ''}</span></div>`).join('')}</div>` : ''}</div>`;
+  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && w.exercises.length ? `<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}${working(e.sets).some((s) => s.rir !== undefined) ? `<em>${working(e.sets).map((s) => (s.rir === undefined ? '–' : rirText(s.rir))).join(', ')} igjen</em>` : ''}</span></div>`).join('')}</div>` : ''}</div>`;
 }
 
 const TYPES = [['alle', 'Alle'], ['styrke', 'Styrke'], ['lop', 'Løping'], ['annet', 'Annet']];
@@ -138,7 +150,7 @@ export function sheets() {
   if (S.planAdd) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
     const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}"><span class="disc s42">${pic(I[icon], 34)}</span><span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
-    return sheet('Planlegg økt', dayDate(S.planAdd, S.today), 'plan-add-close', activeTemplates().map((t) => o(t.name, 'Fast økt', 'styrke', templateIcon(t), 'plan-new:styrke:' + t.id)).join('') + o('Annen styrkeøkt', 'Skriv selv hva', 'styrke', 'curl', 'plan-new:styrke:') + o('Løping', 'Rolig, langtur eller intervaller', 'lop', 'lop', 'plan-new:lop:') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'plan-new:annet:'), '');
+    return sheet('Planlegg økt', dayDate(S.planAdd, S.today), 'plan-add-close', activeTemplates().map((t) => o(t.name, 'Fast økt', 'styrke', templateIcon(t), 'plan-new:styrke:' + t.id)).join('') + o('Styrkeøkt', 'Skriv selv hva', 'styrke', 'curl', 'plan-new:styrke:') + o('Løping', 'Rolig, langtur eller intervaller', 'lop', 'lop', 'plan-new:lop:') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'plan-new:annet:'), '');
   }
   const p = S.planForm;
   if (p) return sheet(p.id ? 'Planlagt økt' : 'Planlegg økt', dayDate(p.date, S.today), 'plan-form-close', `${p.templateId ? '' : `<label>Navn<input data-input="plan:name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label>`}<label>Beskrivelse (valgfritt)<input data-input="plan:detail" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${p.type === 'lop' ? '6 km rolig' : ''}" value="${esc(p.detail)}"></label><label>Dato<input type="date" data-input="plan:date" value="${p.date}"></label><button class="main b52" data-act="plan-save"${p.name.trim() ? '' : ' disabled'}>Lagre</button>${p.id ? '<button class="danger" data-act="plan-drop">Fjern fra planen</button>' : ''}`, 'form');

@@ -214,3 +214,9 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .pl-row { display: flex; align-items: center; gap: 12px; min-height: 58px; } .pl-item { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 12px; text-align: left; } .pl-item b, .pl-item .s14 { display: block; } .pl-row .play { width: 44px; height: 44px; margin-right: -8px; }
 .pl-ok { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--ac); color: var(--on); display: grid; place-items: center; }
 @media (max-width: 359px) { .rir { grid-template-columns: 1fr repeat(5, 40px); } }
+
+/* Pulssoner og runder */
+.mus.zone { grid-template-columns: 56px 1fr 46px 66px; } .zone .mus-b i { background: var(--str); }
+.lap { display: grid; grid-template-columns: 28px repeat(4, 1fr); align-items: center; min-height: 36px; font-size: 15px; text-align: right; } .lap > :first-child { text-align: left; } .lap-h { min-height: 24px; font-size: 13px; color: var(--fg3); } .lap + .lap:not(:nth-child(2)) { border-top: 1px solid var(--s2); }
+.d-stats b.word { margin: 0; font-size: 23px; line-height: 35px; }
+.lap.off { color: var(--fg3); } .lap.off b { font-weight: 400; }

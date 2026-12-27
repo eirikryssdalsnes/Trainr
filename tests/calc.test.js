@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, toRate, totals, trimPlan, volume } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, toRate, totals, trimPlan, volume, zoneSum } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -70,4 +70,9 @@ test('ukeplanen holdes under grensen i databasen', () => {
   const list = Array.from({ length: 300 }, (_, i) => ({ id: String(i), date: i < 10 ? '2026-01-01' : i < 150 ? '2026-12-01' : '2026-12-29', type: 'lop', templateId: null, name: 'Løpetur', detail: 'ø'.repeat(80) })), out = trimPlan(list, '2026-12-27');
   assert.ok(new TextEncoder().encode(JSON.stringify(out)).length <= 18000); assert.equal(out.at(-1).id, '299'); assert.ok(!out.some((x) => +x.id < 10));
   assert.equal(trimPlan(list.slice(0, 20), '2026-12-27').length, 10);
+});
+test('pulssoner summeres bare for løpeturer som har dem', () => {
+  const r = (zones, type = 'lop') => w('a', '2026-12-01', null, { type, gm: { zones } });
+  assert.deepEqual(zoneSum([r([1, 2, 3, 4, 5]), r([10, 0, 0, 0, 0]), r([9, 9, 9, 9, 9], 'annet'), r(undefined), w('b', '2026-12-01', null, { type: 'lop' })]), [11, 2, 3, 4, 5]);
+  assert.equal(zoneSum([r(undefined)]), null);
 });

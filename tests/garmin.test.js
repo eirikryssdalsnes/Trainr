@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyRows, heartRate, planWorkouts, recordId, toWorkout, typeOf } from '../supabase/functions/garmin/map.js';
+import { addMetrics, dailyRows, heartRate, lapsOf, metrics, needLaps, planWorkouts, recordId, toWorkout, typeOf } from '../supabase/functions/garmin/map.js';
 // Oppdiktede tall i samme form som svarene fra Garmin.
 const act = (id, gmt, more = {}) => ({ activityId: id, activityName: 'Test', startTimeGMT: gmt, startTimeLocal: gmt.replace(/ (\d\d)/, (_, h) => ' ' + String(+h + 1).padStart(2, '0')), duration: 3600.4, distance: 10049, averageHR: 150, maxHR: 170, activityType: { typeKey: 'running' }, ...more });
 const gym = (id, gmt) => act(id, gmt, { activityType: { typeKey: 'strength_training' }, distance: 0, averageHR: 110 });
@@ -43,4 +43,20 @@ test('ingen sammenslåing uten overlapp eller når det er tvil', () => {
 test('pulsen klippes til økten', () => {
   const t = 1e12, day = { heartRateValueDescriptors: [{ index: 0, key: 'timestamp' }, { index: 1, key: 'heartrate' }], heartRateValues: [[t - 1000, 90], [t, 100], [t + 120000, null], [t + 240000, 140], [t + 360000, 150], [t + 9e6, 80]] };
   assert.deepEqual(heartRate(day, t, 600), [[0, 100], [240, 140], [360, 150]]); assert.equal(heartRate(null, t, 600), null);
+});
+test('tall om økten: det som mangler er borte, og en tom sone er 0', () => {
+  assert.deepEqual(metrics({ elevationGain: 24.76, activityTrainingLoad: 98.7, averageRunningCadenceInStepsPerMinute: 155.2, trainingEffectLabel: 'TEMPO', hrTimeInZone_1: 22, hrTimeInZone_3: 100.6 }), { elev: 25, load: 99, cad: 155, effect: 'TEMPO', zones: [22, 0, 101, 0, 0] });
+  assert.deepEqual(metrics({ elevationGain: null, activityTrainingLoad: 0, trainingEffectLabel: 'UNKNOWN' }), {});
+});
+test('eldre økter får tallene uten å overstyre det som er endret på telefonen', () => {
+  const a = act(11, '2026-12-01 10:00:00', { activityTrainingLoad: 50 }), [{ gm, ...w }] = planWorkouts([a], [], 5);
+  assert.equal(gm.load, 50);
+  const [x] = addMetrics([a], [{ ...w, feel: 'tung' }]); assert.equal(x.gm.load, 50); assert.equal(x.feel, 'tung'); assert.equal(x.updatedAt, 6);
+  assert.equal(addMetrics([a], [x]).length, 0); assert.equal(addMetrics([a], [{ id: w.id, deletedAt: 5, updatedAt: 5 }]).length, 0);
+});
+test('runder', () => {
+  assert.deepEqual(lapsOf([{ m: 1000, s: 300.4, hr: 150, rest: false }, { m: 3, s: 2, hr: 150 }, { m: null, s: 60, hr: null, rest: true }]), [[1, 300, 150], [0, 60, null, 1]]);
+  assert.deepEqual(lapsOf([{ m: 1000, s: 300, hr: 1 }]), []); assert.deepEqual(lapsOf([]), []);
+  const r = (id, start, more) => ({ id, type: 'lop', garminActivityId: id, start, ...more });
+  assert.deepEqual(needLaps([r('a', 10), r('b', 20), r('c', 5), r('d', 30, { laps: [] }), r('e', 30, { type: 'styrke' }), r('f', 40, { deletedAt: 1 })], 8).map((w) => w.id), ['b', 'a']);
 });

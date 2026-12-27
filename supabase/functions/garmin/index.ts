@@ -1,12 +1,14 @@
 // Henter egne data fra Garmin og legger dem i databasen. Kalles av tidsplanen hver time, og av appen når den åpnes.
 // Garmin-nøkkelen ligger bare som hemmeligheten GARMIN_API_KEY. Den skrives aldri til logg eller svar.
-import { dailyRows, heartRate, planWorkouts } from './map.js';
+import { addMetrics, dailyRows, heartRate, lapsOf, needLaps, planWorkouts } from './map.js';
+import { fitLaps, unzip } from './fit.js';
 
 const HOST = 'https://personal.connectapi.garmin.com';
 const DB = Deno.env.get('SUPABASE_URL')!, SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const APP = 'https://eirikryssdalsnes.github.io';
 const CORS = { 'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST', Vary: 'Origin' };
 const DAY = 864e5, FRESH = 60000;
+const LAPS_FROM = Date.UTC(2025, 0, 1), LAPS_MAX = 20; // runder hentes for noen turer om gangen
 // deno-lint-ignore no-explicit-any
 type Any = any;
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -36,10 +38,12 @@ async function garmin(key: string) {
   const r = await fetch(`${HOST}/personalapitoken-service/personal-api/personal-api-key/token`, { method: 'POST', headers: { Authorization: `ApiKey ${key}` } });
   const token = (await r.text()).trim();
   if (!r.ok) throw new Problem([400, 401, 403].includes(r.status) ? 'key' : r.status === 429 ? 'rate' : 'garmin', `token ${r.status}`);
-  return async (path: string): Promise<Any> => {
+  return async (path: string, file = false): Promise<Any> => {
     for (let n = 0; ; n++) {
       await wait(350);
-      const x = await fetch(HOST + path, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }), text = await x.text();
+      const x = await fetch(HOST + path, { headers: { Authorization: `Bearer ${token}`, Accept: file ? '*/*' : 'application/json' } });
+      if (file && x.ok) return new Uint8Array(await x.arrayBuffer());
+      const text = await x.text();
       if (x.status === 429 && n < 2) { await wait(5000 * (n + 1)); continue; }
       if (!x.ok) throw new Problem(x.status === 429 ? 'rate' : 'garmin', `${path.split('?')[0]} ${x.status}`);
       return text ? JSON.parse(text) : null;
@@ -77,9 +81,27 @@ async function run(user: string, state: Any) {
     const a = activities.find((x) => String(x.activityId) === w.garminActivityId), hr = heartRate(cache.get(w.date), Date.parse(a.startTimeGMT.replace(' ', 'T') + 'Z'), w.durationSec);
     if (hr) w.hr = hr;
   }
-  await upsert('records', 'user_id,store,id', plan.map((w) => ({ user_id: user, store: 'workouts', id: w.id, data: w, updated_at: new Date(w.updatedAt).toISOString() })));
+  // Eldre økter får tallene fra rådataene som alt er lagret.
+  const all = new Map<string, Any>(existing.map((w) => [w.id, w])), out = new Map<string, Any>(), put = (w: Any) => { all.set(w.id, w); out.set(w.id, w); };
+  plan.forEach(put);
+  const lack = [...all.values()].filter((w) => !w.deletedAt && !w.gm && w.garminActivityId).map((w) => w.garminActivityId);
+  for (let i = 0; i < lack.length; i += 100) {
+    const rows = await db(`/rest/v1/garmin_raw?select=data&user_id=eq.${user}&kind=eq.activity&key=in.(${lack.slice(i, i + 100).join(',')})`);
+    addMetrics(rows.map((x: Any) => x.data), [...all.values()]).forEach(put);
+  }
+  // Rundene finnes bare i øktfilen. Mangler filen, lagres en tom liste, så det ikke prøves igjen.
+  let laps = 0;
+  for (const w of needLaps([...all.values()], LAPS_FROM).slice(0, LAPS_MAX)) {
+    let list: Any[] = [], file: Uint8Array | null = null;
+    try { file = await get(`/download-service/files/activity/${w.garminActivityId}`, true); } catch (e) {
+      console.error('runder', String(e)); if (!/ 40[04]$/.test(String(e))) break; // resten lagres likevel, og rundene prøves igjen neste gang
+    }
+    try { const f = file && await unzip(file); if (f) list = lapsOf(fitLaps(f)); } catch (e) { console.error('runder', String(e)); }
+    put({ ...w, laps: list, updatedAt: out.has(w.id) ? w.updatedAt : w.updatedAt + 1 }); laps++;
+  }
+  await upsert('records', 'user_id,store,id', [...out.values()].map((w) => ({ user_id: user, store: 'workouts', id: w.id, data: w, updated_at: new Date(w.updatedAt).toISOString() })));
   await upsert('garmin_sync', 'user_id', [{ user_id: user, synced_at: new Date().toISOString(), tried_at: new Date().toISOString(), error: null, key_expires, history_done: true }]);
-  return { days: days.length, workouts: plan.length };
+  return { days: days.length, workouts: out.size, laps };
 }
 
 Deno.serve(async (req) => {

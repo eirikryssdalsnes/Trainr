@@ -22,6 +22,8 @@ import { addDays, weekStart } from './dates.js';
  * @property {string} [sport] Garmins navn på aktiviteten
  * @property {number|null} [avgHr]
  * @property {number|null} [maxHr]
+ * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[]}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5
+ * @property {[number, number, number|null, number?][]} [laps] runder: km, sekunder, snittpuls, 1 ved pause
  * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
  * @property {Feel} [feel] hvor tung økten føltes
  * @property {string} [note]
@@ -81,6 +83,11 @@ export function setsPerMuscle(log, muscleOf, from, to) {
 export function runSum(log) {
   const runs = log.filter((w) => w.type === 'lop' && w.km), hr = runs.filter((w) => w.avgHr), sec = (/** @type {Workout[]} */ l) => l.reduce((a, w) => a + w.durationSec, 0), km = runs.reduce((a, w) => a + (w.km || 0), 0);
   return { count: runs.length, km, pace: km ? sec(runs) / km : null, hr: hr.length ? hr.reduce((a, w) => a + (w.avgHr || 0) * w.durationSec, 0) / sec(hr) : null };
+}
+/** Sekunder i pulssone 1–5 for løpeturene, eller null når ingen har målt det. @param {Workout[]} log */
+export function zoneSum(log) {
+  const z = log.flatMap((w) => (w.type === 'lop' && w.gm?.zones ? [w.gm.zones] : []));
+  return z.length ? [0, 1, 2, 3, 4].map((i) => z.reduce((a, x) => a + (x[i] || 0), 0)) : null;
 }
 /** Løping per uke, eldst først. Den siste er denne uka. @param {Workout[]} log @param {string} today @param {number} weeks */
 export const runWeeks = (log, today, weeks) => Array.from({ length: weeks }, (_, i) => {

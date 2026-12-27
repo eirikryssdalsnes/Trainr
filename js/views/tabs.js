@@ -1,6 +1,6 @@
 // De fire fanene.
 import { S, activeTemplates, planOf, planOfWeek, templateIcon } from '../state.js';
-import { totals, history, planDone, runSum, runWeeks, setsPerMuscle } from '../calc.js';
+import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
 import { MUSCLES, exercise, shortName } from '../data/program.js';
@@ -8,7 +8,7 @@ import { pace } from '../format.js';
 import { getStatus } from '../sync/sync.js';
 import { lastDays, latest, mean, stressWord, weekTrend } from '../health.js';
 import { me } from './account.js';
-import { D, esc, line, num, pic, play, round, row, setsText, when, workoutIcon } from './ui.js';
+import { D, esc, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
 
 /** @param {string} id */
 const lastOf = (id) => S.log.filter((w) => w.templateId === id).pop();
@@ -104,6 +104,7 @@ function running() {
   const W = runWeeks(S.log, S.today, S.runPeriod), now = W[W.length - 1], four = runSum(S.log.filter((w) => w.date > addDays(S.today, -28) && w.date <= S.today)), all = runSum(S.log.filter((w) => w.date >= W[0].from)), k = S.runMetric;
   /** @param {string} l @param {string|null} v @param {string} u @param {string} s @param {string} [c] */
   const stat = (l, v, u, s, c = '') => `<div><span>${l}</span><b class="${c}">${v === null ? '–' : v + '<small>' + u + '</small>'}</b><em>${s}</em></div>`;
+  const zones = zoneSum(S.log.filter((w) => w.date > addDays(S.today, -28) && w.date <= S.today));
   let graph = '', head = '', mid = '';
   if (k === 'km') {
     const hi = Math.max(...W.map((w) => w.km)), step = 326 / W.length, w = Math.min(14, step * 0.62), y = (/** @type {number} */ km) => 136 - w / 2 - km / (hi || 1) * (122 - w), xy = W.map((x, i) => [step * (i + 0.5), x.km ? y(x.km) : 136]);
@@ -122,6 +123,7 @@ function running() {
   <div class="card runs"><div class="spread"><div class="metric">${choice('Km', 'run-metric:km', k === 'km')}${choice('Tempo', 'run-metric:pace', k === 'pace')}${choice('Puls', 'run-metric:hr', k === 'hr')}</div><span class="delta">${head}</span></div>
   ${graph ? `${graph}<div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${mid}</span><span>Denne uka</span></div>` : '<div class="chart-empty">Ingen data i perioden</div>'}
   <div class="periods">${[[13, '3 mnd'], [26, '6 mnd'], [52, '1 år']].map(([n, l]) => choice(String(l), 'run-period:' + n, S.runPeriod === n)).join('')}</div></div>
+  ${zones ? `<h2 class="h-hist">Pulssoner siste 4 uker</h2><div class="card">${zoneBars(zones)}</div>` : ''}
   <div class="spread head"><h2>Siste turer</h2><button class="link" data-act="list:lop">Vis alle</button></div>
   ${S.log.filter((w) => w.type === 'lop').slice(-5).reverse().map((w) => row(w, `${w.km ? pace(w.durationSec / w.km) + ' /km<br>' : ''}${when(w.date, S.today)}`)).join('')}`;
 }
