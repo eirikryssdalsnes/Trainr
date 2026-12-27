@@ -160,3 +160,11 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .tpl-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .tpl-ex { padding: 6px 12px 6px 16px; } .tpl-ex .ex-line { padding: 8px 0; gap: 8px; } .tpl-ex .grow { margin-left: 4px; } .tpl-ex .step { flex: none; display: grid; place-items: center; background: var(--s2); }
 .name { font-size: 14px; color: var(--fg2); } .name input { display: block; width: 100%; height: 50px; border-radius: 14px; background: var(--s1); color: var(--fg); font-size: 17px; padding: 0 16px; margin-top: 6px; }
 .shade { cursor: pointer; } .sheet, .ask { cursor: default; }
+
+/* Helse */
+.tile-s, .tile-f { display: block; font-size: 13px; color: var(--fg3); margin-top: 8px; } .tile-f { font-size: 12px; margin-top: 6px; } .tile-v.near { margin-top: 0; letter-spacing: -0.4px; } .tile-v small { font-size: 17px; } .word { margin-left: 4px; }
+.bars { margin-top: 8px; } .h-big { font-size: 30px; font-weight: 500; } .h-big small { font-size: 18px; } .days7 { text-align: center; font-size: 13px; color: var(--fg3); padding-top: 6px; } .h-foot { font-size: 14px; color: var(--fg2); padding-top: 10px; }
+.phases { display: flex; gap: 3px; height: 14px; margin: 10px 0 12px; } .phases i { border-radius: 3px; min-width: 3px; } .phases i:first-child { border-radius: 7px 3px 3px 7px; } .phases i:last-child { border-radius: 3px 7px 7px 3px; }
+.phases .deep { background: #6e7460; } .phases .light { background: var(--rec); } .phases .rem { background: #e6eade; } .phases .awake { background: var(--fg3); }
+.phase-l { display: flex; justify-content: space-between; font-size: 13px; color: var(--fg2); padding-bottom: 8px; } .phase-l > span > span { display: block; color: var(--rec); } .phase-l .rem { color: #e6eade; } .phase-l .awake { color: var(--fg3); }
+.trend.sleep .trend-l { color: var(--fg); } .hr { margin-top: 10px; } .d-stats .stress { color: var(--str); } .warn { color: var(--fg); }

@@ -29,6 +29,7 @@ export const S = {
   openTemplate: 'overkropp', dev: 'styrke', lift: 'benk', metric: 'rm', period: 91,
   /** @type {Template[]} */ templates: TEMPLATES,
   /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], dirty:boolean}|null} */ tpl: null,
+  /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null}|null} */ health: null,
   /** @type {string|null} */ detail: null,
   picking: false, query: '', muscle: 'Favoritter',
   /** Bare det Eirik har endret. Resten følger lista i program.js. @type {Record<string, boolean>} */ favorites: {},
@@ -53,13 +54,13 @@ const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; refreshLog();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; refreshLog();
     navigator.storage?.persist?.().catch(() => {});
   } catch { S.error = 'Får ikke åpnet lagringen på telefonen'; }
   S.ready = true; draw();
 }
 /** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
-export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; refreshLog(); draw(); }
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey();

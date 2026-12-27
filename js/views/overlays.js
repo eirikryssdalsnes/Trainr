@@ -7,20 +7,29 @@ import { EXERCISES, MUSCLES, exercise } from '../data/program.js';
 import { clock, parse } from '../format.js';
 import { D, esc, headline, line, num, pic, round, setCount, setsText, workoutIcon } from './ui.js';
 
+/** Puls gjennom økten, som i prototypen. @param {import('../calc.js').Workout} w */
+function heart(w) {
+  if (!w.hr || w.hr.length < 3) return '';
+  const v = w.hr.map((p) => p[1]), lo = Math.min(...v), hi = Math.max(...v), end = Math.max(w.durationSec, w.hr[w.hr.length - 1][0]);
+  const d = w.hr.map(([s, b]) => `M${(4 + s / end * 350).toFixed(1)} ${(90 - (b - lo) / (hi - lo || 1) * 84).toFixed(1)}h.01`).join('');
+  return `<div class="line"><div class="spread"><span>Puls</span><span class="s14">${lo}–${hi}</span></div><svg class="hr" width="100%" viewBox="0 0 358 96" role="img" aria-label="Puls gjennom økten, fra ${lo} til ${hi}"><path d="M.5 0V96M119 0V96M238 0V96M357 0V96" stroke="var(--s2)"></path><path d="${d}" stroke="var(--str)" stroke-width="4.2" stroke-linecap="round"></path></svg></div>`;
+}
 export function detail() {
   const w = S.log.find((x) => x.id === S.detail); if (!w) return '';
   const [big, unit] = headline(w), min = Math.max(1, Math.round(w.durationSec / 60)), st = w.type === 'styrke';
   /** @param {string} l @param {string|number} v @param {string} [u] @param {string} [c] */
   const stat = (l, v, u = '', c = '') => `<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`;
   const stats = [w.start ? stat('Tid', clock(w.durationSec)) : stat('Tid', min, 'MIN')];
-  if (st) stats.push(...(volume(w.exercises) ? [stat('Volum', big, unit, 'type')] : []), stat('Sett', setCount(w)));
+  if (st && w.exercises.length) stats.push(...(volume(w.exercises) ? [stat('Volum', big, unit, 'type')] : []), stat('Sett', setCount(w)));
   else if (w.km) stats.push(stat('Distanse', big, unit, 'type'), stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/KM'));
-  const time = w.start ? ` ${timeOf(w.start)}–${timeOf(w.start + w.durationSec * 1000)}` : ', logget manuelt';
+  if (w.avgHr) stats.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
+  const from = w.localStart || (w.start ? timeOf(w.start) : ''), to = from && timeOf(Date.UTC(2026, 0, 1, +from.slice(0, 2) - 1, +from.slice(3)) + w.durationSec * 1000);
+  const time = from ? ` ${from}–${to}` : ', logget manuelt';
   return `<div class="full detail t-${w.type}" data-key="${w.id}">
   <div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span class="mid">${longDate(w.date, S.today)}</span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
   <div class="d-head"><span class="disc big">${pic(workoutIcon(w), 48)}</span><div class="grow"><h1>${esc(w.name)}</h1><div class="dim15">${DAYS[weekday(w.date)]}${time}</div></div></div>
   <div class="d-stats line">${stats.join('')}</div>
-  ${st ? `<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}</div>`;
+  ${heart(w)}${st && w.exercises.length ? `<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}</div>`;
 }
 
 /** @param {string} act @param {string} field @param {string|number} v @param {string} label @param {string} less @param {string} more @param {string} mode */

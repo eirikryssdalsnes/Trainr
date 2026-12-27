@@ -14,6 +14,11 @@
  * @property {DoneExercise[]} exercises
  * @property {'manual'|'garmin'} source
  * @property {string|null} garminActivityId
+ * @property {string} [localStart] klokkeslett der økten ble gjort, fra Garmin
+ * @property {string} [sport] Garmins navn på aktiviteten
+ * @property {number|null} [avgHr]
+ * @property {number|null} [maxHr]
+ * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
  * @property {number} createdAt
  * @property {number} updatedAt
  * @property {number} [deletedAt]

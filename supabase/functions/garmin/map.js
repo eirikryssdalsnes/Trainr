@@ -1,0 +1,72 @@
+// Oversetter svarene fra Garmin til det appen bruker. Rene funksjoner, dekket av tests/garmin.test.js.
+
+/** Positivt tall, ellers null. Garmin bruker 0, -1 og -2 når noe mangler. */
+const pos = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
+const int = (v) => (pos(v) === null ? null : Math.round(v));
+/** Null er en ekte verdi for faser, men bare når natten er målt. */
+const phase = (v) => (typeof v === 'number' && v >= 0 ? Math.round(v) : null);
+
+/** Slår sammen svarene til én rad per dato. */
+export function dailyRows({ days = [], sleep = [], hrv = [], vo2 = [] }) {
+  const rows = new Map();
+  const put = (date, v) => { if (!/^\d{4}-\d\d-\d\d/.test(date ?? '')) return; const k = date.slice(0, 10); rows.set(k, { ...(rows.get(k) ?? { date: k, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, body_battery: null, vo2max: null }), ...v }); };
+  for (const d of days) put(d.calendarDate, { stress: int(d.stress?.avgLevel), resting_hr: int(d.heartRate?.restingValue), body_battery: int(d.bodyBattery?.maxValue) });
+  for (const s of sleep) if (pos(s.sleepTimeSeconds)) put(s.calendarDate, { sleep_s: int(s.sleepTimeSeconds), deep_s: phase(s.deepSleepSeconds), light_s: phase(s.lightSleepSeconds), rem_s: phase(s.remSleepSeconds), awake_s: phase(s.awakeSleepSeconds), sleep_score: int(s.sleepScores?.overall?.value) });
+  for (const h of hrv) put(h.calendarDate, { hrv: int(h.lastNightAvg) });
+  for (const v of vo2) { const g = v.generic; if (g) put(g.calendarDate, { vo2max: pos(g.vo2MaxPreciseValue) ?? pos(g.vo2MaxValue) }); }
+  // Dager helt uten målinger lagres ikke.
+  return [...rows.values()].filter((r) => Object.entries(r).some(([k, v]) => k !== 'date' && v !== null)).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/** Fast id per aktivitet, så ingenting lagres dobbelt. */
+export const recordId = (activityId) => { const h = BigInt(activityId).toString(16).padStart(20, '0').slice(-20); return `9a7c0de0-${h.slice(0, 4)}-4${h.slice(5, 8)}-8${h.slice(4, 5)}00-${h.slice(8, 20)}`; };
+const utc = (s) => Date.parse(String(s).replace(' ', 'T').slice(0, 19) + 'Z');
+export const typeOf = (key = '') => (key.includes('running') ? 'lop' : key === 'strength_training' ? 'styrke' : 'annet');
+
+/** En aktivitet som økt i appen, eller null når den mangler tid. */
+export function toWorkout(a, now) {
+  const start = utc(a.startTimeGMT), sec = Math.round(a.duration ?? 0), type = typeOf(a.activityType?.typeKey);
+  if (!Number.isFinite(start) || sec < 1) return null;
+  const km = pos(a.distance) === null || type === 'styrke' ? null : Math.round(a.distance / 10) / 100;
+  return {
+    id: recordId(a.activityId), date: a.startTimeLocal.slice(0, 10), start, localStart: a.startTimeLocal.slice(11, 16), durationSec: sec, type,
+    name: String(a.activityName || (type === 'lop' ? 'Løpetur' : type === 'styrke' ? 'Styrke' : 'Aktivitet')).slice(0, 60), templateId: null, km: km || null, exercises: [],
+    source: 'garmin', garminActivityId: String(a.activityId), avgHr: int(a.averageHR), maxHr: int(a.maxHR), ...(type === 'annet' ? { sport: a.activityType?.typeKey ?? 'other' } : {}), createdAt: start, updatedAt: now,
+  };
+}
+/** Puls gjennom økten som [sekunder fra start, slag]. Dagens målinger kommer med noen minutters mellomrom. */
+export function heartRate(day, start, sec) {
+  const idx = (key, or) => day?.heartRateValueDescriptors?.find((d) => d.key === key)?.index ?? or, t = idx('timestamp', 0), h = idx('heartrate', 1);
+  const list = (day?.heartRateValues ?? []).filter((v) => pos(v?.[h]) && v[t] >= start && v[t] <= start + sec * 1000).map((v) => [Math.round((v[t] - start) / 1000), v[h]]);
+  return list.length >= 3 ? list : null;
+}
+
+/** Den manuelle økten en styrkeøkt fra klokka hører til: den som overlapper, eller den eneste uten klokkeslett samme dag. */
+export function manualMatch(garmin, all) {
+  if (garmin.type !== 'styrke') return null;
+  const free = all.filter((w) => !w.deletedAt && w.source === 'manual' && w.type === 'styrke' && (!w.garminActivityId || w.garminActivityId === garmin.garminActivityId));
+  const end = garmin.start + garmin.durationSec * 1000;
+  const hit = free.find((w) => w.start && w.start < end && w.start + w.durationSec * 1000 > garmin.start);
+  if (hit) return hit;
+  const same = free.filter((w) => !w.start && w.date === garmin.date);
+  return same.length === 1 ? same[0] : null;
+}
+
+/** Hvilke poster som skal skrives. Det Eirik har endret eller slettet i appen, røres ikke. */
+export function planWorkouts(activities, existing, now) {
+  const byId = new Map(existing.map((w) => [w.id, w])), out = [];
+  for (const a of activities) {
+    const g = toWorkout(a, now); if (!g) continue;
+    const old = byId.get(g.id), linked = [...byId.values()].find((w) => w.source === 'manual' && !w.deletedAt && w.garminActivityId === g.garminActivityId);
+    if (linked) continue;
+    if (old?.deletedAt && !old.mergedInto) continue; // slettet i appen
+    const m = manualMatch(g, [...byId.values()]);
+    if (m && (!old?.mergedInto || old.mergedInto === m.id)) {
+      // Sett og vekt fra appen gjelder, puls og varighet fra Garmin.
+      const merged = { ...m, durationSec: g.durationSec, start: m.start ?? g.start, localStart: g.localStart, garminActivityId: g.garminActivityId, avgHr: g.avgHr, maxHr: g.maxHr, updatedAt: now };
+      byId.set(m.id, merged); out.push(merged);
+      const gone = { id: g.id, deletedAt: now, updatedAt: now, mergedInto: m.id }; byId.set(g.id, gone); out.push(gone);
+    } else if (!old) { byId.set(g.id, g); out.push(g); }
+  }
+  return out;
+}

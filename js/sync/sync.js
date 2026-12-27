@@ -53,12 +53,30 @@ async function exchange() {
     await db.markSent(list);
   }
 }
+const GARMIN_AGE = 30 * 60000;
+/** Helsedata går bare én vei. De hentes når serveren har noe nyere enn det telefonen har. */
+async function garmin() {
+  const have = await db.getKv('health'), st = await authorized(api.garminStatus);
+  if (!st) return;
+  const info = { syncedAt: st.synced_at ? Date.parse(st.synced_at) : null, error: st.error, expires: st.key_expires };
+  if (!have || have.syncedAt !== info.syncedAt || have.error !== info.error) {
+    const rows = have && have.syncedAt === info.syncedAt ? have.rows : await authorized((t) => api.dailyHealth(t, new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10)));
+    await db.saveKv('health', { ...info, rows }); await tell.data();
+  }
+  // Er det en stund siden, bes serveren hente nytt. Svaret kommer med ny synk.
+  if (!asking && Date.now() - (info.syncedAt ?? 0) > GARMIN_AGE && Date.now() - askedAt > GARMIN_AGE) {
+    asking = true; askedAt = Date.now();
+    authorized(api.askGarmin).then(() => later(0), () => later(0)).finally(() => { asking = false; });
+  }
+}
+let asking = false, askedAt = 0;
 async function run() {
   auth = await db.getKv('auth'); // en annen fane kan ha fornyet økten eller logget ut
   if (!auth) return;
   setStatus({ phase: 'syncing', email: auth.email });
   try {
     await exchange();
+    await garmin().catch(() => {}); // helsedata skal aldri stoppe sikkerhetskopien
     const syncedAt = Date.now(); await db.saveKv('syncedAt', syncedAt);
     setStatus({ phase: 'idle', syncedAt, waiting: 0 });
   } catch (e) {

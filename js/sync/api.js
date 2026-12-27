@@ -30,5 +30,11 @@ export const refresh = async (auth) => toAuth(await call('/auth/v1/token?grant_t
 export const signOut = (auth) => call('/auth/v1/logout?scope=local', { method: 'POST', token: auth.accessToken });
 /** Poster med høyere løpenummer, i rekkefølge. @param {string} token @param {number} rev @param {number} limit */
 export const fetchAfter = (token, rev, limit) => call(`/rest/v1/records?select=store,data,rev&rev=gt.${rev}&order=rev.asc&limit=${limit}`, { token });
+/** Ber serveren hente nytt fra Garmin. @param {string} token */
+export const askGarmin = (token) => call('/functions/v1/garmin', { method: 'POST', token, body: {} });
+/** @param {string} token */
+export const garminStatus = async (token) => (await call('/rest/v1/garmin_sync?select=synced_at,error,key_expires', { token }))[0] ?? null;
+/** @param {string} token @param {string} from */
+export const dailyHealth = (token, from) => call(`/rest/v1/daily_health?select=date,sleep_s,deep_s,light_s,rem_s,awake_s,sleep_score,stress,resting_hr,hrv,body_battery,vo2max&date=gte.${from}&order=date`, { token });
 /** Har databasen en nyere utgave av en post, beholder den sin egen. @param {string} token @param {import('../db.js').Change[]} list */
 export const push = (token, list) => call('/rest/v1/records?on_conflict=user_id,store,id', { method: 'POST', token, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: list.map((c) => ({ store: c.store, id: c.id, data: c.data, updated_at: new Date(c.data.updatedAt).toISOString() })) });

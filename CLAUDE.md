@@ -139,10 +139,12 @@ Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `dat
 - Pågående økt og kladd ligger bare på telefonen.
 - Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
 
-Garmin får egne tabeller i fase 3, med `user_id` og RLS:
+Garmin, skrevet av serveren og bare lesbart for eieren:
 
 - `daily_health`: dato, søvn og faser, søvnscore, stress, HRV, hvilepuls, Body Battery, VO2-maks
-- `garmin_raw`: rådata som JSON, så feil kan rettes uten ny henting
+- `garmin_sync`: når det sist ble hentet, feil, og når nøkkelen går ut
+- `garmin_raw`: rådata som JSON, så feil kan rettes uten ny henting. Appen når ikke denne.
+- Aktiviteter legges i `records` som økter med `source: garmin`, og synkes som andre økter.
 
 Mangler data, vis «–», aldri 0.
 
@@ -164,19 +166,24 @@ Token: `POST https://personal.connectapi.garmin.com/personalapitoken-service/per
 | VO2-maks | `/metrics-service/metrics/maxmet/daily/{fra}/{til}` | ukjent |
 | Aktiviteter | `/activitylist-service/activities/search/activities?start=&limit=&startDate=&endDate=` | sidevis |
 
-Stiene kommer delvis fra Garmins egen Python-klient og delvis fra andre utviklere. Sjekk dem mot Garmins Swagger og et ekte svar før du bygger på dem. Uavklart:
+Stiene er bekreftet mot Garmins egen klient (`garmin/connect-personal-api-python`) og ekte svar 27. desember 2026:
 
-- om stress time for time er tilgjengelig, eller bare per dag. Finnes det bare per dag, vis siste 7 dager i stedet for timegrafen
-- om VO2-maks kommer med desimal (kildene er uenige)
-- om styrkesett fra klokka er med
-- hvor langt tilbake historikken går
+- Stress finnes bare som snitt per dag. Appen viser siste 7 dager i stedet for timegrafen.
+- VO2-maks kommer med desimal (`vo2MaxPreciseValue`).
+- Stress, hvilepuls og Body Battery hentes fra dagssammendraget. Manglende verdier kommer som -1, -2 eller tomt.
+- Aktivitetene går tilbake til 2021. Ett år med helsedata er hentet.
+- Puls gjennom en økt klippes ut av dagens pulsmålinger, for økter fra de siste 60 dagene.
+- Sett fra klokka brukes ikke.
+
+Slik henger det sammen: `supabase/functions/garmin` henter og oversetter (`map.js`, dekket av `tests/garmin.test.js`). `pg_cron` kaller den hver time på dagtid, og appen ber om henting når den åpnes og det er over 30 minutter siden sist. Endres funksjonen, må den legges ut i Supabase på nytt.
 
 Regler for henting:
 
-- Hent i bolker på 7 dager med pause mellom kallene. Ved 429, vent og prøv igjen.
+- Hent de siste 10 dagene hver gang, i så få kall som mulig, med pause mellom kallene. Ved 429, vent og prøv igjen.
 - Hent de siste dagene på nytt hver gang, siden klokka kan synke sent.
 - Bruk garmin_activity_id, så ingenting lagres dobbelt.
-- Styrkeøkt fra klokka som overlapper med en manuell økt: slå dem sammen. Sett og vekt fra appen gjelder, puls og varighet fra Garmin.
+- Styrkeøkt fra klokka som overlapper med en manuell økt: slå dem sammen. Sett og vekt fra appen gjelder, puls og varighet fra Garmin. Mangler den manuelle økten klokkeslett, slås de sammen bare når den er den eneste styrkeøkten den dagen.
+- Aktiviteter Eirik har endret eller slettet i appen, hentes ikke på nytt.
 - Vis når data sist ble hentet. Varsle i appen 14 dager før nøkkelen utløper, og når henting feiler.
 
 ## Rekkefølge

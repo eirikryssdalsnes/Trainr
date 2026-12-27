@@ -18,12 +18,14 @@ export const round = (act, label, d, cls = '') => `<button class="round ${cls}" 
 
 /** @param {string|null} id */
 const iconOf = (id) => { const t = templateById(id); return t ? templateIcon(t) : 'overkropp'; };
+/** @param {string} [s] */
+const sportIcon = (s = '') => (/tennis|squash|padd?el|badminton|pickleball|racket/.test(s) ? 'racket' : /walking|hiking/.test(s) ? 'tur' : 'ski');
 /** @param {Workout} w */
-export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I.ski : I[iconOf(w.templateId)]);
+export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(w.sport)] : I[iconOf(w.templateId)]);
 /** @param {Workout} w */
 export const setCount = (w) => w.exercises.reduce((a, e) => a + e.sets.length, 0);
 /** Volum, eller antall sett når økten bare har kroppsvekt. @param {Workout} w */
-export const headline = (w) => (w.type === 'styrke' ? (volume(w.exercises) ? [num(volume(w.exercises), 0), 'KG'] : [String(setCount(w)), 'SETT']) : w.km ? [num(w.km), 'KM'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'MIN']);
+export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? (volume(w.exercises) ? [num(volume(w.exercises), 0), 'KG'] : [String(setCount(w)), 'SETT']) : w.km ? [num(w.km), 'KM'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'MIN']);
 /** @param {string} date @param {string} today */
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** @param {Workout} w @param {string} right */

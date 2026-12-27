@@ -61,8 +61,8 @@ const wait = (t, store, id) => t.objectStore('outbox').put({ key: `${store}:${id
 export async function load() {
   await queue;
   const t = (await open()).transaction(ALL);
-  const [workouts, session, draft, favorites, profile, templates] = await Promise.all([result(t.objectStore('workouts').getAll()), result(t.objectStore('kv').get('session')), result(t.objectStore('kv').get('draft')), result(t.objectStore('docs').get(DOCS.favorites)), result(t.objectStore('docs').get(DOCS.profile)), result(t.objectStore('docs').get(DOCS.templates))]);
-  return { workouts, session: session || null, draft: draft || null, favorites: favorites?.marks || {}, profile: profile || null, templates: templates?.list || null };
+  const [workouts, session, draft, favorites, profile, templates, health] = await Promise.all([result(t.objectStore('workouts').getAll()), result(t.objectStore('kv').get('session')), result(t.objectStore('kv').get('draft')), result(t.objectStore('docs').get(DOCS.favorites)), result(t.objectStore('docs').get(DOCS.profile)), result(t.objectStore('docs').get(DOCS.templates)), result(t.objectStore('kv').get('health'))]);
+  return { workouts, session: session || null, draft: draft || null, favorites: favorites?.marks || {}, profile: profile || null, templates: templates?.list || null, health: health || null };
 }
 /** @param {string} key @returns {Promise<any>} */
 export async function getKv(key) { await queue; return (await result((await open()).transaction('kv').objectStore('kv').get(key))) ?? null; }
@@ -119,7 +119,7 @@ export const joinUser = (userId) => enqueue((t) => {
   const kv = t.objectStore('kv'), owner = kv.get('syncUser');
   owner.onsuccess = () => {
     // Profilen til en tidligere bruker skal ikke havne hos denne.
-    if (owner.result && owner.result !== userId) { t.objectStore('docs').delete(DOCS.profile); t.objectStore('outbox').delete(`profile:${DOCS.profile}`); }
+    if (owner.result && owner.result !== userId) { t.objectStore('docs').delete(DOCS.profile); t.objectStore('outbox').delete(`profile:${DOCS.profile}`); kv.delete('health'); }
     const w = t.objectStore('workouts').getAllKeys(); w.onsuccess = () => w.result.forEach((id) => wait(t, 'workouts', String(id)));
     for (const [store, id] of Object.entries(DOCS)) { const r = t.objectStore('docs').get(id); r.onsuccess = () => { if (r.result) wait(t, store, id); }; }
     kv.put(userId, 'syncUser'); kv.put(0, 'syncCursor');
