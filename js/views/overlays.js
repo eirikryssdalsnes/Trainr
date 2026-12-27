@@ -47,7 +47,7 @@ export function list() {
 }
 
 /** @param {string} act @param {string} field @param {string|number} v @param {string} label @param {string} less @param {string} more @param {string} mode */
-const stepper = (act, field, v, label, less, more, mode) => `<button class="step" data-act="${act}:-1" aria-label="${less}">−</button><input class="${String(v).length > 4 ? 'long' : ''}" data-input="${field}" aria-label="${label}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="–" value="${esc(v)}"><button class="step" data-act="${act}:1" aria-label="${more}">+</button>`;
+const stepper = (act, field, v, label, less, more, mode) => `<button class="step" data-act="${act}:-1" aria-label="${less}">${line(D.minus)}</button><input class="${String(v).length > 4 ? 'long' : ''}" data-input="${field}" aria-label="${label}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="–" value="${esc(v)}"><button class="step" data-act="${act}:1" aria-label="${more}">${line(D.plus)}</button>`;
 const show = (/** @type {string|number|null} */ v) => (v === null ? '' : typeof v === 'number' ? num(v) : v);
 
 export function logging() {
@@ -78,7 +78,7 @@ export function logging() {
 function plan(t, id, i) {
   const p = planOf(t, id), n = esc(exercise(id).name), time = exercise(id).kind === 'time';
   /** @param {string} f @param {string} v @param {string} l */
-  const one = (f, v, l) => `<div class="plan-s"><button class="step" data-act="tpl-plan:${i}:${f}:-1" aria-label="Færre ${l}, ${n}">−</button><span>${v}</span><button class="step" data-act="tpl-plan:${i}:${f}:1" aria-label="Flere ${l}, ${n}">+</button></div>`;
+  const one = (f, v, l) => `<div class="plan-s"><button class="step" data-act="tpl-plan:${i}:${f}:-1" aria-label="Færre ${l}, ${n}">${line(D.minus)}</button><span>${v}</span><button class="step" data-act="tpl-plan:${i}:${f}:1" aria-label="Flere ${l}, ${n}">${line(D.plus)}</button></div>`;
   return `<div class="plan">${one('sets', p.sets + ' sett', 'sett')}${one('reps', p.reps + (time ? ' sek' : ' reps'), time ? 'sekunder' : 'reps')}</div>`;
 }
 export function template() {
@@ -109,7 +109,7 @@ const sheet = (title, sub, close, body, cls) => `<div class="shade" data-outside
 function more() {
   const b = live(), i = S.more, e = b && i !== null ? b.exercises[i] : null; if (!b || !e || i === null) return '';
   const rest = restOf(e.id), btn = (/** @type {string} */ act, /** @type {string} */ l, off = false) => `<button data-act="${act}"${off ? ' disabled' : ''}>${l}</button>`;
-  return sheet(esc(shortName(e.id)), `Øvelse ${i + 1} av ${b.exercises.length}`, 'close-more', `${S.draft ? '' : `<div class="opt rest-set"><b class="grow">Pause</b><button class="step" data-act="rest:-1" aria-label="Kortere pause">−</button><span>${rest ? clock(rest) : 'Ingen'}</span><button class="step" data-act="rest:1" aria-label="Lengre pause">+</button></div>`}
+  return sheet(esc(shortName(e.id)), `Øvelse ${i + 1} av ${b.exercises.length}`, 'close-more', `${S.draft ? '' : `<div class="opt rest-set"><b class="grow">Pause</b><button class="step" data-act="rest:-1" aria-label="Kortere pause">${line(D.minus)}</button><span>${rest ? clock(rest) : 'Ingen'}</span><button class="step" data-act="rest:1" aria-label="Lengre pause">${line(D.plus)}</button></div>`}
   <label>Notat<input data-input="note" maxlength="200" autocomplete="off" enterkeyhint="done" value="${esc(S.settings[e.id]?.note ?? '')}"></label>
   <div class="acts">${btn('warm-add', 'Legg til oppvarmingssett')}${e.sets.some((s) => s.warm) && e.sets.length > 1 ? btn('warm-drop', 'Fjern oppvarmingssett') : ''}${btn('swap', 'Bytt øvelse')}${btn('move:-1', 'Flytt opp', !i)}${btn('move:1', 'Flytt ned', i === b.exercises.length - 1)}</div><button class="danger" data-act="drop-exercise">Fjern øvelse</button>`, 'form');
 }

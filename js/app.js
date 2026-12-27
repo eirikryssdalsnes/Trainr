@@ -79,8 +79,17 @@ root.addEventListener('input', (e) => {
 });
 root.addEventListener('submit', (e) => { e.preventDefault(); U.submit(new FormData(/** @type {HTMLFormElement} */ (e.target))); });
 root.addEventListener('change', (e) => { const t = e.target; if (t instanceof HTMLInputElement && t.hasAttribute('data-photo') && t.files?.[0]) U.photo(t.files[0]); });
-// Tallet merkes når feltet åpnes, så det kan skrives over med en gang.
-root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes)/.test(t.dataset.input || '')) setTimeout(() => t.setSelectionRange(0, 99)); });
+// Åpnes et tallfelt, erstatter det første du skriver tallet som står der. Slik slipper vi iPhones blå markering.
+/** @type {HTMLInputElement|null} */ let fresh = null;
+root.addEventListener('focusout', () => { fresh = null; });
+root.addEventListener('beforeinput', (e) => {
+  const t = fresh; if (!t || e.target !== t || !e.cancelable) return;
+  fresh = null;
+  const add = e.inputType.startsWith('insert'); if (!add && !e.inputType.startsWith('delete')) return;
+  if (add && !e.data) return;
+  e.preventDefault(); t.value = add ? e.data || '' : ''; t.dispatchEvent(new Event('input', { bubbles: true }));
+});
+root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes)/.test(t.dataset.input || '')) { fresh = t; setTimeout(() => t.setSelectionRange(99, 99)); } });
 root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form) e.target.blur(); });
 
 // Klokka regnes alltid fra starttidspunktet.

@@ -11,7 +11,7 @@ import { templateById, templateIcon } from '../state.js';
 export const pic = (i, size) => { const x = i || I.overkropp; return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g opacity="0.62"><path d="${x.e}" stroke-width="2.6"></path><path d="${x.p}" stroke-width="4.6"></path></g><path d="${x.b}" stroke-width="4.4"></path><circle cx="${x.hx}" cy="${x.hy}" r="${x.hr}" fill="currentColor" stroke="none"></circle></svg>`; };
 /** @param {string} d @param {number} [size] @param {number} [w] */
 export const line = (d, size = 20, w = 2.6) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
-export const D = { left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l4.5 5L19 6.5' };
+export const D = { left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.5l4.5 5L19 6.5' };
 export const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"></path></svg>';
 /** @param {string} act @param {string} label @param {string} d @param {string} [cls] */
 export const round = (act, label, d, cls = '') => `<button class="round ${cls}" data-act="${act}" aria-label="${label}">${line(d)}</button>`;
