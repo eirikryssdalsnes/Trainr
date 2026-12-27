@@ -22,7 +22,7 @@ Utenfor omfanget: måltider, treningsprogram fra KI, mål, merker, streaks, deli
 3. `prototype-mono.html` i Claude-prosjektet: fasit for layout, tekster, ikoner og oppførsel
 4. Klikkbar prototype, siden «Appen»: https://claude.ai/artifact/5ZtEY4PGCvBgbxudFpbPmH
 
-Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenskap den i ordentlig kode, ikke kopier formatet. Bruk bare `PAL.mono`. Alle tall i den er eksempeldata og skal ikke inn i appen.
+Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenskap den i ordentlig kode, ikke kopier formatet. Fargene er `PAL.leire`, ikke mono. Alle tall i den er eksempeldata og skal ikke inn i appen.
 
 ## Teknisk oppsett
 
@@ -57,28 +57,28 @@ Uten det første steget får ikke telefonen den nye versjonen. En test sier fra 
 - Ingen ekte trenings- eller helsedata i repoet, heller ikke som testdata.
 - Registrering av nye brukere stenges når Eiriks bruker er opprettet.
 
-## Design: mono
+## Design: Leire
 
-Moderne, minimalistisk og bare mørkt tema. Skal ikke se KI-laget ut: ingen gradientflater, emojier, pynt eller forklarende småtekst.
+Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og bare mørkt tema. Skal ikke se KI-laget ut: ingen gradientflater, emojier, pynt eller forklarende småtekst. Fargene ligger øverst i `css/app.css` og kommer fra `PAL.leire` i prototypen.
 
 | Bruk | Farge |
 | --- | --- |
-| Bakgrunn | `#000000` |
-| Kort | `#1c1c1e` |
-| Felt i kort | `#2c2c2e` |
-| Knapper og valgt segment | `#48484c` |
-| Hovedfarge, styrke, hovedknapp | `#ffffff` (tekst på: `#1a1a1a`) |
-| Kort for øktstart | `#404042` |
-| Knapp i øktstart-kort | `#575759` |
-| Løping | `#8d8d95` |
-| Søvn, HRV, Body Battery | `#c9c9d0` |
+| Bakgrunn | `#141110` |
+| Kort | `#211c1a` |
+| Felt i kort og bunnmeny | `#2f2826` |
+| Knapper og valgt segment | `#4a403c` |
+| Hovedfarge, styrke, hovedknapp | `#d9a08b` (tekst på: `#16100e`) |
+| Kort for øktstart | `#3e312c` |
+| Knapp i øktstart-kort, valgt fane | `#513e37` |
+| Løping | `#9db8c4` |
+| Søvn, HRV, Body Battery | `#b7c2a0` |
 | Andre økter | `#c4cad4` |
-| Stress og puls | `#ff5147` |
-| Tekst: vanlig, dempet, svak | `#ffffff`, `#c7c7cc`, `#98989f` |
+| Stress og puls | `#c9788a` |
+| Tekst: vanlig, dempet, svak | `#ffffff`, `#cac9c8`, `#a2a09f` |
 | Slett og forkast | `#ff7089` tekst, `#ff4f6e` knapp |
 
-- Rødt er den eneste fargen. Bruk den bare til stress, puls og sletting.
-- Når fargene er så like, skal typer også skilles på form. I kalenderen: styrke er en strek, løping en fylt prikk, annet en åpen ring.
+- Hver type data har sin faste farge. Hovedfargen brukes til styrke, knapper og det som kan trykkes på.
+- Typer skilles også på form. I kalenderen: styrke er en strek, løping en fylt prikk, annet en åpen ring.
 - Skrift: systemskrift (-apple-system, deretter Inter), med like brede tall.
 - Avrunding: kort 22 px, rader 18 px, knapper helt runde. Trykkflater minst 44 px. Skrift i felt minst 16 px, så iPhone ikke zoomer.
 - Ta hensyn til trygge soner øverst og nederst på iPhone.

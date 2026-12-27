@@ -1,10 +1,10 @@
 :root {
-  --bg: #000000; --s1: #1c1c1e; --s2: #2c2c2e; --s3: #48484c;
-  --fg: #ffffff; --fg2: #c7c7cc; --fg3: #98989f; --fg4: #76767d;
-  --ac: #ffffff; --on: #1a1a1a; --card: #404042; --btn: #575759; --sub: #d2d2d6; --tint: #525254;
-  --run: #8d8d95; --runt: #37373b; --oth: #c4cad4; --ott: #2d3037;
-  --rec: #c9c9d0; --str: #ff5147; --bad: #ff7089; --bad-btn: #ff4f6e; --bad-on: #2a0008;
-  --nav: rgba(38, 38, 41, 0.94);
+  --bg: #141110; --s1: #211c1a; --s2: #2f2826; --s3: #4a403c;
+  --fg: #ffffff; --fg2: #cac9c8; --fg3: #a2a09f; --fg4: #858281;
+  --ac: #d9a08b; --on: #16100e; --card: #3e312c; --btn: #513e37; --txt: #f4e3dc; --sub: #cdc1bc; --tint: #4d3c35;
+  --run: #9db8c4; --runt: #3f4143; --oth: #c4cad4; --ott: #4a403c;
+  --rec: #b7c2a0; --str: #c9788a; --bad: #ff7089; --bad-btn: #ff4f6e; --bad-on: #2a0008;
+  --nav: #2f2826;
   --top: env(safe-area-inset-top, 0px); --bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) - 10px));
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -143,3 +143,9 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .cal-top .gap8 { flex: none; }
 @media (max-width: 389px) { .cal-top h1 { font-size: 27px; } .stepper input.long { font-size: 17px; } }
 @media (max-width: 359px) { .cal-top h1 { font-size: 22px; } .set-in { grid-template-columns: 1fr; } .set .now { font-size: 14px; } .seven .wk { width: 34px; height: 34px; } }
+
+/* Hovedfargen */
+.week-n, .link, .next > svg, .tpl-top > svg, .ex-line > svg, .ex-top > svg, .sq, .day-head .round, .sums div:first-child b, .now:not(.sel) .num,
+.stats3 div:first-child b, .delta, .trend:last-child .arrow, .trend:last-child b, .pill, .txt:not(.dim2), .add-ex, nav .on { color: var(--ac); }
+.tpl-btn { color: var(--txt); }
+.trend.stress .trend-l, .trend.run .trend-l { color: var(--fg); }
