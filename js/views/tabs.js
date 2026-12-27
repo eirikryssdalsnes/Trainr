@@ -4,6 +4,7 @@ import { totals, history } from '../calc.js';
 import { DAYS, MONTHS, addDays, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
 import { TEMPLATES, exercise } from '../data/program.js';
+import { me } from './account.js';
 import { D, esc, line, num, pic, play, round, row, setsText, when, workoutIcon } from './ui.js';
 
 /** @param {string} id */
@@ -25,7 +26,7 @@ export function today() {
   }).join('');
   const count = S.log.filter((w) => w.date >= mon && w.date <= addDays(mon, 6)).length;
   return `<div class="screen" data-key="idag">
-  <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div><div class="me" aria-hidden="true">E</div></div>
+  <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div>${me()}</div>
   <div class="card week"><div class="spread base"><b>Denne uka</b><span class="week-n">${count} ${count === 1 ? 'økt' : 'økter'}</span></div><div class="seven">${week}</div></div>
   <div class="card next">${pic(I[n.icon], 46)}<div class="grow"><div class="next-name">${esc(n.name)}</div><div class="sub">${templateSub(n)}</div></div><button class="play" data-act="begin:${n.id}" aria-label="Start ${esc(n.name)}">${play}</button></div>
   <div class="two"><button class="card tile" data-act="health"><b>Søvn</b><span class="tile-v sleep">–</span></button><button class="card tile" data-act="health"><b>Stress</b><span class="tile-v stress">–</span></button></div>

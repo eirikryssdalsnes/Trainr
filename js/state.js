@@ -32,6 +32,8 @@ export const S = {
   adding: false,
   /** @type {Form|null} */ form: null,
   /** @type {Ask|null} */ ask: null,
+  /** @type {(import('./account.js').Profile & {id:string})|null} */ profile: null,
+  /** @type {{view:'start'|'signup'|'login'|'profile', avatar:string, busy:boolean, error:string, copy:boolean}|null} */ account: null,
 };
 
 /** @type {() => void} */
@@ -48,11 +50,13 @@ const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; refreshLog();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; refreshLog();
     navigator.storage?.persist?.().catch(() => {});
   } catch { S.error = 'Får ikke åpnet lagringen på telefonen'; }
   S.ready = true; draw();
 }
+/** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey();
@@ -79,7 +83,7 @@ const openPicker = () => { S.picking = true; S.query = ''; S.muscle = 'Favoritte
 /** @param {string} id */
 export const isFavorite = (id) => S.favorites[id] ?? !!exercise(id).favorite;
 /** @param {string} id */
-export function toggleFavorite(id) { S.favorites[id] = !isFavorite(id); guard(db.saveKv('favorites', S.favorites)); draw(); }
+export function toggleFavorite(id) { S.favorites[id] = !isFavorite(id); guard(db.saveDoc('favorites', { marks: S.favorites })); draw(); }
 
 // ---------- navigasjon ----------
 /** @param {string} tab */

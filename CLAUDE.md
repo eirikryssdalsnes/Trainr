@@ -28,7 +28,7 @@ Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenska
 
 - App: PWA i vanlig HTML, CSS og JavaScript-moduler, uten rammeverk, biblioteker eller nedlastede pakker (bestemt 27. desember 2026, i stedet for Vite, React og TypeScript). Typer skrives som JSDoc og kontrolleres med TypeScript. Legges på hjemskjermen på iPhone.
 - Kode: GitHub-repoet eirikryssdalsnes/Trainr, adskilt fra Fristet. Publiseres med GitHub Pages fra `main` under `/Trainr/`, med stor T.
-- Database: eget Supabase-prosjekt med innlogging og Row Level Security på alle tabeller. Sjekk kostnad og få ja fra Eirik før du oppretter noe.
+- Database: eget Supabase-prosjekt, Trainr (`cvhzlaeuzomjfazuzcza`, Stockholm, gratisplan), med innlogging og Row Level Security på alle tabeller. Gratisplanen pauser prosjektet ved lite bruk i en uke; det gjenåpnes i Supabase, og appen virker lokalt imens. Sjekk kostnad og få ja fra Eirik før du oppretter noe.
 - Lokalt først: økter lagres på telefonen (IndexedDB) med en gang og synkes etterpå. Logging må virke uten nett.
 - Garmin: hentes av en Supabase Edge Function på tidsplan, aldri direkte fra appen.
 
@@ -38,6 +38,7 @@ Filer:
 - `js/data/icons.js`: figurene fra prototypen, og nye i samme stil
 - `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
+- `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
 - `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
 
 Før hver publisering:
@@ -107,7 +108,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 - Endrer du vekt, følger de neste ufullførte settene med. Reps gjør ikke det.
 - «Sett fullført» starter 90 sekunders pause som kan hoppes over.
 - Sett og øvelser kan legges til og fjernes. Øvelser velges med søk, favoritter og muskelgruppe.
-- Favoritter merkes med stjerne i øvelseslista. Startfavorittene står i `program.js`, og det Eirik endrer lagres på telefonen.
+- Favoritter merkes med stjerne i øvelseslista. Startfavorittene står i `program.js`, og det Eirik endrer lagres på brukeren.
 - Øvelser med kroppsvekt logges med reps og ev. ekstra kg, planker i sekunder. De får beste sett og sum i Utvikling i stedet for 1RM og volum.
 - Økten kan minimeres til en linje over menyen mens klokka går.
 - Hvert sett lagres straks. Lukkes appen, fortsetter økten der den var.
@@ -128,18 +129,21 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 - Uka starter mandag. Datoer følger norsk tid, ikke UTC.
 - Skriv tester for beregningene. Feil tall ødelegger tilliten til appen.
 
-## Datamodell, utgangspunkt
+## Datamodell
 
-- `exercises`: navn, muskelgruppe, ikon, vektsteg
-- `templates` og `template_exercises`: faste økter
-- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garmin_activity_id
-- `workout_sets`: økt, øvelse, rekkefølge, kg, reps, fullført
+Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `data` er posten slik den ligger på telefonen, så nye felter i appen ikke krever endringer i databasen. `rev` er et løpenummer databasen setter, og appen henter alt med høyere nummer enn det siste den har sett. Er en post endret to steder, vinner den nyeste.
+
+- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, og øvelser med sett. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
+- `favorites` og `profile`: én post hver, med fast id
+- Pågående økt og kladd ligger bare på telefonen.
+- Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
+
+Garmin får egne tabeller i fase 3, med `user_id` og RLS:
+
 - `daily_health`: dato, søvn og faser, søvnscore, stress, HRV, hvilepuls, Body Battery, VO2-maks
 - `garmin_raw`: rådata som JSON, så feil kan rettes uten ny henting
 
-Alle tabeller har user_id. Mangler data, vis «–», aldri 0.
-
-Lokalt ligger settene inne i økten. En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes i fase 2.
+Mangler data, vis «–», aldri 0.
 
 ## Garmin Personal API
 

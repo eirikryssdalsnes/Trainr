@@ -17,6 +17,7 @@ function children(a, b) {
 function node(o, n) {
   for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
   for (const { name, value } of [...n.attributes]) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
-  if (o instanceof HTMLInputElement) { const v = n.getAttribute('value') ?? ''; if (o.value !== v) o.value = v; }
+  // data-free: feltet eies av brukeren, for eksempel passord.
+  if (o instanceof HTMLInputElement && !o.hasAttribute('data-free')) { const v = n.getAttribute('value') ?? ''; if (o.value !== v) o.value = v; }
   children(o, n);
 }

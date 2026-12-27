@@ -1,5 +1,8 @@
 // Oppstart, tegning og trykk.
 import * as A from './state.js';
+import * as U from './account.js';
+import * as sync from './sync/sync.js';
+import { account } from './views/account.js';
 import { S } from './state.js';
 import { render } from './morph.js';
 import { clock } from './format.js';
@@ -14,7 +17,7 @@ const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'
 
 function draw() {
   if (!S.ready) return;
-  const m = mini(), layers = [detail(), logging(), picker(), sheets(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [detail(), logging(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   /** @param {string} html @param {boolean} covered */
   const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
   render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
@@ -33,7 +36,8 @@ const ACT = {
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
-  'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, yes: () => A.answer(true), no: () => A.answer(false),
+  'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
+  yes: () => A.answer(true), no: () => A.answer(false),
 };
 root.addEventListener('click', (e) => {
   const b = /** @type {Element} */ (e.target).closest?.('[data-act]');
@@ -42,15 +46,19 @@ root.addEventListener('click', (e) => {
   ACT[name]?.(...args);
 });
 root.addEventListener('input', (e) => {
-  const t = /** @type {HTMLInputElement} */ (e.target), [name, a, b] = (t.dataset.input || '').split(':');
+  const t = /** @type {HTMLInputElement} */ (e.target);
+  if (t.hasAttribute('data-free')) return t.type === 'file' ? undefined : U.edited();
+  const [name, a, b] = (t.dataset.input || '').split(':');
   if (name === 'kg' || name === 'reps') A.setValue(name, +a, +b, t.value);
   else if (name === 'minutes') A.setMinutes(t.value);
   else if (name === 'query') A.set({ query: t.value });
   else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'} */ (a), t.value);
 });
+root.addEventListener('submit', (e) => { e.preventDefault(); U.submit(new FormData(/** @type {HTMLFormElement} */ (e.target))); });
+root.addEventListener('change', (e) => { const t = e.target; if (t instanceof HTMLInputElement && t.hasAttribute('data-photo') && t.files?.[0]) U.photo(t.files[0]); });
 // Tallet merkes når feltet åpnes, så det kan skrives over med en gang.
 root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes)/.test(t.dataset.input || '')) setTimeout(() => t.setSelectionRange(0, 99)); });
-root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.target.blur(); });
+root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form) e.target.blur(); });
 
 // Klokka regnes alltid fra starttidspunktet.
 let resting = false;
@@ -64,7 +72,7 @@ setInterval(() => {
 }, 250);
 
 A.onChange(draw);
-A.init();
+A.init().then(() => sync.start({ status: draw, data: A.reload })).catch(() => {});
 
 // Ny versjon tas i bruk når appen ligger i bakgrunnen, aldri mens den er i bruk.
 if ('serviceWorker' in navigator) {
@@ -72,7 +80,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !S.form) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

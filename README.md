@@ -4,4 +4,4 @@ Treningslogg for iPhone. Ren HTML, CSS og JavaScript uten byggesteg eller biblio
 
 Appen: https://eirikryssdalsnes.github.io/Trainr/
 
-Øktene lagres bare på telefonen. Se `CLAUDE.md` for regler, filoversikt og hva som må kjøres før publisering.
+Øktene lagres på telefonen, og i Supabase når man er logget inn. Se `CLAUDE.md` for regler, filoversikt og hva som må kjøres før publisering.

@@ -149,3 +149,9 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .stats3 div:first-child b, .delta, .trend:last-child .arrow, .trend:last-child b, .pill, .txt:not(.dim2), .add-ex, nav .on { color: var(--ac); }
 .tpl-btn { color: var(--txt); }
 .trend.stress .trend-l, .trend.run .trend-l { color: var(--fg); }
+
+/* Bruker */
+.me { position: relative; overflow: visible; } .me::after { content: ''; position: absolute; inset: -4px; } .me img, .avatars img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.sheet p { margin: 0; color: var(--fg2); } .sheet form { display: flex; flex-direction: column; gap: 14px; } .sheet .form-error { color: var(--bad); font-size: 14px; } .form-error:empty { display: none; }
+.avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; justify-items: center; } .avatars button, .avatars label { width: 60px; height: 60px; border-radius: 50%; background: var(--s2); color: var(--fg2); display: grid; place-items: center; cursor: pointer; }
+.avatars .on { color: var(--ac); box-shadow: 0 0 0 2px var(--ac); } .avatars input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; } .avatars label:focus-within { outline: 2px solid var(--fg3); outline-offset: 4px; }

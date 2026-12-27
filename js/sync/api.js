@@ -1,0 +1,34 @@
+// Kallene til Supabase: innlogging, og henting og lagring av poster. Ingenting lagres her.
+import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
+/** @typedef {{accessToken:string, refreshToken:string, expiresAt:number, userId:string, email:string}} Auth */
+
+export const configured = !!SUPABASE_URL;
+/** status er 0 når serveren ikke kunne nås. code er feilkoden fra Supabase. */
+export class ApiError extends Error {
+  /** @param {number} status @param {string} message @param {string|null} [code] */
+  constructor(status, message, code = null) { super(message); this.status = status; this.code = code; }
+}
+/** @param {string} path @param {{method?:string, token?:string, body?:any, headers?:Record<string,string>}} [o] @returns {Promise<any>} */
+async function call(path, { method = 'GET', token, body, headers = {} } = {}) {
+  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 20000);
+  try {
+    const r = await fetch(SUPABASE_URL + path, { method, cache: 'no-store', signal: abort.signal, headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body && JSON.stringify(body) });
+    const text = await r.text();
+    if (!r.ok) { let code = null; try { code = JSON.parse(text).error_code ?? null; } catch { /* ikke JSON */ } throw new ApiError(r.status, text.slice(0, 200), code); }
+    return text ? JSON.parse(text) : null;
+  } catch (e) { throw e instanceof ApiError ? e : new ApiError(0, String(e)); } finally { clearTimeout(timer); }
+}
+/** @param {any} a @returns {Auth} */
+const toAuth = (a) => ({ accessToken: a.access_token, refreshToken: a.refresh_token, expiresAt: Date.now() + a.expires_in * 1000, userId: a.user.id, email: a.user.email });
+/** @param {string} email @param {string} password */
+export const signIn = async (email, password) => toAuth(await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } }));
+/** null når e-posten må bekreftes før innlogging. @param {string} email @param {string} password */
+export const signUp = async (email, password) => { const a = await call('/auth/v1/signup', { method: 'POST', body: { email, password } }); return a.access_token ? toAuth(a) : null; };
+/** @param {Auth} auth */
+export const refresh = async (auth) => toAuth(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: auth.refreshToken } }));
+/** @param {Auth} auth */
+export const signOut = (auth) => call('/auth/v1/logout?scope=local', { method: 'POST', token: auth.accessToken });
+/** Poster med høyere løpenummer, i rekkefølge. @param {string} token @param {number} rev @param {number} limit */
+export const fetchAfter = (token, rev, limit) => call(`/rest/v1/records?select=store,data,rev&rev=gt.${rev}&order=rev.asc&limit=${limit}`, { token });
+/** Har databasen en nyere utgave av en post, beholder den sin egen. @param {string} token @param {import('../db.js').Change[]} list */
+export const push = (token, list) => call('/rest/v1/records?on_conflict=user_id,store,id', { method: 'POST', token, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: list.map((c) => ({ store: c.store, id: c.id, data: c.data, updated_at: new Date(c.data.updatedAt).toISOString() })) });
