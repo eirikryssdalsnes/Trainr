@@ -35,7 +35,7 @@ Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenska
 Filer:
 
 - `js/data/program.js`: øvelser og faste økter. Endres her når Eirik har bestemt de endelige.
-- `js/data/icons.js`: figurene fra prototypen
+- `js/data/icons.js`: figurene fra prototypen, og nye i samme stil
 - `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
 - `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
@@ -113,6 +113,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 - Hvert sett lagres straks. Lukkes appen, fortsetter økten der den var.
 - Tiden regnes fra starttidspunktet, ikke fra en teller som stopper i bakgrunnen.
 - Bare én økt kan være i gang.
+- Appen spør før en økt starter, så den ikke startes ved et feiltrykk.
 - Appen spør før økten avsluttes med ufullførte sett, og før et fullført sett fjernes.
 
 **Utvikling:**

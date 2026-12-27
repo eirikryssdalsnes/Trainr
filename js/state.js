@@ -100,7 +100,12 @@ export const set = (v) => { Object.assign(S, v); draw(); };
 /** @param {string|null} templateId */
 export function begin(templateId) {
   if (S.session) return set({ ask: { title: 'Du har allerede en økt i gang', yes: 'Åpne økten', no: 'Lukk', fn: () => expand() } });
-  const t = templateById(templateId), now = Date.now(), date = dateKey(now);
+  const t = templateById(templateId);
+  set({ ask: { title: t ? `Starte ${t.name}?` : 'Starte tom økt?', yes: 'Start økten', no: 'Avbryt', fn: () => start(t) } });
+}
+/** @param {import('./data/program.js').Template|null} t */
+function start(t) {
+  const now = Date.now(), date = dateKey(now);
   S.today = date;
   S.session = { name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date, start: now, open: 0, restUntil: 0, min: false, exercises: t ? t.exercises.map((id) => prepare(id, date, false, true)) : [] };
   S.detail = null;
