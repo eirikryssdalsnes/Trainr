@@ -1,5 +1,5 @@
 // De fire fanene.
-import { S, activeTemplates, fiveNow, formOf, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
+import { S, activeTemplates, fiveNow, formOf, insightOf, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
 import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
@@ -33,16 +33,29 @@ const hm = (s) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}<
 const rows = () => trusted(S.health?.rows ?? NONE);
 /** 'i dag', 'i går', ukedag eller dato. @param {string} d */
 const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
+/** Dagene under sju søyler. */
+const letters = (/** @type {string} */ end) => `<div class="seven days7">${[6, 5, 4, 3, 2, 1, 0].map((i) => `<span>${'SMTOTFL'[weekday(addDays(end, -i))]}</span>`).join('')}</div>`;
+/** Siste økt: det viktigste om den, og setningen når den har noe å si. @param {import('../calc.js').Workout} w */
+function latestCard(w) {
+  const [big, unit] = headline(w), min = Math.max(1, Math.round(w.durationSec / 60)), st = w.type === 'styrke' && w.exercises.length > 0, said = insightOf(w);
+  /** @param {string} l @param {string|number} v @param {string} u @param {string} [c] */
+  const stat = (l, v, u, c = '') => `<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`;
+  const time = min < 60 ? [min, 'MIN'] : [`${Math.floor(min / 60)}<small>T</small> ${min % 60}`, 'MIN'];
+  const s = st ? [stat('Sett', big, '', 'type'), stat('Øvelser', w.exercises.length, ''), stat('Tid', time[0], String(time[1]))] : w.km ? [stat('Distanse', big, unit, 'type'), w.type === 'lop' ? stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/KM') : stat('Tid', time[0], String(time[1]))] : [stat('Tid', time[0], String(time[1]), 'type')];
+  if (!st && w.avgHr) s.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
+  return `<button class="card last t-${w.type}" data-act="open:${w.id}"><span class="last-h"><span class="disc">${pic(workoutIcon(w), 36)}</span><span class="grow"><b class="row-name">${esc(w.name)}</b><span class="tile-s">${when(w.date, S.today)}${!st && w.type === 'lop' && w.km ? `, ${min < 60 ? min : `${Math.floor(min / 60)} t ${min % 60}`} min` : ''}</span></span></span><span class="last-s${s.length < 3 ? ' few' : ''}">${s.join('')}</span>${said ? `<span class="said">${esc(said)}</span>` : ''}</button>`;
+}
 function tiles() {
   const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), mon = weekStart(S.today);
-  const weeks = [6, 5, 4, 3, 2, 1, 0].map((i) => { const from = addDays(mon, -7 * i), to = addDays(from, 6); return S.log.filter((w) => w.date >= from && w.date <= to).length; });
+  const week = S.log.filter((w) => w.date >= mon && w.date <= S.today).length;
+  const mins = [6, 5, 4, 3, 2, 1, 0].map((i) => { const d = addDays(S.today, -i); return Math.round(S.log.reduce((t, w) => t + (w.date === d ? w.durationSec : 0), 0) / 60) || null; });
   /** @param {string} title @param {string} color @param {ReturnType<typeof latest>} old */
   const none = (title, color, old) => `<button class="card tile" data-act="health"><b>${title}</b>${old ? `<span class="tile-s">Sist ${longDate(old.date, S.today)}</span>` : ''}<span class="tile-v ${color}${old ? ' near' : ''}">–</span></button>`;
-  return (sl ? `<button class="card tile" data-act="health"><b>Søvn</b><span class="tile-s">${sl.date === S.today ? (sl.row.sleep_score ? 'Score ' + sl.row.sleep_score : 'I natt') : 'Natt til ' + dayName(sl.date)}</span><span class="tile-v near sleep">${hm(sl.v)}</span>${bars(lastDays(R, 'sleep_s', S.today, 7), 146, 56, 9, 'rec', 'Søvn siste 7 netter')}<span class="tile-f">Siste 7 netter</span></button>` : none('Søvn', 'sleep', latest(R, 'sleep_s', S.today)))
-    + `<button class="card tile" data-act="list:alle"><b>Økter</b><span class="tile-s">Denne uka</span><span class="tile-v near week-n">${weeks[6]}</span>${bars(weeks, 146, 56, 9, 'ac', 'Økter per uke, siste 7 uker', 0)}<span class="tile-f">Siste 7 uker</span></button>`;
+  return (sl ? `<button class="card tile" data-act="health"><b>Søvn</b><span class="tile-s">${sl.date === S.today ? (sl.row.sleep_score ? 'Score ' + sl.row.sleep_score : 'I natt') : 'Natt til ' + dayName(sl.date)}</span><span class="tile-v near sleep">${hm(sl.v)}</span>${bars(lastDays(R, 'sleep_s', S.today, 7), 146, 56, 9, 'rec', 'Søvn siste 7 netter')}${letters(S.today)}</button>` : none('Søvn', 'sleep', latest(R, 'sleep_s', S.today)))
+    + `<button class="card tile" data-act="list:alle"><b>Økter</b><span class="tile-s">Denne uka</span><span class="tile-v near week-n">${week}</span>${bars(mins, 146, 56, 9, 'ac', 'Minutter trent per dag, siste 7 dager', 0)}${letters(S.today)}</button>`;
 }
 export function today() {
-  const mon = weekStart(S.today);
+  const mon = weekStart(S.today), last = S.log[S.log.length - 1];
   const week = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = addDays(mon, i), w = S.log.find((x) => x.date === d), now = d === S.today;
     return `<button data-act="day:${d}" aria-label="${DAYS[weekday(d)]}: ${w ? esc(w.name) : 'ingen økt'}"><span>${'MTOTFLS'[i]}</span><span class="wk ${w ? 'has t-' + w.type : now ? 'now' : ''}">${pic(w ? workoutIcon(w) : now ? I.tom : I.hvile, 28)}</span></button>`;
@@ -51,8 +64,8 @@ export function today() {
   <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div>${me()}</div>
   <div class="card week"><b>Denne uka</b><div class="seven">${week}</div></div>
   <div class="two">${tiles()}</div>
-  <div class="spread head"><h2>Siste økter</h2>${S.log.length ? '<button class="link" data-act="list:alle">Vis alle</button>' : ''}</div>
-  ${S.log.slice(-4).reverse().map((w) => row(w, when(w.date, S.today))).join('') || empty('Ingen økter ennå')}
+  <h2 class="h-last">Siste økt</h2>
+  ${last ? latestCard(last) : empty('Ingen økter ennå')}
 </div>`;
 }
 
@@ -188,7 +201,6 @@ function health() {
   const trend = (l, v, u, c, k) => (v === null ? `<div class="trend off"><span class="arrow">${line('M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>–</b></span></div>` : `<div class="trend ${c}"><span class="arrow" role="img" aria-label="${k > 0 ? 'Opp' : k < 0 ? 'Ned' : 'Uendret'}">${line(k > 0 ? 'M5 15l7-7 7 7' : k < 0 ? 'M5 9l7 7 7-7' : 'M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>${v}<small>${u}</small></b></span></div>`);
   /** @param {string} l @param {string} c */
   const none = (l, c) => `<div class="card spread health"><b>${l}</b><span class="${c}">–</span></div>`;
-  const letters = (/** @type {string} */ end) => `<div class="seven days7">${[6, 5, 4, 3, 2, 1, 0].map((i) => `<span>${'SMTOTFL'[weekday(addDays(end, -i))]}</span>`).join('')}</div>`;
   /** Dagene fram til i dag, eller fram til siste måling når den er gammel. @param {string} last @param {string} end */
   const until = (last, end) => (daysBetween(last, end) < 7 ? end : last);
 

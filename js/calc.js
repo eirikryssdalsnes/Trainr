@@ -34,8 +34,6 @@ import { addDays, weekStart } from './dates.js';
 export const working = (sets) => sets.filter((s) => !s.warm);
 /** Sum av kg × reps. @param {DoneSet[]} sets */
 export const setsVolume = (sets) => working(sets).reduce((a, s) => a + s.kg * s.reps, 0);
-/** @param {DoneExercise[]} exercises */
-export const volume = (exercises) => exercises.reduce((a, e) => a + setsVolume(e.sets), 0);
 /** Beregnet 1RM etter Epley. @param {number} kg @param {number} reps */
 export const epley = (kg, reps) => (reps > 0 ? kg * (1 + reps / 30) : 0);
 /** Høyeste beregnede 1RM blant settene. @param {DoneSet[]} sets */

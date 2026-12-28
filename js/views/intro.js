@@ -3,7 +3,7 @@ import { S } from '../state.js';
 import { getStatus } from '../sync/sync.js';
 import { STEPS, days } from '../intro.js';
 import { I } from '../data/icons.js';
-import { D, line, logo, num, pic, round, stack } from './ui.js';
+import { D, line, logo, num, pic, stack } from './ui.js';
 
 const ring = `<span class="ring">${line(D.check, 14, 4)}</span>`;
 /** @typedef {NonNullable<typeof S.intro>} Intro */

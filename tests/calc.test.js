@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, totals, trimPlan, volume, zoneSum } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, totals, trimPlan, zoneSum } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -8,8 +8,6 @@ const s = (kg, reps) => ({ kg, reps });
 test('volum er summen av kg × reps', () => {
   assert.equal(setsVolume([s(80, 8), s(80, 8), s(80, 7)]), 1840);
   assert.equal(setsVolume([s(82.5, 5)]), 412.5);
-  assert.equal(volume([{ id: 'a', sets: [s(100, 6)] }, { id: 'b', sets: [s(0, 12), s(20, 10)] }]), 800);
-  assert.equal(volume([]), 0);
 });
 test('beregnet 1RM følger Epley og bruker høyeste sett', () => {
   near(epley(90, 10), 120); near(epley(80, 8), 80 * 38 / 30); assert.equal(epley(80, 0), 0);

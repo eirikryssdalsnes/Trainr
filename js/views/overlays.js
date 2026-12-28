@@ -1,12 +1,12 @@
 // Øktdetaljer, logging, ark og bekreftelser.
 import { S, activeTemplates, insightOf, isFavorite, live, planClashes, planMoves, planOf, planOfWeek, restOf, templateIcon, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
-import { planDone, previous, volume, working } from '../calc.js';
+import { planDone, previous, working } from '../calc.js';
 import { DAYS, MONTHS, addDays, dayDate, daysBetween, parts, longDate, shortDate, timeOf, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, exercise, shortName } from '../data/program.js';
 import { clock, pace, parse } from '../format.js';
-import { D, esc, headline, line, noteField, num, pic, play, round, row, setCount, setsText, when, workoutIcon, zoneBars } from './ui.js';
+import { D, esc, headline, line, noteField, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
 
 /** Puls gjennom økten, som i prototypen. @param {import('../calc.js').Workout} w */
 function heart(w) {
@@ -28,7 +28,7 @@ export function detail() {
   /** @param {string} l @param {string|number} v @param {string} [u] @param {string} [c] */
   const stat = (l, v, u = '', c = '') => `<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`;
   const stats = [w.start ? stat('Tid', clock(w.durationSec)) : stat('Tid', min, 'MIN')];
-  if (st && w.exercises.length) stats.push(...(volume(w.exercises) ? [stat('Volum', big, unit, 'type')] : []), stat('Sett', setCount(w)));
+  if (st && w.exercises.length) stats.push(stat('Sett', big, '', 'type'));
   else if (w.km) stats.push(stat('Distanse', big, unit, 'type'), stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/KM'));
   if (w.avgHr) stats.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
   const g = w.gm ?? {};
