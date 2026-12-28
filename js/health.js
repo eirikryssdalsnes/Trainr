@@ -20,14 +20,6 @@ export function trusted(rows) {
   if (clean?.of !== rows) clean = { of: rows, rows: rows.map((r) => ((r.sleep_s ?? 0) >= NIGHT || (r.resting_hr === null && r.hrv === null) ? r : { ...r, resting_hr: null, hrv: null })) };
   return clean.rows;
 }
-const MARGIN = { resting_hr: () => 2, hrv: (/** @type {number} */ v) => v * 0.08 };
-/** Snitt for de siste sju nettene, og om det er høyere eller lavere enn de fire ukene før. Pilen kommer bare når forskjellen er større enn det som er vanlig fra uke til uke. Trenger tre netter, og sju å sammenligne med.
- * @param {Day[]} rows @param {'resting_hr'|'hrv'} key @param {string} today */
-export function nightTrend(rows, key, today) {
-  const some = (/** @type {string} */ end, /** @type {number} */ n, /** @type {number} */ least) => { const l = lastDays(rows, key, end, n); return l.filter((x) => x !== null).length >= least ? mean(l) : null; };
-  const v = some(today, 7, 3), p = some(addDays(today, -7), 28, 7);
-  return v === null ? null : { v, dir: p === null || Math.abs(v - p) < MARGIN[key](p) ? 0 : Math.sign(v - p) };
-}
 /** Siste dag som er ferdig målt. @param {Key} key @param {string} today */
 export const lastWhole = (key, today) => (key === 'steps' ? addDays(today, -1) : today);
 /** Perioden delt opp til en graf: dag for dag i 28 dager, uke for uke i 13 uker, eller måned for måned i 12 måneder. v er snittet per dag.

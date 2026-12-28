@@ -26,16 +26,16 @@ export function detail() {
   const [big, unit] = headline(w), min = Math.max(1, Math.round(w.durationSec / 60)), st = w.type === 'styrke';
   /** @param {string} l @param {string|number} v @param {string} [u] @param {string} [c] */
   const stat = (l, v, u = '', c = '') => `<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`;
-  const stats = [w.start ? stat('Tid', clock(w.durationSec)) : stat('Tid', min, 'MIN')];
+  const stats = [w.start ? stat('Tid', clock(w.durationSec)) : stat('Tid', min, 'min')];
   if (st && w.exercises.length) stats.push(stat('Sett', big, '', 'type'));
-  else if (w.km) stats.push(stat('Distanse', big, unit, 'type'), stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/KM'));
+  else if (w.km) stats.push(stat('Distanse', big, unit, 'type'), stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km'));
   if (w.avgHr) stats.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
   const g = w.gm ?? {};
   // Bakkejustert tempo vises bare når det skiller seg fra det vanlige.
-  if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stats.push(stat('På flat vei', pace(g.gap), '/KM'));
-  if (g.elev && w.type !== 'styrke') stats.push(stat('Høydemeter', num(g.elev), 'M'));
+  if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stats.push(stat('På flat vei', pace(g.gap), '/km'));
+  if (g.elev && w.type !== 'styrke') stats.push(stat('Høydemeter', num(g.elev), 'm'));
   if (typeof g.temp === 'number') stats.push(stat('Temperatur', num(g.temp), '°C'));
-  if (g.cad && w.type === 'lop') stats.push(stat('Kadens', g.cad, 'STEG/MIN'));
+  if (g.cad && w.type === 'lop') stats.push(stat('Kadens', g.cad, 'steg/min'));
   const from = w.localStart || (w.start ? timeOf(w.start) : '');
   const time = from ? ` ${from}` : ', logget manuelt', origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
   const said = insightOf(w);
@@ -159,15 +159,9 @@ function more() {
   return sheet(esc(shortName(e.id)), `Øvelse ${i + 1} av ${b.exercises.length}`, 'close-more', `${S.draft ? '' : `<div class="opt rest-set"><b class="grow">Pause</b><button class="step" data-act="rest:-1" aria-label="Kortere pause">${line(D.minus)}</button><span>${rest ? clock(rest) : 'Ingen'}</span><button class="step" data-act="rest:1" aria-label="Lengre pause">${line(D.plus)}</button></div>`}
   <div class="acts">${btn('page:' + e.id, 'Om øvelsen')}${btn('warm-add', 'Legg til oppvarmingssett')}${e.sets.some((s) => s.warm) && e.sets.length > 1 ? btn('warm-drop', 'Fjern oppvarmingssett') : ''}${btn('swap', 'Bytt øvelse')}${btn('move:-1', 'Flytt opp', !i)}${btn('move:1', 'Flytt ned', i === b.exercises.length - 1)}</div><button class="danger" data-act="drop-exercise">Fjern øvelse</button>`, 'form');
 }
-/** Kort om målingene i Trender. @type {[string, string, string][]} */
-const ABOUT = [
-  ['Hvilepuls', 'stress', 'Pulsen når kroppen er helt i ro. Den synker gjerne når kondisen blir bedre. Er den høyere enn vanlig i flere dager, kan du være sliten eller i ferd med å bli syk.'],
-  ['HRV', 'sleep', 'Hvor mye tiden mellom hjerteslagene varierer. Høyere enn vanlig tyder på at du er uthvilt. Hard trening, dårlig søvn og stress gir lavere tall.'],
-];
 export function sheets() {
   if (S.more !== null) return more();
   if (S.own) return own();
-  if (S.explain) return sheet('Trender', '', 'close-explain', `<div class="about">${ABOUT.map(([t, c, s]) => `<div><b class="${c}">${t}</b><p>${s}</p></div>`).join('')}</div><p class="s14">Tallene er snitt for siste uke, og måles når du sover minst fem timer med klokka på. Sammenlign med deg selv, ikke med andre.</p>`, 'form');
   const n = S.rename;
   if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet('Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<label>Navn<input data-input="rename" maxlength="${n.what === 'workout' ? 60 : 40}" autocomplete="off" enterkeyhint="done" placeholder="${esc(app)}" value="${esc(n.name)}"></label><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
   if (S.adding) {

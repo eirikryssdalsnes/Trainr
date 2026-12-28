@@ -97,7 +97,8 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 - Ta hensyn til trygge soner øverst og nederst på iPhone.
 - Ingen av nettleserens egne effekter: ingen firkantet ramme, blå markering eller hvite flater. Aktivt felt får tynn kant i hovedfargen, aktivt tall får hovedfargen.
 - Trykk utenfor et ark eller et spørsmål er det samme som lukkeknappen. Er tastaturet oppe, lukkes bare det først.
-- Tall skrives på norsk: 82,5 kg, 2 480 kg.
+- Tall skrives på norsk: 82,5 kg, 2 480 kg. Enheter har små bokstaver (6 t 48 min), unntatt BPM.
+- Personvernsiden holdes kort. De færreste leser den, så det brukerne trenger å vite, skal stå i appen.
 
 ### Ikoner
 
@@ -130,13 +131,13 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I de
 
 **Hjemskjerm:** nye som åpner appen i nettleseren på telefon, møter bare en velkomst som ber dem følge meldingen fra Eirik og åpne Trainr fra hjemskjermen (bestemt av Eirik 28. desember 2026). Stegene står i meldingen, ikke i appen. «Fortsett i nettleseren» slipper dem videre, og da kommer introen. Vises ikke fra hjemskjermen, på PC, eller for dem som er logget inn eller har data i nettleseren (`init` i `js/state.js`). På iPhone har hjemskjermen egen lagring, så man må logge inn på nytt der.
 
-**Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, løpeform, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Steget om framgang sier at VO2-maks og 5 km kan avvike fra klokka, og hvorfor, men ikke at klokka tar feil. Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
+**Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, løpeform, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Teksten er kort, helst én setning per steg. Steget om framgang sier at tallene er justert for bakker, varme og puls, som noe positivt, og nevner ikke at de kan avvike fra klokka (bestemt av Eirik 28. desember 2026). Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 
 **I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 
 **Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (faste økter, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
-**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, og notat. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner og runder. For løping også temperatur, og tempo på flat vei når det skiller minst 5 sekunder. Det som mangler, vises ikke. Bare starttidspunktet vises, ikke slutten. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes. Navnet kan også endres ved å trykke rett på det.
+**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, og notat. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner (én delt søyle, lysere jo høyere sone) og runder. For løping også temperatur, og tempo på flat vei når det skiller minst 5 sekunder. Det som mangler, vises ikke. Bare starttidspunktet vises, ikke slutten. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes. Navnet kan også endres ved å trykke rett på det.
 
 **Muskler trent:** i øktdetaljene for styrke, også gamle økter. Kroppen forfra og bakfra med tre faste toner: «Aktivert» (under 2 sett), «Trent» (2–3,5) og «Godt trent» (4 eller mer). Ordene er valgt av Eirik 28. desember 2026. Tallene og halve sett vises aldri for brukeren. Ingen liste over musklene under figuren. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. Kommentar til økta er vurdert og lagt bort.
 
@@ -183,7 +184,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I de
 - Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: «Muskler denne uka», med søyle for 17 muskler og en strek for en vanlig uke (snitt av de fire foregående), uten tall. Et sett teller 1 for primære muskler og ½ for sekundære.
 - Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Løpeform, i samme fane (bestemt av Eirik 28. desember 2026): ett kort med 5 km i dag, vanlig tur og én graf. Valgene er «Siste 12 mnd» (standard) og «Året før», og bare én graf vises om gangen. Ikke kalenderår, siden grafen da blir tom i januar. Begge har samme skala. Feltet rundt linja er usikkerheten. Appen skriver ikke «ingen tydelig endring». Under står utgangspunktet, for eksempel «Ut fra puls 160, 8 km, 15 °C».
-- Helse: søvn med faser, stress, skritt, VO2-maks og trender. Trender viser bare hvilepuls og HRV (bestemt av Eirik 28. desember 2026). Søvn, stress og skritt kan åpnes og vises per dag i 4 uker, per uke i 3 måneder eller per måned i 1 år (`vital`). Dagen i dag teller ikke i snitt for skritt og stress, siden den ikke er ferdig. Har klokka ikke målt skritt, vises ikke kortet. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
+- Helse: søvn med faser, stress, skritt, hvilepuls, HRV og VO2-maks. Trender er fjernet, og HRV har eget kort (bestemt av Eirik 28. desember 2026). Kortene kan åpnes og vises per dag i 4 uker, per uke i 3 måneder eller per måned i 1 år (`vital`). Dagen i dag teller ikke i snitt for skritt og stress, siden den ikke er ferdig. Har klokka ikke målt skritt, vises ikke kortet. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
 
 ## Beregninger
 

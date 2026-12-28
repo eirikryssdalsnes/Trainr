@@ -17,9 +17,6 @@ export const D = { left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 
 export const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"></path></svg>';
 /** Stjerna for favoritter. */
 export const STAR = 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z';
-const INFO = 'M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01';
-/** Knappen som åpner forklaringen ved Trender. */
-export const info = () => `<button class="info" data-act="explain" aria-label="Forklaring">${line(INFO, 22, 2)}</button>`;
 /** Figuren til en økt, i fargen til typen. @param {Icon|undefined} i @param {number} [size] */
 export const fig = (i, size = 44) => `<span class="fig">${pic(i, size)}</span>`;
 /** Ark nederst på skjermen. @param {string} title @param {string} sub @param {string} close @param {string} body @param {string} cls */
@@ -38,15 +35,15 @@ export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet'
 /** @param {Workout} w */
 export const setCount = (w) => w.exercises.reduce((a, e) => a + working(e.sets).length, 0);
 /** Det ene tallet som vises om økten: sett, km eller minutter. @param {Workout} w */
-export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? [String(setCount(w)), 'SETT'] : w.km ? [num(w.km), 'KM'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'MIN']);
+export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? [String(setCount(w)), 'sett'] : w.km ? [num(w.km), 'km'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'min']);
 /** @param {string} date @param {string} today */
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** @param {Workout} w @param {string} right */
 export const row = (w, right) => { const [big, unit] = headline(w); return `<button class="row t-${w.type}" data-act="open:${w.id}">${fig(workoutIcon(w))}<span class="grow"><span class="row-name">${esc(titleOf(w))}</span><span class="row-big">${big}<small>${unit}</small></span></span><span class="row-when">${right}</span></button>`; };
-/** Tid i pulssone 5 til 1. @param {number[]} z */
+/** Tid i pulssone 1 til 5: én søyle delt etter tid, lysere jo høyere sone. @param {number[]} z */
 export function zoneBars(z) {
-  const sum = z.reduce((a, b) => a + b, 0) || 1, hi = Math.max(...z, 1), t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t ${m % 60} m` : `${m} min`; };
-  return [4, 3, 2, 1, 0].map((i) => `<div class="mus zone"><span>Sone ${i + 1}</span><span class="mus-b"><i style="width:${(z[i] / hi * 100).toFixed(1)}%"></i></span><b>${Math.round(z[i] / sum * 100)} %</b><span class="dim">${t(z[i])}</span></div>`).join('');
+  const sum = z.reduce((a, b) => a + b, 0) || 1, t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `<span class="nw">${Math.floor(m / 60)} t</span> <span class="nw">${m % 60} min</span>` : `${m} min`; };
+  return `<div class="zones" role="img" aria-label="${z.map((v, i) => `Sone ${i + 1}: ${Math.round(v / sum * 100)} %`).join(', ')}">${z.map((v, i) => (v > 0 ? `<i class="z${i + 1}" style="flex:${(v / sum).toFixed(4)}"></i>` : '')).join('')}</div><div class="zone-l">${z.map((v, i) => `<div><span><i class="z${i + 1}"></i>${i + 1}</span><b>${t(v)}</b></div>`).join('')}</div>`;
 }
 /** @param {string} field @param {string|undefined} v */
 export const noteField = (field, v) => `<label class="name">Notat<textarea data-input="${field}" rows="2" maxlength="500">\n${esc(v)}</textarea></label>`;
