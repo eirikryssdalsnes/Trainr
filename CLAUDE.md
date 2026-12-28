@@ -39,7 +39,7 @@ Filer:
 - `js/data/program.js`: øvelsene
 - `js/data/icons.js`: figurene fra prototypen, og nye i samme stil
 - `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
-- `js/form.js`: løpeformen (tempoet på en vanlig tur, justert). `js/vo2.js`: egne estimater på VO2-maks og 5 km. `js/insight.js`: lik innsats i styrke, setningen etter økten og kollisjoner i ukeplanen
+- `js/form.js`: løpeformen (tempoet på en vanlig tur, justert). `js/vo2.js`: egne estimater på VO2-maks og 5 km. `js/insight.js`: setningen etter økten og kollisjoner i ukeplanen
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
 - `js/gestures.js`: dra ned ark, sveip mellom måneder, lese av grafer. `js/device.js`: lyd og skjerm som holder seg på
 - `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
@@ -120,20 +120,20 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Hjemskjerm:** nye som åpner appen i nettleseren på telefon, møter bare en velkomst som ber dem følge meldingen fra Eirik og åpne Trainr fra hjemskjermen (bestemt av Eirik 28. desember 2026). Stegene står i meldingen, ikke i appen. «Fortsett i nettleseren» slipper dem videre, og da kommer introen. Vises ikke fra hjemskjermen, på PC, eller for dem som er logget inn eller har data i nettleseren (`init` i `js/state.js`). På iPhone har hjemskjermen egen lagring, så man må logge inn på nytt der.
 
-**Intro:** velkomstside med merket, og så fem steg man prøver selv (sett med reps igjen, kalender, ukeplan, løpeform, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
+**Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, løpeform, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 
 **I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 
 **Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (faste økter, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
-**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, hvordan økten føltes, notat og reps igjen per sett. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner og runder. For løping også temperatur, og tempo på flat vei når det skiller minst 5 sekunder. Det som mangler, vises ikke. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
+**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, og notat. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner og runder. For løping også temperatur, og tempo på flat vei når det skiller minst 5 sekunder. Det som mangler, vises ikke. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
 
-**Setning etter økten:** øverst i øktdetaljene, og bare når den sier noe tallene ikke viser (bestemt av Eirik 28. desember 2026). Høyst én. Etter en klokkeøkt vises den også i et ark når følelsen er besvart, aldri før, så den ikke påvirker svaret.
+**Setning etter økten:** øverst i øktdetaljene, og bare når den sier noe tallene ikke viser (bestemt av Eirik 28. desember 2026). Høyst én.
 
-- Styrke, i denne rekkefølgen: lettere enn sist ved samme vekt, beste sett som bryter en stillstand eller er det beste på minst seks uker, tyngre enn sist, og fire økter uten framgang (sies én gang). Vanlig framgang nevnes ikke.
+- Styrke: beste sett som bryter en stillstand eller er det beste på minst seks uker, ellers fire økter uten framgang (sies én gang). Vanlig framgang nevnes ikke.
 - Løping: når bakker og varme kostet minst 20 sekunder per km, eller når pulsen var klart høyere enn vanlig for tempoet. Det siste gjelder ikke intervaller. Aldri en påstand om formen ut fra én tur.
 
-**Hvordan økten føltes:** lett, middels eller tung (`feel`). Appen spør neste gang den åpnes etter en ny løpe- eller styrkeøkt, også når økten kommer fra Garmin. Den spør om én økt om gangen, bare om økter fra de siste tre dagene, og aldri mens noe annet er åpent. Lukkes spørsmålet, kommer det ikke igjen for den økten. Svaret kan settes og endres i øktdetaljene.
+«Reps igjen» per sett og «Hvordan føltes økten?» er fjernet (bestemt av Eirik 28. desember 2026). Følelsen ble ikke brukt i noen beregning. Ikke foreslå dem på nytt uten at han spør. Eldre svar (`rir` og `feel`) kan ligge i dataene, men brukes ikke.
 
 **Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Appen starter uten faste økter (bestemt av Eirik 28. desember 2026). Sletting må bekreftes og rører ikke loggede økter.
 
@@ -145,7 +145,6 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 - Pluss og minus, og mulighet til å skrive tall direkte. Vektsteg per øvelse.
 - Endrer du vekt, følger de neste ufullførte settene med. Reps gjør ikke det.
 - «Sett fullført» starter pausen, som kan hoppes over. Den er 90 sekunder til noe annet er valgt for øvelsen. Lyd når den er over, bare mens appen er åpen (iPhone støtter ikke vibrasjon her).
-- «Reps igjen» (0, 1, 2, 3, 4+) er et frivillig valg på én linje i settet (`rir`, der 4 betyr 4 eller flere). Fylles aldri ut fra forrige gang, men vises ved forrige resultat. Ikke på oppvarming eller øvelser på tid.
 - Notatet hører til økten (`note`), ikke øvelsen. Det skrives under øvelsene, i skjemaet for løping og annet, og ved redigering.
 - «Mer» på en øvelse: pausetid, oppvarmingssett, bytt, flytt og fjern. Pausetid hører til øvelsen og synkes (`settings`).
 - Oppvarmingssett (`warm`) teller ikke i volum, 1RM eller antall sett.
@@ -163,7 +162,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Utvikling:**
 
-- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: sett per muskelgruppe denne uka og snitt for de fire foregående. En øvelse teller bare for hovedmuskelen. «Samme vekt» sammenligner siste økt med den eldste i perioden, sett for sett med samme vekt, og vises bare når «Reps igjen» er fylt ut begge ganger.
+- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: sett per muskelgruppe denne uka og snitt for de fire foregående. En øvelse teller bare for hovedmuskelen.
 - Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Løpeform, i samme fane (bestemt av Eirik 28. desember 2026): ett kort med 5 km i dag, vanlig tur og én graf. Valgene er «Siste 12 mnd» (standard) og «Året før», og bare én graf vises om gangen. Ikke kalenderår, siden grafen da blir tom i januar. Begge har samme skala. Feltet rundt linja er usikkerheten. Appen skriver ikke «ingen tydelig endring». Under står utgangspunktet, for eksempel «Ut fra puls 160, 8 km, 15 °C».
 - Helse: søvn med faser, stress, VO2-maks og trender. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
@@ -172,7 +171,6 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 - Volum: sum av kg × reps for fullførte sett.
 - 1RM (Epley): kg × (1 + reps / 30), høyeste sett i økten. Vises alltid som «beregnet».
-- Lik innsats: reps og reps igjen legges sammen. «4+» er en nedre grense og teller bare når retningen er sikker. Ett sett som skiller med én rep, er ikke nok.
 - Løpeform (`runForm`): alle turer regnes om til samme tenkte tur, så det er formen som skiller dem. Hvor mye puls, distanse og grader over 15 betyr, læres av egne turer, med et forsiktig utgangspunkt. Varme starter på null. Pulsen er brukerens vanlige (nærmeste 10), distansen 8 km, eller 10 km når snittet er minst 9. Hvert punkt i grafen bygger på de siste 90 dagene og trenger seks turer. Mølle, turer under 2 km og turer uten puls er ikke med.
 - Prøvd på Eiriks 110 turer fra juli 2024, ved å gjette hver tur ut fra de andre: typisk bom 8,5 % uten justering, 7,8 % med bakker og 6,9 % med bakker og varme. Vind og fuktighet hjalp ikke. Varmen kostet ham rundt 1 % per grad over 15.
 - VO2-maks og 5 km (`js/vo2.js`): egne estimater. Klokkas tall brukes aldri (bestemt av Eirik 28. desember 2026, fordi Garmin sa 54,7 og turene tilsier rundt 49). Formlene er Daniels og Gilbert. Harde turer (nær makspuls i 12–75 minutter) måler farten rett fram og teller mest. Vanlige turer regnes om med løpeformen og måles mot puls. Appen lærer hvor mye vanlige turer bommer for den enkelte. Makspuls er tredje høyeste måling, hvilepuls en lav, men vanlig verdi. Vises med usikkerhet, og ikke når den er for stor eller siste tur er over 120 dager gammel.
@@ -185,9 +183,9 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `data` er posten slik den ligger på telefonen, så nye felter i appen ikke krever endringer i databasen. `rev` er et løpenummer databasen setter, og appen henter alt med høyere nummer enn det siste den har sett. Er en post endret to steder, vinner den nyeste.
 
 - `watch`: klokkevalget og svaret om været
-- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, øvelser med sett, `feel` og `note`. Fra Garmin: `gm` (høydemeter, belastning, kadens, treningseffekt, sekunder i pulssone 1–5, og for løping `gap` bakkejustert tempo i sekunder per km, `temp` temperatur og `in` for mølle; `null` betyr at det ikke finnes) og `laps` (km, sekunder, snittpuls, 1 ved pause). En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
+- `workouts`: dato, start, varighet, type, navn, km, kilde (manual eller garmin), garminActivityId, øvelser med sett, og `note`. Fra Garmin: `gm` (høydemeter, belastning, kadens, treningseffekt, sekunder i pulssone 1–5, og for løping `gap` bakkejustert tempo i sekunder per km, `temp` temperatur og `in` for mølle; `null` betyr at det ikke finnes) og `laps` (km, sekunder, snittpuls, 1 ved pause). En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
 - `favorites`, `profile`, `settings` (pausetid per øvelse), `templates` (faste økter) og `plan` (ukeplanen): én post hver, med fast id. En post kan høyst være 20 000 tegn, så `trimPlan` fjerner de eldste planene
-- Pågående økt, kladd og hvilke økter det ikke skal spørres om, ligger bare på telefonen.
+- Pågående økt og kladd ligger bare på telefonen.
 - Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
 
 Garmin, skrevet av serveren og bare lesbart for eieren:
@@ -246,7 +244,7 @@ Stiene er bekreftet mot Garmins egen klient (`garmin/connect-personal-api-python
 
 Tall om hver økt (`gm`) kommer fra aktivitetslista og ligger på alle økter fra Garmin. Pulssoner, belastning og treningseffekt finnes på nesten alle løpeturer fra 2025, og bare unntaksvis før.
 
-Temperaturen hentes av serveren fra Open-Meteo, bare for Eiriks turer (godkjent av ham 28. desember 2026). Startstedet rundes av til én desimal, omtrent 10 km, og sendes med dato. Stedet lagres ikke på økten. Gratis til privat bruk, men kilden må vises i appen (CC BY 4.0). Høyst fire kall samtidig, ellers svarer den 429. Andre spørres én gang, etter tilkobling eller neste gang de åpner appen (`weather` i klokkevalget, `null` til det er besvart). Lukkes spørsmålet, er svaret nei. Det kan endres under Bruker → Klokke. Ved ja sender telefonen avrundet sted og dato rett til Open-Meteo, og stedet er aldri innom databasen.
+Temperaturen hentes av serveren fra Open-Meteo, bare for Eiriks turer (godkjent av ham 28. desember 2026). Startstedet rundes av til én desimal, omtrent 10 km, og sendes med dato. Stedet lagres ikke på økten. Gratis til privat bruk, men kilden må vises med lenke der tallene vises (CC BY 4.0). Navnet står bare på løpeformkortet, i lenken på «Temperatur» i øktdetaljene og på personvernsiden, ikke i spørsmålet til brukeren. Høyst fire kall samtidig, ellers svarer den 429. Andre spørres én gang, etter tilkobling eller neste gang de åpner appen (`weather` i klokkevalget, `null` til det er besvart). Lukkes spørsmålet, er svaret nei. Det kan endres under Bruker → Klokke. Ved ja sender telefonen avrundet sted og dato rett til Open-Meteo, og stedet er aldri innom databasen.
 
 Runder (`laps`) hentes for løpeturer fra og med 2025, høyst 20 turer per henting. De finnes ikke i API-svarene (`/activity-service/activity/{id}/splits` gir 404), men leses fra øktfilen: `/download-service/files/activity/{id}` gir en zip med en FIT-fil, som `fit.js` leser (dekket av `tests/fit.test.js`).
 
@@ -259,7 +257,7 @@ Regler for henting:
 - Hent de siste 10 dagene hver gang, i så få kall som mulig, med pause mellom kallene. Ved 429, vent og prøv igjen.
 - Hent de siste dagene på nytt hver gang, siden klokka kan synke sent.
 - Bruk garmin_activity_id, så ingenting lagres dobbelt.
-- Følelse og notat på en klokkeøkt flyttes med når den slås sammen med en manuell økt (`applyRemote` i `js/db.js`).
+- Notatet på en klokkeøkt flyttes med når den slås sammen med en manuell økt (`applyRemote` i `js/db.js`).
 - Styrkeøkt fra klokka som overlapper med en manuell økt: slå dem sammen. Sett og vekt fra appen gjelder, puls og varighet fra Garmin. Mangler den manuelle økten klokkeslett, slås de sammen bare når den er den eneste styrkeøkten den dagen.
 - Aktiviteter Eirik har endret eller slettet i appen, hentes ikke på nytt. Mangler en økt `gm` eller `laps`, legges de på med `updatedAt` økt med ett, så det han endrer på telefonen alltid vinner.
 - Vis når data sist ble hentet. Varsle i appen 14 dager før nøkkelen utløper, og når henting feiler.

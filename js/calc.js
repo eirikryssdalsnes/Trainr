@@ -1,8 +1,7 @@
 import { addDays, weekStart } from './dates.js';
 
 // Beregninger. Alt her er dekket av tester.
-/** warm: oppvarming, som ikke teller i volum, 1RM eller antall sett. rir: reps igjen, 4 betyr 4 eller flere. @typedef {{kg:number, reps:number, warm?:boolean, rir?:number}} DoneSet */
-/** @typedef {'lett'|'middels'|'tung'} Feel */
+/** warm: oppvarming, som ikke teller i volum, 1RM eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
 /** En økt i ukeplanen. detail er fritekst, som «6 km rolig». @typedef {{id:string, date:string, type:'styrke'|'lop'|'annet', templateId:string|null, name:string, detail?:string}} Planned */
 /** @typedef {{id:string, sets:DoneSet[]}} DoneExercise */
 /**
@@ -25,7 +24,6 @@ import { addDays, weekStart } from './dates.js';
  * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle. null betyr at det ikke finnes
  * @property {[number, number, number|null, number?][]} [laps] runder: km, sekunder, snittpuls, 1 ved pause
  * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
- * @property {Feel} [feel] hvor tung økten føltes
  * @property {string} [note]
  * @property {number} createdAt
  * @property {number} updatedAt
@@ -95,14 +93,6 @@ export const runWeeks = (log, today, weeks) => Array.from({ length: weeks }, (_,
   return { from, to, ...runSum(log.filter((w) => w.date >= from && w.date <= to)) };
 });
 
-const RATE_DAYS = 3;
-/** Neste økt appen skal spørre om følelsen på: nyeste løpe- eller styrkeøkt uten svar, lagt inn før appen ble åpnet og ikke eldre enn tre dager.
- * @param {Workout[]} log @param {number} opened da appen ble åpnet @param {string[]} skipped */
-export function toRate(log, opened, skipped) {
-  // En styrkeøkt fra klokka som også er logget i appen, slås snart sammen med den.
-  const twin = (/** @type {Workout} */ w) => w.source !== 'manual' && w.type === 'styrke' && log.some((m) => m.source === 'manual' && m.type === 'styrke' && m.date === w.date);
-  return [...log].reverse().find((w) => w.type !== 'annet' && !w.feel && w.createdAt < opened && w.createdAt > opened - RATE_DAYS * 864e5 && !skipped.includes(w.id) && !twin(w)) ?? null;
-}
 /** Hvilke planlagte økter som er gjort. Hver økt teller for én plan samme dag: først samme faste økt, så samme type. @param {Planned[]} plan @param {Workout[]} log @returns {Set<string>} */
 export function planDone(plan, log) {
   /** @type {Set<string>} */ const done = new Set(), used = new Set();

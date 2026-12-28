@@ -2,7 +2,6 @@
 import { S, activeTemplates, fiveNow, formOf, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
 import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
-import { effortSince, setText } from '../insight.js';
 import { I } from '../data/icons.js';
 import { MUSCLES, exercise, shortName } from '../data/program.js';
 import { clock, pace } from '../format.js';
@@ -154,12 +153,6 @@ function running() {
   <div class="spread head"><h2>Siste turer</h2><button class="link" data-act="list:lop">Vis alle</button></div>
   ${S.log.filter((w) => w.type === 'lop').slice(-5).reverse().map((w) => row(w, `${w.km ? pace(w.durationSec / w.km) + ' /km<br>' : ''}${when(w.date, S.today)}`)).join('')}`;
 }
-/** Samme vekt i samme sett, først og sist i perioden. @param {string} id */
-function sameWeight(id) {
-  const e = effortSince(S.log, id, addDays(S.today, -S.period + 1)); if (!e) return '';
-  const kind = exercise(id).kind, n = Math.round(Math.abs(e.diff)), line = (/** @type {string} */ d, /** @type {import('../calc.js').DoneSet} */ s) => `<div class="spread"><span class="sub2">${longDate(d, S.today)}</span><span>${setText(s, kind)}</span></div>`;
-  return `<div class="spread effort"><h2 class="h-hist">Samme ${kind ? 'sett' : 'vekt'}</h2>${e.clear && n ? `<b>${n} ${n === 1 ? 'rep' : 'reps'} ${e.diff > 0 ? 'sterkere' : 'svakere'}</b>` : ''}</div><div class="card hist">${line(e.to, e.top.now)}${line(e.from, e.top.before)}</div>`;
-}
 /** Hver øvelse teller for hovedmuskelen sin. */
 function muscles() {
   const mon = weekStart(S.today), of = (/** @type {string} */ id) => exercise(id).muscle, now = setsPerMuscle(S.log, of, mon, S.today), before = setsPerMuscle(S.log, of, addDays(mon, -28), addDays(mon, -1));
@@ -183,7 +176,7 @@ function strength() {
   ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, pts.map((q) => `${num(q.v, 0)} ${unit}, ${shortDate(q.date)}`))} role="img" aria-label="${esc(exercise(id).name)} fra ${pts[0].v} til ${pts[pts.length - 1].v} ${unit}">${GRID}<path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('ac')}</svg>
   <div class="spread axis"><span>${shortDate(pts[0].date)}</span><span>${c.lo === c.hi ? num(c.lo, 0) : num(c.lo, 0) + '–' + num(c.hi, 0)} ${unit}</span><span>${pts.length > 1 ? shortDate(pts[pts.length - 1].date) : ''}</span></div>` : `<div class="chart-empty">${H.length ? 'Ingen økter i perioden' : 'Ingen økter ennå'}</div>`}
   <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([k, l]) => choice(String(l), 'period:' + k, S.period === k)).join('')}</div></div>
-  ${sameWeight(id)}${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? muscles() : ''}`;
+  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? muscles() : ''}`;
 }
 function health() {
   const mon = weekStart(S.today), R = rows(), G = S.health;

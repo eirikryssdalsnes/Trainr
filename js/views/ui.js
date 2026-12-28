@@ -32,15 +32,11 @@ export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? (vol
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** @param {Workout} w @param {string} right */
 export const row = (w, right) => { const [big, unit] = headline(w); return `<button class="row t-${w.type}" data-act="open:${w.id}"><span class="disc">${pic(workoutIcon(w), 36)}</span><span class="grow"><span class="row-name">${esc(w.name)}</span><span class="row-big">${big}<small>${unit}</small></span></span><span class="row-when">${right}</span></button>`; };
-/** @type {[import('../calc.js').Feel, string][]} */
-export const FEELS = [['lett', 'Lett'], ['middels', 'Middels'], ['tung', 'Tung']];
 /** Tid i pulssone 5 til 1. @param {number[]} z */
 export function zoneBars(z) {
   const sum = z.reduce((a, b) => a + b, 0) || 1, hi = Math.max(...z, 1), t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t ${m % 60} m` : `${m} min`; };
   return [4, 3, 2, 1, 0].map((i) => `<div class="mus zone"><span>Sone ${i + 1}</span><span class="mus-b"><i style="width:${(z[i] / hi * 100).toFixed(1)}%"></i></span><b>${Math.round(z[i] / sum * 100)} %</b><span class="dim">${t(z[i])}</span></div>`).join('');
 }
-/** @param {number} n */
-export const rirText = (n) => (n >= 4 ? '4+' : String(n));
 /** @param {string} field @param {string|undefined} v */
 export const noteField = (field, v) => `<label class="name">Notat<textarea data-input="${field}" rows="2" maxlength="500">\n${esc(v)}</textarea></label>`;
 /** Appens merke, på velkomst og hjemskjerm. */

@@ -1,5 +1,5 @@
 // Tilbakeknappen på Android. Hvert lag som åpnes, får en plass i historikken, så knappen lukker ett lag om gangen i stedet for hele appen.
-import { S, rating } from './state.js';
+import { S } from './state.js';
 import { ANDROID } from './platform.js';
 
 /** Det som er åpent, nederst først, som handlingen som lukker det. */
@@ -12,7 +12,7 @@ export function layers() {
   if (S.draft) l.push('close-draft'); else if (S.session && !S.session.min) l.push('minimize');
   if (S.tpl) l.push('tpl-close');
   if (S.picking && (S.tpl || S.draft || (S.session && !S.session.min))) l.push('close-picker');
-  if (S.more !== null) l.push('close-more'); else if (S.adding) l.push('close-add'); else if (S.planAdd) l.push('plan-add-close'); else if (S.planForm) l.push('plan-form-close'); else if (rating()) l.push('rate-skip'); else if (S.told) l.push('told-close'); else if (S.form) l.push('close-form');
+  if (S.more !== null) l.push('close-more'); else if (S.adding) l.push('close-add'); else if (S.planAdd) l.push('plan-add-close'); else if (S.planForm) l.push('plan-form-close'); else if (S.form) l.push('close-form');
   if (S.account) l.push('account-close');
   if (u) { l.push('watch-close'); if (u.view === 'guide') for (let i = 0; i <= u.step; i++) l.push('watch-step:-1'); }
   if (t) { l.push('intro-close'); for (let i = 0; i < t.step; i++) l.push('intro-step:-1'); }

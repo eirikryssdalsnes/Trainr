@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, toRate, totals, trimPlan, volume, zoneSum } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, totals, trimPlan, volume, zoneSum } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -49,15 +49,6 @@ test('løping: tempo er samlet tid delt på samlet distanse, og puls vektes ette
   assert.equal(b.km, 15); near(b.pace, 340); near(b.hr, (150 * 1500 + 160 * 3600) / 5100);
   assert.deepEqual([c.from, c.to, c.count, c.km, c.pace, c.hr], ['2026-12-21', '2026-12-27', 1, 4, 300, null]);
   assert.equal(runSum([]).pace, null);
-});
-test('spør bare om nye løpe- og styrkeøkter fra før appen ble åpnet', () => {
-  const now = 100 * 864e5, a = (id, ago, more = {}) => w(id, '2026-12-20', null, { source: 'manual', createdAt: now - ago * 864e5, ...more });
-  assert.equal(toRate([a('a', 1)], now, [])?.id, 'a');
-  assert.equal(toRate([a('a', 2), a('b', 1)], now, [])?.id, 'b');
-  assert.equal(toRate([a('a', 2), a('b', 1)], now, ['b'])?.id, 'a');
-  for (const x of [a('ny', -0.01), a('gammel', 4), a('ski', 1, { type: 'annet' }), a('svart', 1, { feel: 'tung' })]) assert.equal(toRate([x], now, []), null, x.id);
-  assert.equal(toRate([a('klokke', 1, { source: 'garmin' }), a('app', 1, { feel: 'lett' })], now, []), null);
-  assert.equal(toRate([a('klokke', 1, { source: 'garmin', type: 'lop' })], now, [])?.id, 'klokke');
 });
 test('ukeplan: hver økt teller for én plan, samme faste økt først', () => {
   const p = (id, type, templateId = null, date = '2026-12-22') => ({ id, date, type, templateId, name: id });

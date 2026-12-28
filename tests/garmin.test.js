@@ -51,7 +51,7 @@ test('tall om økten: det som mangler er borte, og en tom sone er 0', () => {
 test('eldre økter får tallene uten å overstyre det som er endret på telefonen', () => {
   const a = act(11, '2026-12-01 10:00:00', { activityTrainingLoad: 50 }), [{ gm, ...w }] = planWorkouts([a], [], 5);
   assert.equal(gm.load, 50);
-  const [x] = addMetrics([a], [{ ...w, feel: 'tung' }]); assert.equal(x.gm.load, 50); assert.equal(x.feel, 'tung'); assert.equal(x.updatedAt, 6);
+  const [x] = addMetrics([a], [{ ...w, note: 'x' }]); assert.equal(x.gm.load, 50); assert.equal(x.note, 'x'); assert.equal(x.updatedAt, 6);
   assert.equal(addMetrics([a], [x]).length, 0); assert.equal(addMetrics([a], [{ id: w.id, deletedAt: 5, updatedAt: 5 }]).length, 0);
 });
 test('runder', () => {

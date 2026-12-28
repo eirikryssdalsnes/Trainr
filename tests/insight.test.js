@@ -1,32 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clashes, effort, effortSince, hardRun, heavyLegs, insight } from '../js/insight.js';
+import { clashes, hardRun, heavyLegs, insight } from '../js/insight.js';
 import { exercise } from '../js/data/program.js';
-const s = (kg, reps, rir) => ({ kg, reps, ...(rir === undefined ? {} : { rir }) });
+const s = (kg, reps) => ({ kg, reps });
 const w = (id, date, sets, ex = 'kneboy') => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, source: 'manual', exercises: [{ id: ex, sets }] });
 const say = (log) => insight(log[log.length - 1], log, exercise, null);
 
-test('lik innsats: samme vekt og reps, flere reps igjen', () => {
-  assert.equal(effort([s(80, 8, 3), s(80, 8, 2)], [s(80, 8, 1), s(80, 8, 1)]).diff, 1.5);
-  assert.equal(effort([s(80, 8, 2)], [s(80, 8, 1)]).clear, false); // ett sett og én rep er for lite
-  assert.equal(effort([s(82.5, 8, 2)], [s(80, 8, 1)]), null); assert.equal(effort([s(80, 8)], [s(80, 8, 1)]), null);
-});
-test('4+ er en nedre grense og teller bare når retningen er sikker', () => {
-  assert.equal(effort([s(80, 8, 4)], [s(80, 8, 4)]), null); assert.equal(effort([s(80, 6, 4)], [s(80, 8, 3)]), null);
-  assert.equal(effort([s(80, 8, 4)], [s(80, 8, 1)]).diff, 3); assert.equal(effort([s(80, 8, 1)], [s(80, 8, 4)]).diff, -3);
-});
-test('i perioden sammenlignes siste økt med den eldste med samme vekt', () => {
-  const log = [w('a', '2026-10-01', [s(80, 8, 0)]), w('b', '2026-11-01', [s(80, 8, 1)]), w('c', '2026-12-01', [s(80, 8, 3)])];
-  assert.deepEqual([effortSince(log, 'kneboy', '2026-10-15').from, effortSince(log, 'kneboy', '2026-10-15').diff], ['2026-11-01', 2]);
-  assert.equal(effortSince(log, 'kneboy', '2026-11-15'), null);
-});
-test('setning når framgangen ikke synes i tallene', () => {
-  assert.equal(say([w('a', '2026-12-01', [s(80, 8, 1)]), w('b', '2026-12-08', [s(80, 8, 3)])]), 'Knebøy gikk lettere enn sist: 80 kg × 8 med 3 igjen, mot 1 igjen.');
-  assert.equal(say([w('a', '2026-12-01', [s(80, 8, 3)]), w('b', '2026-12-08', [s(80, 8, 0)])]), 'Knebøy gikk tyngre enn sist: 80 kg × 8 med 0 igjen, mot 3 igjen.');
-});
 test('ingen setning ved første gang, lik økt eller vanlig framgang', () => {
   assert.equal(say([w('a', '2026-12-01', [s(80, 8)])]), null);
-  assert.equal(say([w('a', '2026-12-01', [s(80, 8, 2)]), w('b', '2026-12-08', [s(80, 8, 2)])]), null);
+  assert.equal(say([w('a', '2026-12-01', [s(80, 8)]), w('b', '2026-12-08', [s(80, 8)])]), null);
   assert.equal(say([70, 72.5, 75, 77.5, 80, 82.5].map((kg, i) => w('x' + i, `2026-12-0${i + 1}`, [s(kg, 8)]))), null);
 });
 test('beste sett når det bryter en stillstand, og stillstand sies bare én gang', () => {

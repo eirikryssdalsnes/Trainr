@@ -1,4 +1,4 @@
-// Det appen sier fra om: framgang ved lik innsats, én setning etter økten, og kollisjoner i ukeplanen. Rene funksjoner, dekket av tests/insight.test.js.
+// Det appen sier fra om: én setning etter økten, og kollisjoner i ukeplanen. Rene funksjoner, dekket av tests/insight.test.js.
 import { addDays, daysBetween, longDate } from './dates.js';
 import { epley, working } from './calc.js';
 import { pace, setsText } from './format.js';
@@ -7,47 +7,14 @@ import { pace, setsText } from './format.js';
 /** @typedef {import('./calc.js').Planned} Planned */
 /** @typedef {{name:string, kind?:'body'|'time', muscle:string}} Info */
 
-const rir = (/** @type {number|undefined} */ n) => (Number(n) >= 4 ? '4+' : String(n));
-/**
- * Samme vekt i samme sett, to ganger: hvor mange flere reps det var i deg. Reps og reps igjen legges sammen.
- * «4+» er en nedre grense, så da telles settet bare når retningen er sikker.
- * @param {DoneSet[]} now @param {DoneSet[]} before
- */
-export function effort(now, before) {
-  const a = working(now), b = working(before);
-  const pairs = a.flatMap((s, i) => {
-    const p = b[i]; if (!p || p.kg !== s.kg || s.rir === undefined || p.rir === undefined) return [];
-    const d = s.reps + s.rir - p.reps - p.rir, open = s.rir >= 4, was = p.rir >= 4;
-    return (open && was) || (open && d < 0) || (was && d > 0) ? [] : [{ d, now: s, before: p }];
-  });
-  if (!pairs.length) return null;
-  const diff = pairs.reduce((s, p) => s + p.d, 0) / pairs.length, top = pairs.reduce((x, p) => (Math.sign(p.d) === Math.sign(diff) && Math.abs(p.d) > Math.abs(x.d) ? p : x));
-  // Reps igjen er et anslag. Ett sett som skiller med én, sier ingenting.
-  return { diff, top, clear: Math.abs(diff) >= 1 && (pairs.length > 1 || Math.abs(diff) >= 2) };
-}
 /** Øktene med øvelsen, eldst først. @param {Workout[]} log @param {string} id */
 const times = (log, id) => log.flatMap((w) => { const sets = working(w.exercises.find((e) => e.id === id)?.sets ?? []); return sets.length ? [{ date: w.date, sets }] : []; });
-/** Siste økt med reps igjen, mot den eldste i perioden med samme vekt. @param {Workout[]} log @param {string} id @param {string} from */
-export function effortSince(log, id, from) {
-  const H = times(log, id).filter((h) => h.date >= from), last = [...H].reverse().find((h) => h.sets.some((s) => s.rir !== undefined)); if (!last) return null;
-  for (const h of H) { if (h === last) return null; const e = effort(last.sets, h.sets); if (e) return { ...e, from: h.date, to: last.date }; }
-  return null;
-}
-/** '80 kg × 8 med 3 igjen' @param {DoneSet} s @param {Info['kind']} kind */
-export const setText = (s, kind) => `${setsText([s], kind)}, ${rir(s.rir)} igjen`;
-
 /** Det viktigste som endret seg i en styrkeøkt, eller null. @param {Workout} w @param {Workout[]} before øktene før denne, eldst først @param {(id:string) => Info} info */
 function strength(w, before, info) {
   /** @type {{rank:number, size:number, text:string}[]} */ const found = [];
   for (const e of w.exercises) {
     const x = info(e.id), name = x.name.toLowerCase(), sets = working(e.sets), H = times(before, e.id); if (!sets.length || !H.length) continue;
-    const score = (/** @type {DoneSet} */ s) => (x.kind ? (s.kg ? 0 : s.reps) : epley(s.kg, s.reps)), best = (/** @type {DoneSet[]} */ l) => l.reduce((a, s) => (score(s) > score(a) ? s : a)), top = best(sets), v = score(top), old = H.map((h) => ({ date: h.date, set: best(h.sets) })), last = score(old[old.length - 1].set);
-    const c = effort(sets, H[H.length - 1].sets);
-    if (c?.clear) {
-      const up = c.diff > 0, { now, before: was } = c.top, with_ = (/** @type {DoneSet} */ s, /** @type {boolean} */ full) => `${full ? setsText([s], x.kind) + ' med ' : s.reps === now.reps ? '' : s.reps + ' reps med '}${rir(s.rir)} igjen`;
-      // Er beste sett også bedre, vises framgangen allerede i tallene.
-      if (!up || v <= last * 1.01) found.push({ rank: up ? 0 : 2, size: Math.abs(c.diff), text: `${x.name} gikk ${up ? 'lettere' : 'tyngre'} enn sist: ${with_(now, true)}, mot ${with_(was, false)}.` });
-    }
+    const score = (/** @type {DoneSet} */ s) => (x.kind ? (s.kg ? 0 : s.reps) : epley(s.kg, s.reps)), best = (/** @type {DoneSet[]} */ l) => l.reduce((a, s) => (score(s) > score(a) ? s : a)), top = best(sets), v = score(top), old = H.map((h) => ({ date: h.date, set: best(h.sets) }));
     if (!v) continue;
     const since = [...old].reverse().findIndex((h) => score(h.set) >= v * 0.995), text = setsText([top], x.kind);
     if (since < 0 && old.length >= 4) {
@@ -60,7 +27,7 @@ function strength(w, before, info) {
     }
     // Nøyaktig fire økter uten framgang, så det sies én gang og ikke hver gang.
     const all = [...old.map((h) => ({ date: h.date, set: h.set })), { date: w.date, set: top }]; let peak = 0; all.forEach((h, i) => { if (score(h.set) > score(all[peak].set) * 1.005) peak = i; });
-    if (all.length - 1 - peak === 4 && daysBetween(all[peak].date, w.date) >= 21 && v >= score(all[peak].set) * 0.9 && !(c && c.diff > 0)) found.push({ rank: 3, size: 1, text: `Ingen framgang i ${name} på fire økter. Beste er ${setsText([all[peak].set], x.kind)} fra ${longDate(all[peak].date, w.date)}.` });
+    if (all.length - 1 - peak === 4 && daysBetween(all[peak].date, w.date) >= 21 && v >= score(all[peak].set) * 0.9) found.push({ rank: 2, size: 1, text: `Ingen framgang i ${name} på fire økter. Beste er ${setsText([all[peak].set], x.kind)} fra ${longDate(all[peak].date, w.date)}.` });
   }
   return found.sort((a, b) => a.rank - b.rank || b.size - a.size)[0]?.text ?? null;
 }

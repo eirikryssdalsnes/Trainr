@@ -61,8 +61,8 @@ const wait = (t, store, id) => t.objectStore('outbox').put({ key: `${store}:${id
 export async function load() {
   await queue;
   const t = (await open()).transaction(ALL);
-  const [workouts, session, draft, favorites, profile, templates, health, settings, plan, unrated, watch, link, server, watchAsked, introSeen, installSkipped] = await Promise.all([result(t.objectStore('workouts').getAll()), result(t.objectStore('kv').get('session')), result(t.objectStore('kv').get('draft')), result(t.objectStore('docs').get(DOCS.favorites)), result(t.objectStore('docs').get(DOCS.profile)), result(t.objectStore('docs').get(DOCS.templates)), result(t.objectStore('kv').get('health')), result(t.objectStore('docs').get(DOCS.settings)), result(t.objectStore('docs').get(DOCS.plan)), result(t.objectStore('kv').get('unrated')), result(t.objectStore('docs').get(DOCS.watch)), result(t.objectStore('kv').get('watch')), result(t.objectStore('kv').get('server')), result(t.objectStore('kv').get('watchAsked')), result(t.objectStore('kv').get('introSeen')), result(t.objectStore('kv').get('installSkipped'))]);
-  return { workouts, session: session || null, draft: draft || null, favorites: favorites?.marks || {}, profile: profile || null, templates: templates?.list || null, health: health || null, settings: settings?.map || {}, plan: plan?.list || [], unrated: unrated || [], brand: watch?.brand || null, weather: watch?.weather ?? null, link: link ? { brand: link.brand, syncedAt: link.syncedAt, triedAt: link.triedAt, error: link.error, expires: link.expires ?? null } : null, server: server ?? null, watchAsked: !!watchAsked, introSeen: !!introSeen, installSkipped: !!installSkipped };
+  const [workouts, session, draft, favorites, profile, templates, health, settings, plan, watch, link, server, watchAsked, introSeen, installSkipped] = await Promise.all([result(t.objectStore('workouts').getAll()), result(t.objectStore('kv').get('session')), result(t.objectStore('kv').get('draft')), result(t.objectStore('docs').get(DOCS.favorites)), result(t.objectStore('docs').get(DOCS.profile)), result(t.objectStore('docs').get(DOCS.templates)), result(t.objectStore('kv').get('health')), result(t.objectStore('docs').get(DOCS.settings)), result(t.objectStore('docs').get(DOCS.plan)), result(t.objectStore('docs').get(DOCS.watch)), result(t.objectStore('kv').get('watch')), result(t.objectStore('kv').get('server')), result(t.objectStore('kv').get('watchAsked')), result(t.objectStore('kv').get('introSeen')), result(t.objectStore('kv').get('installSkipped'))]);
+  return { workouts, session: session || null, draft: draft || null, favorites: favorites?.marks || {}, profile: profile || null, templates: templates?.list || null, health: health || null, settings: settings?.map || {}, plan: plan?.list || [], brand: watch?.brand || null, weather: watch?.weather ?? null, link: link ? { brand: link.brand, syncedAt: link.syncedAt, triedAt: link.triedAt, error: link.error, expires: link.expires ?? null } : null, server: server ?? null, watchAsked: !!watchAsked, introSeen: !!introSeen, installSkipped: !!installSkipped };
 }
 /** @param {string} key @returns {Promise<any>} */
 export async function getKv(key) { await queue; return (await result((await open()).transaction('kv').objectStore('kv').get(key))) ?? null; }
@@ -102,12 +102,12 @@ export async function applyRemote(rows, cursor) {
         t.objectStore('outbox').delete(`${store}:${data.id}`);
         if (r.result?.updatedAt === data.updatedAt) return;
         s.put(data); news = true;
-        // Økten fra klokka er slått sammen med den fra appen. Følelse og notat følger med.
-        const old = r.result; if (!data.mergedInto || !(old?.feel || old?.note)) return;
+        // Økten fra klokka er slått sammen med den fra appen. Notatet følger med.
+        const old = r.result; if (!data.mergedInto || !old?.note) return;
         const m = s.get(data.mergedInto);
         m.onsuccess = () => {
-          const w = m.result; if (!w || w.deletedAt || (w.feel || !old.feel) && (w.note || !old.note)) return;
-          s.put({ ...w, feel: w.feel ?? old.feel, note: w.note ?? old.note, updatedAt: Math.max(Date.now(), w.updatedAt + 1) }); wait(t, store, w.id);
+          const w = m.result; if (!w || w.deletedAt || w.note) return;
+          s.put({ ...w, note: old.note, updatedAt: Math.max(Date.now(), w.updatedAt + 1) }); wait(t, store, w.id);
         };
       };
     }

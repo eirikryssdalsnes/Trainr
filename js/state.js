@@ -1,6 +1,6 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
-import { byTime, previous, toRate, trimPlan, working } from './calc.js';
+import { byTime, previous, trimPlan, working } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
@@ -11,7 +11,7 @@ import { ANDROID, INSTALLED, IOS } from './platform.js';
 
 /** @typedef {import('./calc.js').Workout} Workout */
 /** @typedef {import('./data/program.js').Template} Template */
-/** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean, warm?:boolean, rir?:number}} LiveSet */
+/** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean, warm?:boolean}} LiveSet */
 /** @typedef {{id:string, sets:LiveSet[]}} LiveExercise */
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[], note?:string}} Base */
 /** @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number}} Session */
@@ -48,14 +48,12 @@ export const S = {
   /** Klokka som er koblet til på denne telefonen. Nøkkelen ligger ikke her. @type {{brand:import('./watch/watch.js').Brand, syncedAt:number|null, triedAt:number, error:string|null, expires:string|null}|null} */ link: null,
   /** Henter serveren fra Garmin for denne brukeren? null til det er sjekket. @type {boolean|null} */ server: null,
   /** Velkomsten i nettleseren, som ber nye åpne appen fra hjemskjermen. */ install: false,
-  /** Introen. done er settene man har prøvd å fullføre. @type {{step:number, dir:number, kg:number, reps:number, rir:number|null, done:string[], day:number, plan:number}|null} */ intro: null,
+  /** Introen. done er settene man har prøvd å fullføre. @type {{step:number, dir:number, kg:number, reps:number, done:string[], day:number, plan:number}|null} */ intro: null,
   /** Spørsmålet om klokke er lukket før. */ watchAsked: false,
   /** Om telefonen får hente været til løpeturene. null til det er besvart. @type {boolean|null} */ weather: null,
   /** @type {{view:'pick'|'guide'|'status'|'weather', brand:import('./watch/watch.js').Brand|null, step:number, dir?:number, busy:boolean, error:string, note?:string, config:{polar:string|null, whoop:string|null}|null}|null} */ watchUi: null,
   /** @type {string|null} */ detail: null,
   /** Da appen sist ble åpnet. */ opened: Date.now(),
-  /** Økter det ikke skal spørres om igjen. @type {string[]} */ unrated: [],
-  /** Løpeturen appen har noe å si om, etter svaret på hvordan den føltes. @type {string|null} */ told: null,
   /** @type {Planned[]} */ plan: [],
   /** Mandagen i uka som vises i ukeplanen. @type {string|null} */ planWeek: null,
   /** Dagen det planlegges for. @type {string|null} */ planAdd: null,
@@ -81,14 +79,14 @@ const keep = (/** @type {'session'|'draft'} */ key) => guard(db.saveKv(key, S[ke
 const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime); };
 
 /** Introen vises én gang per telefon. */
-const firstIntro = () => ({ step: 0, dir: 0, kg: 60, reps: 8, rir: null, done: [], day: 1, plan: 0 });
+const firstIntro = () => ({ step: 0, dir: 0, kg: 60, reps: 8, done: [], day: 1, plan: 0 });
 /** Fortsetter i nettleseren, og da kommer introen. */
 export async function skipInstall() { db.saveKv('installSkipped', true).catch(() => {}); const seen = await db.getKv('introSeen').catch(() => true); S.install = false; if (!seen) S.intro = firstIntro(); draw(); }
 
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.unrated = d.unrated; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); checkForgotten();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); checkForgotten();
     // Aldri midt i en økt, eller når man kommer tilbake fra Polar eller WHOOP.
     if (!S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) {
       // Den som alt har brukt appen i nettleseren, slipper rett inn til øktene sine.
@@ -118,14 +116,14 @@ export const templateIcon = (t) => t.icon || t.exercises[0] || 'overkropp';
 /** @param {LiveSet} s */
 export const validSet = (s) => { const kg = parse(s.kg), r = parse(s.reps); return kg !== null && kg <= 1500 && r !== null && r >= 1 && r <= 999 && Number.isInteger(r); };
 /** @param {Base} b */
-const clean = (b) => b.exercises.map((e) => ({ id: e.id, sets: e.sets.filter((s) => s.done && validSet(s)).map((s) => ({ kg: Number(parse(s.kg)), reps: Number(parse(s.reps)), ...(s.warm ? { warm: true } : s.rir === undefined ? {} : { rir: s.rir }) })) })).filter((e) => e.sets.length);
+const clean = (b) => b.exercises.map((e) => ({ id: e.id, sets: e.sets.filter((s) => s.done && validSet(s)).map((s) => ({ kg: Number(parse(s.kg)), reps: Number(parse(s.reps)), ...(s.warm ? { warm: true } : {}) })) })).filter((e) => e.sets.length);
 
 /** Sett og reps i en fast økt: det Eirik har valgt, ellers det øvelsen starter med. @param {{plan?:Template['plan']}} t @param {string} id */
 export const planOf = (t, id) => t.plan?.[id] ?? { sets: exercise(id).sets, reps: exercise(id).reps };
 /** Setter fylles ut fra forrige gang. Er øvelsen ny, er vekten tom. Er sett og reps valgt i den faste økten, gjelder de. @param {string} id @param {string} date @param {boolean} done @param {{sets:number, reps:number}} [plan] @returns {LiveExercise} */
 function prepare(id, date, done, plan) {
   const x = exercise(id), p = previous(S.log, id, date);
-  /** @type {LiveSet[]} */ const old = p ? p.sets.map(({ rir, ...s }) => ({ ...s, done })) : [];
+  /** @type {LiveSet[]} */ const old = p ? p.sets.map((s) => ({ kg: s.kg, reps: s.reps, ...(s.warm ? { warm: true } : {}), done })) : [];
   const warm = old.filter((s) => s.warm), sets = working(old), n = plan ? plan.sets : Math.max(sets.length, x.sets);
   while (sets.length < n) { const l = sets[sets.length - 1]; sets.push(l ? { ...l } : { kg: x.kind ? 0 : null, reps: plan?.reps ?? x.reps, done: false }); }
   if (plan && !done) for (const s of sets) s.reps = plan.reps;
@@ -232,8 +230,6 @@ export function stepValue(field, i, j, dir) {
   if (field === 'reps') return setValue('reps', i, j, Math.max(1, Math.round(cur ?? 0) + dir * (x.kind === 'time' ? 5 : 1)));
   setValue('kg', i, j, cur === null ? (dir > 0 ? x.first : 0) : Math.max(0, Math.round((cur + dir * x.step) * 100) / 100));
 }
-/** Reps igjen etter settet. Frivillig, og et nytt trykk på samme tall fjerner det. @param {number} i @param {number} j @param {number} n */
-export const setRir = (i, j, n) => edit((b) => { const s = b.exercises[i].sets[j]; if (s.rir === n) delete s.rir; else s.rir = n; });
 let lastDone = 0;
 /** @param {number} i @param {number} j */
 export function completeSet(i, j) {
@@ -428,25 +424,6 @@ export function saveForm() {
   store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : min * 60, type: f.type, name: f.name.trim() || (f.type === 'lop' ? 'Løpetur' : 'Annet'), km: parse(f.km) || null, note: f.note.trim() || undefined }, f.id));
 }
 export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = null; if (yes && a) a.fn(); draw(); }
-
-// ---------- hvordan økten føltes ----------
-/** @param {string} id @param {import('./calc.js').Feel|undefined} feel */
-export function setFeel(id, feel) {
-  const old = S.log.find((w) => w.id === id); if (!old) return;
-  const w = { ...old, feel, updatedAt: Date.now() };
-  S.all = S.all.map((x) => (x.id === id ? w : x)); refreshLog(); guard(db.saveWorkout(w)); draw();
-}
-/** Økten appen spør om nå. Aldri midt i noe annet. */
-export const rating = () => (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.watchUi || S.intro || S.install || S.told ? null : toRate(S.log, S.opened, S.unrated));
-/** @param {import('./calc.js').Feel} feel */
-export const rate = (feel) => {
-  const w = rating(); if (!w) return;
-  // En styrkeøkt fra appen er alt vist med setningen da den ble fullført.
-  if (w.source !== 'manual' && insightOf(w)) S.told = w.id;
-  setFeel(w.id, feel);
-};
-/** Lukkes spørsmålet, kommer det ikke igjen for denne økten. */
-export function skipRating() { const w = rating(); if (!w) return; S.unrated = [...S.unrated, w.id].slice(-50); guard(db.saveKv('unrated', S.unrated)); draw(); }
 
 // ---------- form, setning etter økten og kollisjoner ----------
 /** @type {{log:Workout[], form:ReturnType<typeof runForm>}|null} */ let cached = null;
