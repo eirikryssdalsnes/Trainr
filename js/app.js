@@ -11,9 +11,9 @@ import './platform.js';
 import { install } from './views/install.js';
 import { intro } from './views/intro.js';
 import { S } from './state.js';
-import { render } from './morph.js';
+import { renderSlots } from './morph.js';
 import { armSound, chime, keepAwake } from './device.js';
-import { dismiss, isLeaving, leave, listen, swallow } from './gestures.js';
+import { dismiss, finishLeaving, leave, listen, swallow } from './gestures.js';
 import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training } from './views/tabs.js';
@@ -24,14 +24,12 @@ const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const VIEWS = { idag: today, kalender: calendar, trening: training, utvikling: progress };
 const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'], ['utvikling', 'Utvikling']];
 
-function draw() {
+/** @param {boolean} [all] */
+function draw(all) {
   if (!S.ready) return;
   const m = mini(), layers = [list(), weekPlan(), detail(), logging(), template(), picker(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
-  /** @param {string} html @param {boolean} covered */
-  const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
-  render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
-  <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}`, top >= 0)
-    + layers.map((l, i) => slot(l, i < top)).join('') + `<div class="slot" role="alert">${S.error ? `<div class="error">${S.error}</div>` : ''}</div>`);
+  renderSlots(root, [{ covered: top >= 0, html: `${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
+  <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
   root.classList.toggle('has-mini', !!m);
   back.follow();
 }
@@ -69,7 +67,8 @@ listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...
 let outside = false;
 root.addEventListener('pointerdown', (e) => { outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
 root.addEventListener('click', (e) => {
-  if (swallow(e) || isLeaving()) return;
+  if (swallow(e)) return;
+  finishLeaving(); // et raskt trykk skal ikke gå tapt mens noe glir ut
   if (e.target instanceof HTMLElement && e.target.dataset.outside) {
     if (outside) act(e.target.dataset.outside, []); else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     return;
@@ -92,7 +91,7 @@ root.addEventListener('input', (e) => {
   else if (name === 'note') A.setNote(t.value);
   else if (name === 'plan') A.setPlanForm(/** @type {'name'|'detail'|'date'} */ (a), t.value);
   // Avvist dato: feltet settes tilbake.
-  if (t.type === 'date') A.redraw();
+  if (t.type === 'date') draw(true);
 });
 root.addEventListener('submit', (e) => { e.preventDefault(); const f = /** @type {HTMLFormElement} */ (e.target); if (f.hasAttribute('data-watch')) W.submitKey(new FormData(f)); else U.submit(new FormData(f)); });
 root.addEventListener('change', (e) => { const t = e.target; if (t instanceof HTMLInputElement && t.hasAttribute('data-photo') && t.files?.[0]) U.photo(t.files[0]); });
@@ -124,7 +123,7 @@ setInterval(() => {
   resting = r;
 }, 250);
 
-A.onChange(draw);
+A.onChange(() => draw());
 back.start((key) => { const [name, ...args] = key.split(':'); act(name, args); });
 A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') W.check(); }, data: A.reload }); }).catch(() => {});
 

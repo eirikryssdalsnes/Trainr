@@ -89,17 +89,16 @@ export function manualMatch(garmin, all) {
 
 /** Hvilke poster som skal skrives. Det Eirik har endret eller slettet i appen, røres ikke. */
 export function planWorkouts(activities, existing, now) {
-  const byId = new Map(existing.map((w) => [w.id, w])), out = [];
+  const byId = new Map(existing.map((w) => [w.id, w])), out = [], taken = new Set(existing.filter((w) => w.source === 'manual' && !w.deletedAt && w.garminActivityId).map((w) => w.garminActivityId));
   for (const a of activities) {
     const g = toWorkout(a, now); if (!g) continue;
-    const old = byId.get(g.id), linked = [...byId.values()].find((w) => w.source === 'manual' && !w.deletedAt && w.garminActivityId === g.garminActivityId);
-    if (linked) continue;
+    const old = byId.get(g.id); if (taken.has(g.garminActivityId)) continue;
     if (old?.deletedAt && !old.mergedInto) continue; // slettet i appen
-    const m = manualMatch(g, [...byId.values()]);
+    const m = g.type === 'styrke' ? manualMatch(g, [...byId.values()]) : null;
     if (m && (!old?.mergedInto || old.mergedInto === m.id)) {
       // Sett og vekt fra appen gjelder, puls og varighet fra Garmin.
       const merged = { ...m, durationSec: g.durationSec, start: m.start ?? g.start, localStart: g.localStart, garminActivityId: g.garminActivityId, avgHr: g.avgHr, maxHr: g.maxHr, gm: g.gm, updatedAt: now };
-      byId.set(m.id, merged); out.push(merged);
+      byId.set(m.id, merged); taken.add(g.garminActivityId); out.push(merged);
       const gone = { id: g.id, deletedAt: now, updatedAt: now, mergedInto: m.id }; byId.set(g.id, gone); out.push(gone);
     } else if (!old) { byId.set(g.id, g); out.push(g); }
   }

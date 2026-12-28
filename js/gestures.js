@@ -1,20 +1,29 @@
 // Bevegelser: ark som dras ned, sveip tilbake fra venstre kant, sveip mellom måneder og avlesing av grafer.
 import { ANDROID } from './platform.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-let leaving = false, block = false;
-/** Et ark er på vei ut. */
-export const isLeaving = () => leaving;
+let leaving = false, block = false, /** @type {(() => void)|null} */ end = null;
+/** Fullfører det som er på vei ut med en gang. */
+export const finishLeaving = () => end?.();
+/** Kjører done én gang, når bevegelsen er ferdig eller avbrytes. @param {Animation} a @param {() => void} done */
+function then(a, done) { const once = () => { if (end !== once) return; end = null; leaving = false; done(); }; end = once; a.finished.catch(() => {}).then(once); }
 /** Klikket som følger etter en bevegelse skal ikke telle. @param {MouseEvent} e */
 export const swallow = (e) => { const b = block && e.detail !== 0; block = false; return b; };
 
+/** Det som er på vei ut, tar ikke imot trykk. Laget under gjør det med en gang. @param {HTMLElement} el @param {boolean} all @returns {() => void} angrer */
+function letThrough(el, all) {
+  const slot = /** @type {HTMLElement|null} */ (el.closest('.slot')); if (!slot || (!all && slot.querySelector('.under'))) return () => {};
+  let under = slot.previousElementSibling; while (under && !under.firstElementChild) under = under.previousElementSibling;
+  const shell = /** @type {HTMLElement[]} */ ([...slot.children]); for (const c of shell) c.style.pointerEvents = 'none'; under?.removeAttribute('inert');
+  return () => { for (const c of shell) c.style.pointerEvents = ''; };
+}
 /** Lar arket gli ut før det lukkes. @param {HTMLElement} el @param {() => void} done @param {number} [from] */
 export function dismiss(el, done, from = 0) {
   if (leaving) return;
   if (still.matches) return done();
   leaving = true;
-  const h = el.offsetHeight, o = { duration: Math.max(120, 220 * (1 - from / h)), easing: 'cubic-bezier(.4,0,1,1)', fill: /** @type {FillMode} */ ('forwards') };
+  const h = el.offsetHeight, o = { duration: Math.max(100, 180 * (1 - from / h)), easing: 'cubic-bezier(.4,0,1,1)', fill: /** @type {FillMode} */ ('forwards') };
   const a = el.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${h}px)` }], o), b = /** @type {HTMLElement} */ (el.closest('[data-outside]')).animate([{}, { backgroundColor: 'transparent' }], o);
-  a.finished.catch(() => {}).then(() => { leaving = false; done(); a.cancel(); b.cancel(); });
+  const undo = letThrough(el, true); then(a, () => { undo(); done(); a.cancel(); b.cancel(); });
 }
 /** Lar en side gli ut før den lukkes, mot høyre eller ned. all: hele veiledningen lukkes, så steget under skal ikke vises.
  * @param {HTMLElement} el @param {() => void} done @param {{from?:number, down?:boolean, all?:boolean}} [o] */
@@ -24,14 +33,14 @@ export function leave(el, done, { from = 0, down = false, all = false } = {}) {
   leaving = true;
   const under = /** @type {HTMLElement|null} */ (all ? el.parentElement?.querySelector(':scope > .under') : null); if (under) under.style.display = 'none';
   const size = down ? el.offsetHeight : el.offsetWidth, at = (/** @type {number} */ n) => `translate${down ? 'Y' : 'X'}(${n}px)`;
-  const a = el.animate([{ transform: at(from) }, { transform: at(size) }], { duration: Math.max(120, 240 * (1 - from / size)), easing: from ? 'ease-out' : 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-  a.finished.catch(() => {}).then(() => { leaving = false; done(); a.cancel(); el.style.transform = ''; if (under) under.style.display = ''; });
+  const a = el.animate([{ transform: at(from) }, { transform: at(size) }], { duration: Math.max(100, 200 * (1 - from / size)), easing: from ? 'ease-out' : 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+  const undo = letThrough(el, all); then(a, () => { undo(); done(); a.cancel(); el.style.transform = ''; if (under) under.style.display = ''; });
 }
 const EDGE = 28; // så langt inn fra venstre kant kan sveipet starte. Android har sin egen tilbakebevegelse, se back.js
 /** @typedef {{kind:'sheet'|'month'|'graph'|'page', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
 /** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, month:(n:number) => void}} on */
 export function listen(root, on) {
-  /** @type {Move|null} */ let g = null;
+  /** @type {Move|null} */ let g = null, x = 0, frame = 0;
   root.addEventListener('pointerdown', (e) => {
     block = false;
     if (g || leaving || !e.isPrimary || !(e.target instanceof Element)) return;
@@ -45,7 +54,8 @@ export function listen(root, on) {
   });
   root.addEventListener('pointermove', (e) => {
     if (!g || e.pointerId !== g.id) return;
-    if (g.kind === 'graph') return read(g, e.clientX);
+    // Høyst én avlesing per bilde, så grafen følger fingeren jevnt.
+    if (g.kind === 'graph') { x = e.clientX; frame ||= requestAnimationFrame(() => { frame = 0; if (g?.kind === 'graph') read(g, x); }); return; }
     const dx = e.clientX - g.x, dy = e.clientY - g.y, sheet = g.kind === 'sheet', d = sheet ? dy : dx;
     if (!g.on) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
@@ -56,7 +66,7 @@ export function listen(root, on) {
     if (!still.matches) g.el.style.transform = sheet ? `translateY(${Math.max(0, d)}px)` : `translateX(${g.kind === 'page' ? Math.max(0, d) : d * 0.5}px)`;
   });
   /** @param {PointerEvent} e */
-  const end = (e) => {
+  const up = (e) => {
     if (!g || e.pointerId !== g.id) return;
     const { kind, el, d, speed, on: moved } = g, cancel = e.type === 'pointercancel'; g = null;
     if (kind === 'graph') return unread(el);
@@ -75,7 +85,7 @@ export function listen(root, on) {
       if (!still.matches && root.querySelector('.cells')?.getAttribute('data-key') === month) el.animate([{ transform: `translateX(${d * 0.5}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
     }
   };
-  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+  root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
 }
 /** Viser nærmeste punkt, og verdien øverst i kortet. @param {Move} g @param {number} x */
 function read(g, x) {

@@ -177,7 +177,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .plan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 12px; } .plan + .ex-line { border-top: 1px solid var(--s2); } .plan-s { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; background: var(--s2); border-radius: 22px; font-weight: 600; font-size: 15px; } .plan-s .step { background: var(--s3); }
 .log .two { align-items: end; } input[type='date'] { text-align: left; -webkit-appearance: none; appearance: none; } input::-webkit-date-and-time-value { text-align: left; } input::-webkit-calendar-picker-indicator { display: none; }
 .l-rows { display: flex; flex-direction: column; gap: 10px; } .l-rows > * { flex-shrink: 0; } .l-month { font-size: 20px; margin: 10px 4px 0; } .l-month:first-child { margin-top: 0; }
-.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .row-when { text-align: right; } .delta { white-space: nowrap; } .card > .spread:has(.metric) { min-height: 44px; }
+.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .row-when { text-align: right; } .delta { white-space: nowrap; } .metric { min-height: 44px; }
 .hist .txt { width: 100%; border-top: 1px solid var(--s2); } .foot .txt { display: block; margin: 0 auto; padding: 0 24px; }
 .mus { display: grid; grid-template-columns: 68px 1fr 30px 78px; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; } .mus b, .mus > :last-child { text-align: right; } .mus-h { min-height: 24px; font-size: 13px; color: var(--fg3); } .mus-h span { text-align: right; }
 .mus-b { position: relative; height: 8px; border-radius: 4px; background: var(--s2); } .mus-b i { display: block; height: 8px; border-radius: 4px; background: var(--ac); } .mus-b u { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg2); }
@@ -192,7 +192,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 @keyframes from-r { from { transform: translateX(60px); opacity: 0; } } @keyframes from-l { from { transform: translateX(-60px); opacity: 0; } }
 @keyframes fill { from { transform: scale(0.5); background: transparent; } } @keyframes tick { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } } @keyframes set-in { from { transform: translateY(14px); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .sheet, .pick-in { animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); } .shade, .pick { animation: dim 0.2s; }
+  .sheet, .pick-in { animation: up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); } .shade, .pick { animation: dim 0.2s; }
   .in-r { animation: from-r 0.22s ease-out; } .in-l { animation: from-l 0.22s ease-out; }
   .just .ring { animation: fill 0.28s cubic-bezier(0.2, 1.4, 0.4, 1); } .just .ring path { stroke-dasharray: 24; animation: tick 0.3s 0.08s ease-out backwards; } .set-on.in { animation: set-in 0.24s ease-out; }
 }
@@ -238,7 +238,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 
 /* Sider som glir, og introen */
 .detail { touch-action: pan-y; } @keyframes page { from { transform: translateX(100%); } } .page { box-shadow: -10px 0 30px rgba(0, 0, 0, 0.35); }
-@media (prefers-reduced-motion: no-preference) { .page { animation: page 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); } .rise { animation: up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); } }
+@media (prefers-reduced-motion: no-preference) { .page { animation: page 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); } .rise { animation: up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); } }
 .i-art { display: flex; flex-direction: column; gap: 12px; } .i-num { font-size: 24px; text-align: center; } .i-art .set { cursor: default; } .i-art .round { background: none; color: var(--ac); }
 .i-art .wk.i-sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ac); } .i-art .round.i-hot { background: var(--ac); color: var(--on); margin-right: 0; } .i-art .pl-day { min-height: 60px; }
 .i-watch .card { display: flex; flex-direction: column; gap: 12px; padding: 24px 16px; align-items: center; text-align: center; color: var(--run); } .i-watch .sleep { color: var(--rec); } .i-watch b { color: var(--fg); } .i-watch .disc { background: var(--s2); color: inherit; width: 60px; height: 60px; }
@@ -255,3 +255,8 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .clash { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 14px; color: var(--ac); } .clash svg { border: 2px solid; border-radius: 50%; }
 .since { margin-top: 8px; } .since .spread { gap: 12px; padding: 12px 0; border-top: 1px solid var(--s2); } .since span:last-child { font-weight: 500; text-align: right; } .credit { display: grid; align-items: center; min-height: 44px; margin-bottom: -12px; border-top: 1px solid var(--s2); font-size: 13px; color: var(--fg3); text-decoration: none; }
 .reading .at { display: none; } .effort { gap: 12px; margin-right: 4px; align-items: baseline; } .effort b { font-size: 15px; color: var(--ac); text-align: right; }
+
+/* Lett å tegne: utstyret i ikonene har en ferdig blandet farge i stedet for en gjennomsiktig gruppe, som er tungt for Safari. --ib er flaten ikonet står på. */
+.gear { stroke: color-mix(in srgb, currentColor 62%, var(--ib, var(--s1))); }
+.detail { --ib: var(--bg); } .card, .row, .ex, .sheet, .pick-in, .wk { --ib: var(--s1); } .opt { --ib: var(--s2); } .tpl { --ib: var(--card); } .disc, .wk.has { --ib: var(--t); }
+.l-rows .row, .f-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }

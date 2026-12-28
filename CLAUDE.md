@@ -46,7 +46,7 @@ Filer:
 - `js/watch/`: klokkene til andre brukere. `watch.js`: valg, tilkobling og henting. `tls.js` og `tunnel.js`: den krypterte veien til Garmin. `garmin.js` og `brands.js`: oversettelse. `js/views/watch.js`: klokkevalg og veiledninger
 - `js/platform.js`: iPhone, Android eller PC, og om appen er installert. `js/back.js`: tilbakeknappen på Android. `js/intro.js` og `js/views/intro.js`: introen. `js/views/install.js`: velkomst i nettleseren
 - `personvern/`: personvernsiden, som Polar krever
-- `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
+- `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett. Verktøyet skriver også lista over moduler i `index.html`, så alt hentes samtidig ved oppstart
 
 Før hver publisering:
 
@@ -103,6 +103,8 @@ Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % d
 ### Bevegelser
 
 Bare der de forklarer noe eller sparer trykk: ark glir opp og kan dras ned, sider glir inn fra høyre og ut igjen, sveip fra venstre kant går tilbake (øktdetaljer, øktliste, ukeplan, veiledninger og intro), månedene sveipes, pausen tømmes, haken fylles, og grafer leses av med fingeren. Ikke konfetti, tall som teller opp eller animasjon mellom fanene. Alt slås av når iPhone er satt til redusert bevegelse.
+
+Appen skal gå glatt (bestemt av Eirik 28. desember 2026). Bare lag som er endret, tegnes på nytt (`renderSlots`). Et trykk mens noe glir ut, skal aldri gå tapt. Unngå gjennomsiktige grupper i ikoner, `:has()` og store skygger, som er tunge for Safari.
 
 ### iPhone og Android
 

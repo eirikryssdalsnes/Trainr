@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const walk = (d) => readdirSync(root + d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
 const files = ['index.html', 'manifest.webmanifest', ...['css', 'icons', 'js'].flatMap(walk), 'supabase/functions/garmin/map.js', 'supabase/functions/garmin/fit.js'].sort();
+// Alle modulene hentes samtidig ved oppstart, i stedet for etter hverandre.
+const page = readFileSync(root + 'index.html', 'utf8'), mods = files.filter((f) => f.endsWith('.js') && f !== 'js/app.js' && !/\/watch\/(tls|tunnel)|garmin\/fit/.test(f));
+export const html = page.replace(/(<!-- moduler -->)[^]*?(<!-- \/moduler -->)/, (_, a, b) => `${a}${mods.map((f) => `<link rel="modulepreload" href="${f}">`).join('')}${b}`);
+if (process.argv[1] === fileURLToPath(import.meta.url) && html !== page) writeFileSync(root + 'index.html', html);
 const h = createHash('sha256');
 for (const f of files) h.update(f).update(readFileSync(root + f));
 export const source = `// Laget av tools/build-sw.mjs. Ikke endre for hånd.

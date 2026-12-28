@@ -1,6 +1,16 @@
 // Oppdaterer siden uten å bytte ut elementer som ikke er endret, så rulling og skrivemarkør blir stående.
+/** @type {string[]} */ let drawn = [];
+/** Tegner hvert lag for seg, og bare det som er endret. covered: laget ligger under et annet og kan ikke trykkes på. @param {Element} root @param {{html:string, covered?:boolean, alert?:boolean}[]} slots @param {boolean} [all] tegn alt, også når det ser likt ut */
+export function renderSlots(root, slots, all) {
+  slots.forEach((s, i) => {
+    let el = root.children[i];
+    if (!el) { el = document.createElement('div'); el.className = 'slot'; if (s.alert) el.setAttribute('role', 'alert'); root.appendChild(el); }
+    if (el.hasAttribute('inert') !== !!s.covered) el.toggleAttribute('inert', !!s.covered);
+    if (all || drawn[i] !== s.html) { render(el, s.html); drawn[i] = s.html; }
+  });
+}
 /** @param {Element} el @param {string} html */
-export function render(el, html) { const t = document.createElement('template'); t.innerHTML = html; children(el, t.content); }
+function render(el, html) { const t = document.createElement('template'); t.innerHTML = html; children(el, t.content); }
 /** @param {Node} a @param {Node} b */
 function children(a, b) {
   const next = [...b.childNodes];
