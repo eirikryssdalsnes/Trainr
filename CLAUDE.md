@@ -20,7 +20,7 @@ En treningstrener er planlagt, men ikke bygget. Se «Treneren» nederst. Ikke be
 ## Kilder, i prioritert rekkefølge
 
 1. Det Eirik sier i chatten
-2. Denne instruksen. `CLAUDE.md` i repoet er alltid den nyeste utgaven. Er teksten i Claude-prosjektet en annen, gjelder `CLAUDE.md`. Endres noe som står her, oppdateres filen i samme publisering, og Eirik får beskjed om å bytte teksten i prosjektet.
+2. Denne instruksen. `CLAUDE.md` i repoet er alltid den nyeste utgaven. Er teksten i Claude-prosjektet en annen, gjelder `CLAUDE.md`. Instruksen oppdateres og sendes bare når Eirik ber om det, ikke etter hver endring (bestemt av Eirik 28. desember 2026). Er den og koden uenige, gjelder koden og det Eirik har sagt sist.
 3. `prototype-mono.html` i Claude-prosjektet: utgangspunktet for layout, tekster, ikoner og oppførsel. Appen har fått mye som ikke finnes der, og da gjelder denne instruksen
 4. Klikkbar prototype, siden «Appen»: https://claude.ai/artifact/5ZtEY4PGCvBgbxudFpbPmH
 
