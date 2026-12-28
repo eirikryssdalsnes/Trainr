@@ -14,16 +14,19 @@ async function call(o) {
 }
 const el = (tag, text, ...kids) => { const e = document.createElement(tag); if (text) e.textContent = text; e.append(...kids); return e; };
 const show = (...kids) => { const c = el('div', '', ...kids); c.className = 'card'; $('out').replaceChildren(c); };
+/** Fjerner det som lett blir med når nøkkelen kopieres: linjeskift, mellomrom, usynlige tegn, anførselstegn og «Authorization: ApiKey». */
+const clean = (raw) => { const s = raw.replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, ''), m = s.match(/ApiKey[\s:]+["']?([^\s"']+)/i); return m ? m[1] : s.replace(/[\s"']/g, ''); };
 const pad = (n) => String(n).padStart(2, '0');
 const clock = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`; };
 
 $('f').addEventListener('submit', async (e) => {
-  e.preventDefault(); const key = $('k').value.trim(); if (!key) { $('k').focus(); return; }
+  e.preventDefault(); const raw = $('k').value, key = clean(raw); if (!key) { $('k').focus(); return; }
+  if (!/^[\x21-\x7e]+$/.test(key)) { show(el('h2', 'Dette ser ikke ut som en nøkkel'), el('p', 'Feltet inneholder tegn som ikke finnes i en Garmin-nøkkel. Kopier bare selve nøkkelen.')); return; }
   $('k').blur(); $('b').disabled = true; show(el('p', 'Henter …'));
   let step = 'innlogging';
   try {
     const t = await call({ method: 'POST', path: '/personalapitoken-service/personal-api/personal-api-key/token', headers: { Authorization: `ApiKey ${key}` } });
-    if (t.status === 401 || t.status === 403) { show(el('h2', 'Garmin godtok ikke nøkkelen'), el('p', `Du limte inn ${key.length} tegn. Kontroller at hele nøkkelen er med, og at den ikke er slettet eller utløpt.`)); return; }
+    if ([400, 401, 403].includes(t.status)) { show(el('h2', 'Garmin godtok ikke nøkkelen'), el('p', `Den er på ${key.length} tegn (svar ${t.status}). Kontroller at hele nøkkelen er med, og at den ikke er slettet eller utløpt.`)); return; }
     if (t.status !== 200 || !t.text) throw new Error(`Garmin svarte ${t.status}`);
     step = 'økter';
     const a = await call({ path: '/activitylist-service/activities/search/activities?start=0&limit=1', headers: { Authorization: `Bearer ${t.text}`, Accept: 'application/json' } });
