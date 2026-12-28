@@ -102,7 +102,7 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 
 ### Ikoner
 
-Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil. Øvelser brukeren lager selv, får `egen`. Figuren til en økt står uten sirkel i hele appen (bestemt av Eirik 28. desember 2026). Aktiviteter får ikon etter Garmins navn på idretten, ellers etter navnet på økten (`SPORTS` i `js/views/ui.js`).
+Hver øvelse har sin egen figur. I lista under en fast økt i Trening står bare navnene, men økten selv har figur. Under en økt vises figurene (bestemt av Eirik 28. desember 2026). Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil. Øvelser brukeren lager selv, får `egen`. Figuren til en økt står uten sirkel i hele appen (bestemt av Eirik 28. desember 2026). Aktiviteter får ikon etter Garmins navn på idretten, ellers etter navnet på økten (`SPORTS` i `js/views/ui.js`).
 
 ### Bevegelser
 
