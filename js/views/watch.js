@@ -39,10 +39,11 @@ function join(b) {
 function steps(b) {
   const u = S.watchUi, busy = !!u?.busy;
   if (b === 'garmin') return [
-    { art: web(`<b>Personal API Key</b>${bones}${hot('Create Key')}`), title: 'Lag en nøkkel', text: 'Nøkkelen lar Trainr hente dataene dine fra Garmin. Trykk på Create Key og godta vilkårene.', main: next() },
+    { art: web(`<b>Innstillinger</b>${bones}${hot('Personal API Key')}`), title: 'Garmins nettside', text: 'Trainr trenger en nøkkel fra Garmin. Den lages i nettleseren og finnes ikke i Garmin-appen. Du finner den nesten nederst i Innstillinger.', main: next() },
+    { art: web(`<b>Personal API Key</b>${bones}${hot('Create Key')}`), title: 'Lag en nøkkel', text: 'Trykk på Create Key og godta vilkårene.', main: next() },
     { art: web(`<b>Expiration</b><div class="m-pills"><span>30 days</span><span>90 days</span><span>180 days</span>${hot('1 year')}</div>${bones}`), title: 'Velg ett år', text: 'Da trenger du bare å gjøre dette én gang i året. Trykk så på Create.', main: next() },
     { art: web(`<b>Your key</b>${field('k7Qx2…9fRt')}${hot('Copy')}`), title: 'Kopier nøkkelen', text: 'Garmin viser den bare én gang, så kopier hele før du lukker siden.', main: next() },
-    { art: web(`<b>Garmin Connect</b>${field('E-post')}${field('Passord')}<div class="m-hot fake">Logg inn</div>`), title: 'Nå er det din tur', text: 'Åpne Garmin og logg inn. Lag nøkkelen, kopier den og kom tilbake hit.', main: `<a class="main b52" href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener noreferrer">Åpne Garmin</a><button class="no-btn" data-act="watch-step:1">Jeg har kopiert nøkkelen</button>` },
+    { art: web(`<b>Garmin Connect</b>${field('E-post')}${field('Passord')}<div class="m-hot fake">Logg inn</div>`), title: 'Nå er det din tur', text: 'Åpne Garmin og logg inn med samme bruker som i Garmin-appen. Lag nøkkelen, kopier den og kom tilbake hit.', more: `<div class="opt g-tip"><span class="w-ic">${line('M4 7h16M4 12h16M4 17h16', 26, 2.2)}</span><span class="grow"><b>Kommer du til forsiden?</b><span class="s14">Åpne menyen, velg Innstillinger og så Personal API Key.</span></span></div>`, main: `<a class="main b52" href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener noreferrer">Åpne Garmin</a><button class="no-btn" data-act="watch-step:1">Jeg har kopiert nøkkelen</button>` },
     { art: '', title: 'Lim inn nøkkelen', text: '', more: `<form data-watch data-key="key" novalidate><label class="name">Garmin-nøkkel<input data-free name="key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"${busy ? ' disabled' : ''}></label><p class="form-error" role="alert">${esc(u?.error)}</p><button class="main b52" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Kobler til …' : 'Koble til'}</button></form>${secret('Eirik kan ikke se nøkkelen din eller helsedata som søvn, stress og VO2-maks. De lagres bare på telefonen din.')}`, main: '' },
   ];
   if (b === 'polar') return [
@@ -62,7 +63,7 @@ function steps(b) {
 function guide() {
   const u = S.watchUi, b = u?.brand; if (!u || !b) return '';
   return stack({ key: 'guide-' + b, step: u.step, count: STEPS[b], dir: u.dir ?? 0, back: 'watch-step:-1', close: 'watch-close', first: true }, (i) => {
-    const s = steps(b)[i], error = i === u.step && u.error && !(b === 'garmin' && i === 4);
+    const s = steps(b)[i], error = i === u.step && u.error && !(b === 'garmin' && i === 5);
     return `${s.art}<div class="g-text"><h1>${s.title}</h1>${s.text ? `<p>${s.text}</p>` : ''}</div>${s.more ?? ''}${error ? `<p class="form-error" role="alert">${esc(u.error)}</p>` : ''}<div class="g-end">${s.main}</div>`;
   });
 }

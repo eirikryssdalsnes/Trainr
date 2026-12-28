@@ -14,7 +14,7 @@ import { addDays, dateKey } from '../dates.js';
 
 const AGE = 30 * 60000, SOON = 60000;
 /** Hvor mange steg veiledningen har. @type {Record<Brand, number>} */
-export const STEPS = { garmin: 5, polar: 2, whoop: 2, apple: 3, none: 0 };
+export const STEPS = { garmin: 6, polar: 2, whoop: 2, apple: 3, none: 0 };
 /** @type {Record<Brand, string>} */
 export const NAMES = { garmin: 'Garmin', polar: 'Polar', whoop: 'WHOOP', apple: 'Apple Watch', none: 'Ingen klokke' };
 const MESSAGE = { key: 'Tilgangen virker ikke lenger. Koble til på nytt.', rate: 'For mange forsøk. Vent litt og prøv igjen.', service: 'Fikk ikke hentet. Prøv igjen senere.', missing: 'Fikk ikke hentet. Prøv igjen senere.' };

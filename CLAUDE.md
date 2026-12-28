@@ -190,6 +190,7 @@ Bestemt av Eirik 28. desember 2026. Garmin tillater ikke kall fra nettlesere, og
 
 - Valg: appen spør «Hvilken klokke har du?» etter registrering, og én gang hos dem som alt har bruker. Lukkes spørsmålet, kommer det ikke igjen. Det kan åpnes fra Bruker → Klokke og fra Helse. Eirik får ikke spørsmålet, men kan se veiledningene derfra. Limer han inn nøkkelen sin der, testes den uten å lagres.
 - Veiledning per klokke, med tegninger der knappen som lyser fører videre. Steget huskes i en time, siden iPhone kan starte appen på nytt.
+- Garmin-nøkkelen lages bare på Garmins nettside, ikke i Garmin-appen. Veiledningen sier det i første steg, og viser veien videre hvis man havner på forsiden etter innlogging, fordi en bruker strevde med å finne den.
 - Garmin: `garmin-tunnel` (WebSocket) sender bytes til `personal.connectapi.garmin.com` og ingen andre steder, bare for innloggede. Telefonen gjør TLS 1.3 selv (`tls.js`) og kontrollerer sertifikatet mot GTS Root R4 og R1. Bytter Garmin sertifikatutsteder, stopper henting til `ROOTS` i `tunnel.js` er oppdatert.
 - Polar og WHOOP: OAuth. `klokke` bytter koden i tilgang og henter data, men lagrer og logger ingenting. Tilgangen ligger på telefonen. Hemmeligheter i Supabase: `POLAR_CLIENT_ID`, `POLAR_CLIENT_SECRET`, `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET`. Mangler de, viser knappen «Kommer snart». Adressen for retur er `https://eirikryssdalsnes.github.io/Trainr/`. WHOOP tillater ti brukere uten godkjenning.
 - Polar gir bare økter lastet opp etter tilkobling. Polar skal nevnes som kilde i øktdetaljene.
@@ -198,7 +199,7 @@ Bestemt av Eirik 28. desember 2026. Garmin tillater ikke kall fra nettlesere, og
 - Øktene lagres i `records` som vanlig, med `source` garmin, polar eller whoop. `garminActivityId` er da et fast tall laget av id-en hos Polar eller WHOOP.
 - Klokkevalget (`watch`) synkes. Nøkkel, tilgang og helsedata gjør det ikke, og slettes når en annen bruker logger inn på telefonen.
 
-Ikke testet per 28. desember 2026: ekte innlogging hos Polar og WHOOP, Garmin-nøkkel på iPhone, og appen på en ekte Android-telefon.
+En bruker koblet til Garmin fra mobilen 28. desember 2026, og det virket. Ikke testet per samme dato: ekte innlogging hos Polar og WHOOP, Garmin-nøkkel på iPhone, og appen på en ekte Android-telefon.
 
 ## Garmin Personal API
 
