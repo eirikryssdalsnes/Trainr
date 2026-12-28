@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromPolar, fromWhoop, idOf, mergeDays, planBrand, polarDetails, polarId, seconds } from '../js/watch/brands.js';
+import { fromPolar, fromPolar4, fromWhoop, polarDays, idOf, mergeDays, planBrand, polarDetails, polarId, seconds } from '../js/watch/brands.js';
 import { cleanKey, login, pull, setPause, temps } from '../js/watch/garmin.js';
 // Oppdiktede tall i samme form som svarene fra tjenestene.
 setPause(0);
@@ -88,4 +88,22 @@ test('uten samtykke spørres det ikke om været, og med samtykke hentes eldre tu
   await pull(await login(fake(over), 'riktig'), true, st, NOW); assert.equal([...st.m.values()][0].gm.temp, undefined);
   await pull(await login(fake(over), 'riktig'), false, { ...st, temp: async () => { asked++; return 7; } }, NOW); assert.equal(asked, 1); assert.equal([...st.m.values()][0].gm.temp, 7);
   await pull(await login(fake(over), 'riktig'), false, { ...st, temp: async () => { asked++; return 7; } }, NOW); assert.equal(asked, 1);
+});
+// Samme form som serveren gir etter å ha tatt bort det appen ikke trenger.
+const S4 = (more = {}) => ({ id: 'ca78', start: '2026-12-01T00:30:00.435', offset: 60, ms: 3630500, m: 10049.2, hr: 150, max: 171, sport: '1', place: [60.4, 5.3], load: 88.4, exercises: [{ zones: [{ type: 'ZONE_TYPE_SPEED', zones: [{ lowerLimit: 1, inZone: 9 }] }, { type: 'ZONE_TYPE_HEART_RATE', zones: [150, 100, 120, 170, 135].map((l) => ({ lowerLimit: l, inZone: l * 1000 })) }], samples: [{ type: 'HEART_RATE', intervalMillis: 1000, values: Array.from({ length: 600 }, (_, i) => (i === 50 ? null : 140 + i % 5)) }, { type: 'CADENCE', intervalMillis: 1000, values: [84, 86] }, { type: 'POWER', intervalMillis: 1000, values: [1] }], laps: [{ ms: 300000, m: 1000, hr: 148.6 }, { ms: 310000, m: 1000, hr: null }] }], ...more });
+const SPORTS4 = { 1: 'Running', 2: 'Treadmill running', 15: 'Strength training', 6: 'Cross-country skiing' };
+test('Polar v4: økt med dato, soner, puls, kadens, runder og sted', () => {
+  const [x] = fromPolar4([S4()], SPORTS4), [w] = planBrand([x.activity], [], 'polar', NOW);
+  assert.equal(x.id, w.id); assert.deepEqual([w.date, w.localStart, w.type, w.name, w.km, w.durationSec, w.avgHr, w.maxHr, w.source], ['2026-12-01', '00:30', 'lop', 'Løpetur', 10.05, 3631, 150, 171, 'polar']);
+  assert.deepEqual(w.gm.zones, [100, 120, 135, 150, 170]); assert.equal(w.gm.load, 88); assert.equal(w.gm.cad, 170); assert.equal(x.activity.startLatitude, 60.4);
+  assert.ok(x.curve.length >= 55 && x.curve.every(([, b]) => b >= 140)); assert.deepEqual(x.laps, [[1, 300, 149], [1, 310, null]]);
+});
+test('Polar v4: bare grunntall, mølle, styrke, ukjent idrett og ødelagte økter', () => {
+  const of = (/** @type {any} */ m) => planBrand(fromPolar4([S4({ exercises: [], ...m })], SPORTS4).map((x) => x.activity), [], 'polar', NOW)[0];
+  const a = of({}); assert.deepEqual([a.km, a.gm.zones, a.gm.gap], [10.05, undefined, null]); assert.equal(of({ sport: '2' }).gm.in, 1); assert.equal(of({ sport: '15', m: null }).type, 'styrke'); assert.deepEqual([of({ sport: '6' }).name, of({ sport: '99' }).name], ['Ski', 'Økt']);
+  assert.deepEqual(fromPolar4([S4({ start: null }), S4({ id: null }), S4({ ms: 0 })], SPORTS4), []);
+});
+test('Polar v4: søvn, HRV og hvilepuls', () => {
+  const [n, t] = polarDays({ nights: [{ date: '2026-12-01', asleep: '24000s', phases: { deep: '6000s', light: '13000s', rem: '5000s', wake: '900s' }, score: 81.2 }, { date: '2026-11-30', asleep: null, phases: null }], recharge: [{ date: '2026-12-01', rmssd: 44.6 }, { date: '2026-12-01', rmssd: 800 }], account: { rest: 48 } }, '2026-12-02');
+  assert.deepEqual([n.sleep_s, n.deep_s, n.light_s, n.rem_s, n.awake_s, n.sleep_score, n.hrv], [24000, 6000, 13000, 5000, 900, 81, 45]); assert.deepEqual([t.date, t.resting_hr, t.sleep_s], ['2026-12-02', 48, null]);
 });

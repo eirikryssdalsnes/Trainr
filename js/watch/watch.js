@@ -7,15 +7,17 @@ import * as api from '../sync/api.js';
 import { cleanKey, login, pull, temps } from './garmin.js';
 import { temperature } from './weather.js';
 import { garminLine } from './tunnel.js';
-import { fromPolar, fromWhoop, polarDetails, polarId, mergeDays, planBrand } from './brands.js';
+import { fromPolar, fromPolar4, fromWhoop, polarDays, polarDetails, polarId, mergeDays, planBrand } from './brands.js';
 import { Problem } from './problem.js';
-import { addDays, dateKey } from '../dates.js';
+import { addDays, dateKey, daysBetween } from '../dates.js';
 /** @typedef {'garmin'|'polar'|'whoop'|'apple'|'none'} Brand */
-/** @typedef {{brand:Brand, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
+/** @typedef {{brand:Brand, v4?:boolean, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
 const AGE = 30 * 60000, SOON = 60000;
 /** Bygget, men ikke åpnet ennå. Fjernes når det er prøvd med en ekte bruker. @type {Brand[]} */
 export const CLOSED = ['polar'];
+/** Stengt for nye. Den som alt er koblet til, kan koble til på nytt, og Eirik kan prøve innloggingen. @param {Brand} b */
+export const closed = (b) => CLOSED.includes(b) && !S.server && S.link?.brand !== b;
 /** Hvor mange steg veiledningen har. @type {Record<Brand, number>} */
 export const STEPS = { garmin: 6, polar: 2, whoop: 2, apple: 3, none: 0 };
 /** @type {Record<Brand, string>} */
@@ -109,7 +111,7 @@ async function connected(v) {
   if (!ask) fetchNow();
 }
 const back = () => new URL('./', location.href.split(/[?#]/)[0]).href;
-const AUTH = { polar: ['https://flow.polar.com/oauth2/authorization', 'accesslink.read_all'], whoop: ['https://api.prod.whoop.com/oauth/oauth2/auth', 'offline read:workout read:sleep read:recovery'] };
+const AUTH = { polar: ['https://auth.polar.com/oauth/authorize', 'training_sessions:read sleep:read nightly_recharge:read sports:read profile:read'], whoop: ['https://api.prod.whoop.com/oauth/oauth2/auth', 'offline read:workout read:sleep read:recovery'] };
 /** Sender brukeren til Polar eller WHOOP for å logge inn der. */
 export async function authorize() {
   const u = S.watchUi, b = u?.brand; if (!u || u.busy || (b !== 'polar' && b !== 'whoop')) return;
@@ -130,14 +132,14 @@ export async function returned(search) {
   try {
     const r = await ask({ action: 'code', brand: b, code });
     if (r.status !== 200) throw new Problem('service', String(r.status));
-    if (S.server) { set({ watchUi: null }); return; }
-    await connected({ brand: b, access: r.access, refresh: r.refresh, user: r.user === null ? null : String(r.user), expiresAt: r.expiresIn ? Date.now() + r.expiresIn * 1000 : null });
+    if (S.server) { set({ watchUi: { ...ui, view: 'status', busy: false, note: `Innloggingen hos ${NAMES[b]} virker. Den er ikke lagret.` } }); return; }
+    await connected({ brand: b, ...(b === 'polar' ? { v4: true } : {}), access: r.access, refresh: r.refresh, user: r.user === null ? null : String(r.user), expiresAt: r.expiresIn ? Date.now() + r.expiresIn * 1000 : null });
   } catch (e) { const u = S.watchUi; if (u) { await loadConfig(); u.busy = false; u.error = codeOf(e) === 'net' ? say('net') : 'Tilkoblingen ble ikke fullført. Prøv igjen.'; redraw(); } }
 }
 /** Fjerner nøkkel, innlogging og helsedata fra telefonen. Øktene blir. */
 const leave = (/** @type {() => void} */ then) => set({ ask: { title: `Koble fra ${NAMES[S.link?.brand ?? 'none']}?`, yes: 'Koble fra', no: 'Behold', bad: true, fn: async () => {
   const l = await link(); await db.saveKv('watch', null); await db.saveKv('health', null); await reload(); then();
-  if (l?.access) ask({ action: 'leave', brand: l.brand, access: l.access, user: l.user }).catch(() => {});
+  if (l?.access) ask({ action: 'leave', brand: l.brand, access: l.access, user: l.user, ...(l.v4 ? { v: 4 } : {}) }).catch(() => {});
 } } });
 export const disconnect = () => leave(choose);
 
@@ -163,7 +165,41 @@ async function get(l, q) {
   if (r.status === 200) return r.data; if (r.status === 204) return null;
   throw new Problem(r.status === 401 ? 'key' : r.status === 429 ? 'rate' : 'service', `${q.what} ${r.status}`);
 }
-/** @param {Link} l */
+/** Henter ny tilgang når den gamle går ut. @param {Link} l @returns {Promise<Link>} */
+async function renew(l) {
+  if ((l.expiresAt ?? 0) - SOON >= Date.now()) return l;
+  if (!l.refresh) throw new Problem('key');
+  const r = await ask({ action: 'refresh', brand: l.brand, refresh: l.refresh });
+  if (r.status !== 200) throw new Problem([400, 401, 403].includes(r.status) ? 'key' : 'service', String(r.status));
+  // Den gamle kan være ugyldig nå, så den nye lagres før noe annet skjer.
+  const n = { access: r.access, refresh: r.refresh ?? l.refresh, expiresAt: Date.now() + (r.expiresIn ?? 3600) * 1000 }; await patch(l, n); return { ...l, ...n };
+}
+const SPAN = 89, EMPTY = 4, DETAIL_DAYS = 60, NIGHTS = 28;
+/** Polars nye løsning. Første gang hentes øktene bakover til det har vært tomt i et år, og målingene gjennom økten for de siste to månedene. @param {Link} l */
+async function polar4(l) {
+  l = await renew(l); const today = dateKey(), next = addDays(today, 1), first = !l.done;
+  const v4 = (/** @type {string} */ what, /** @type {any} */ more = {}) => get(l, { v: 4, what, ...more }), soft = (/** @type {string} */ what, /** @type {any} */ more = {}) => v4(what, more).catch((e) => { if (codeOf(e) !== 'service') throw e; return null; });
+  /** @type {any[]} */ const list = [];
+  for (let to = next, none = 0, n = 0; n < (first ? 50 : 1) && none < EMPTY; n++) { const from = addDays(to, first ? -SPAN : -14), got = (await v4('sessions', { from, to })) ?? []; list.push(...got); none = got.length ? 0 : none + 1; to = from; }
+  let sports = (await db.getKv('sports')) ?? {};
+  // Uten navnet på idretten ville løpeturer blitt lagret som noe annet, så da ventes det heller.
+  if (list.some((s) => s.sport && !(s.sport in sports))) { sports = (await v4('sports')) ?? {}; await db.saveKv('sports', sports); }
+  // En økt som alt er hentet på den gamle måten, har en annen id. Den kjennes igjen på starten.
+  const log = await workouts(), have = new Set(log.map((w) => w.id)), starts = log.filter((w) => w.source === 'polar').map((w) => ({ id: w.id, start: Number(w.start) }));
+  const known = (/** @type {{id:string, activity:any}} */ x) => starts.some((q) => q.id !== x.id && Math.abs(q.start - Date.parse(x.activity.startTimeGMT.replace(' ', 'T') + 'Z')) < 60000);
+  let all = fromPolar4(list, sports).filter((x) => !known(x));
+  const days = [...new Set(all.filter((x) => !have.has(x.id)).map((x) => String(x.activity.startTimeLocal).slice(0, 10)))].filter((d) => daysBetween(d, today) <= DETAIL_DAYS).sort().reverse();
+  const save = async (/** @type {typeof all} */ some) => { const by = new Map(some.map((x) => [x.id, x])); await db.saveWorkouts(planBrand(some.map((x) => x.activity), await workouts(), 'polar', Date.now()).map((w) => { const x = by.get(w.id); return !x || w.deletedAt ? w : { ...w, ...(x.curve.length > 2 ? { hr: x.curve } : {}), ...(x.laps.length ? { laps: x.laps } : {}) }; })); };
+  /** @type {typeof all} */ const full = [];
+  for (const d of days) { const got = await soft('day', { from: d, to: addDays(d, 1) }); if (got) full.push(...fromPolar4(got, sports)); }
+  const rich = new Map(full.map((x) => [x.id, x])); all = all.map((x) => rich.get(x.id) ?? x); await save(all);
+
+  /** @type {any[]} */ const nights = [];
+  for (let i = 0; i < (first ? NIGHTS : 4); i++) { const d = addDays(today, -i), got = await soft('night', { from: d, to: addDays(d, 1) }); if (got === null && i === 0 && first) { const again = await soft('night', { from: addDays(d, -1), to: d }); if (again === null) break; nights.push(...again); continue; } nights.push(...(got ?? [])); }
+  await saveHealth(polarDays({ nights, recharge: await soft('recharge', { from: addDays(today, first ? -26 : -9), to: next }), account: await soft('account') }, today), 'polar');
+  if (S.weather) await temps(all.map((x) => x.activity), (await workouts()).filter((w) => w.source === 'polar'), temperature, db.saveWorkouts, Date.now());
+}
+/** Den gamle løsningen, til den som koblet til før v4. Gir bare økter synket etter tilkoblingen. @param {Link} l */
 async function polar(l) {
   const soft = (/** @type {string} */ what, /** @type {any} */ more = {}) => get(l, { what, ...more }).catch((e) => { if (codeOf(e) !== 'service') throw e; return null; }); // ikke alle klokker måler søvn og restitusjon
   // Målingene gjennom økten hentes bare for nye økter.
@@ -176,13 +212,7 @@ async function polar(l) {
 }
 /** @param {Link} l */
 async function whoop(l) {
-  if ((l.expiresAt ?? 0) - SOON < Date.now()) {
-    if (!l.refresh) throw new Problem('key');
-    const r = await ask({ action: 'refresh', brand: 'whoop', refresh: l.refresh });
-    if (r.status !== 200) throw new Problem([400, 401, 403].includes(r.status) ? 'key' : 'service', String(r.status));
-    // Den gamle er ugyldig nå, så den nye lagres før noe annet skjer.
-    l = { ...l, access: r.access, refresh: r.refresh ?? l.refresh, expiresAt: Date.now() + (r.expiresIn ?? 3600) * 1000 }; await patch(l, { access: l.access, refresh: l.refresh, expiresAt: l.expiresAt });
-  }
+  l = await renew(l);
   const now = Date.now(), start = new Date(now - (l.done ? 10 : 180) * 864e5).toISOString();
   const all = async (/** @type {string} */ what) => { /** @type {any[]} */ const out = []; let nextToken = ''; for (let n = 0; n < 12; n++) { const r = await get(l, { what, start, ...(nextToken ? { nextToken } : {}) }); out.push(...(r?.records ?? [])); nextToken = r?.next_token ?? ''; if (!nextToken) break; } return out; };
   const d = fromWhoop({ workouts: await all('workouts'), sleep: await all('sleep'), recovery: await all('recovery') }, now);
@@ -200,7 +230,7 @@ export async function fetchNow() {
       const l = await link(); if (!l || S.server) return;
       await patch(l, { triedAt: Date.now() });
       try {
-        await (l.brand === 'garmin' ? fromGarmin(l) : l.brand === 'polar' ? polar(l) : whoop(l));
+        await (l.brand === 'garmin' ? fromGarmin(l) : l.brand === 'polar' ? (l.v4 ? polar4(l) : polar(l)) : whoop(l));
         const syncedAt = Date.now(), h = await db.getKv('health'); if (h && (await link())?.connectedAt === l.connectedAt) await db.saveKv('health', { ...h, syncedAt });
         await patch(l, { syncedAt, error: null, done: true });
       } catch (e) { await patch(l, { error: codeOf(e) }); }

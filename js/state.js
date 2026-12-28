@@ -46,7 +46,7 @@ export const S = {
   /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, dirty:boolean}|null} */ tpl: null,
   /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null, brand?:string}|null} */ health: null,
   /** Klokka brukeren har valgt. @type {import('./watch/watch.js').Brand|null} */ brand: null,
-  /** Klokka som er koblet til på denne telefonen. Nøkkelen ligger ikke her. @type {{brand:import('./watch/watch.js').Brand, syncedAt:number|null, triedAt:number, error:string|null, expires:string|null}|null} */ link: null,
+  /** Klokka som er koblet til på denne telefonen. Nøkkelen ligger ikke her. @type {{brand:import('./watch/watch.js').Brand, v4:boolean, syncedAt:number|null, triedAt:number, error:string|null, expires:string|null}|null} */ link: null,
   /** Henter serveren fra Garmin for denne brukeren? null til det er sjekket. @type {boolean|null} */ server: null,
   /** Velkomsten i nettleseren, som ber nye åpne appen fra hjemskjermen. */ install: false,
   /** Introen. done er settene man har prøvd å fullføre. @type {{step:number, dir:number, kg:number, reps:number, done:string[], day:number, plan:number}|null} */ intro: null,

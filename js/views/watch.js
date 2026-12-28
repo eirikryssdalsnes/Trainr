@@ -1,6 +1,6 @@
 // Klokkevalg, veiledning per klokke og status.
 import { S } from '../state.js';
-import { NAMES, CLOSED, STEPS, isBusy } from '../watch/watch.js';
+import { NAMES, STEPS, closed, isBusy } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
 import { ANDROID } from '../platform.js';
 import { dateKey, daysBetween, shortDate, timeOf } from '../dates.js';
@@ -33,7 +33,7 @@ const next = (label = 'Neste') => `<button class="main b52" data-act="watch-step
 /** @param {'polar'|'whoop'} b @returns {string} */
 function join(b) {
   const u = S.watchUi, c = u?.config; if (!u) return '';
-  return CLOSED.includes(b) || (c && !c[b]) ? '<button class="main b52" disabled>Kommer snart</button>' : `<button class="main b52" data-act="watch-join"${u.busy || !c ? ' disabled' : ''}>${u.busy ? 'Kobler til …' : `Koble til ${NAMES[b]}`}</button>`;
+  return closed(b) || (c && !c[b]) ? '<button class="main b52" disabled>Kommer snart</button>' : `<button class="main b52" data-act="watch-join"${u.busy || !c ? ' disabled' : ''}>${u.busy ? 'Kobler til …' : `Koble til ${NAMES[b]}`}</button>`;
 }
 /** @param {Brand} b @returns {Step[]} */
 function steps(b) {
@@ -48,7 +48,7 @@ function steps(b) {
   ];
   if (b === 'polar') return [
     { art: flow('Polar Flow'), title: 'Synk klokka først', text: 'Åpne Polar Flow og synk klokka, slik du pleier.', main: next() },
-    { art: consent('flow.polar.com'), title: 'Koble til Polar', text: 'Logg inn hos Polar og godkjenn. Trainr henter økter, puls og søvn. Du får med øktene du gjør fra nå av.', more: secret('Eirik kan ikke se innloggingen din eller helsedata som søvn og HRV. De lagres bare på telefonen din.'), main: join('polar') },
+    { art: consent('flow.polar.com'), title: 'Koble til Polar', text: 'Logg inn hos Polar og godkjenn. Trainr henter økter, puls og søvn.', more: secret('Eirik kan ikke se innloggingen din eller helsedata som søvn og HRV. De lagres bare på telefonen din.'), main: join('polar') },
   ];
   if (b === 'whoop') return [
     { art: flow('WHOOP'), title: 'Synk WHOOP først', text: 'Åpne WHOOP-appen og vent til den er oppdatert.', main: next() },
@@ -72,9 +72,10 @@ const clockOf = (ms) => { const d = dateKey(ms); return `${d === S.today ? '' : 
 function status() {
   const l = S.link, own = S.server, b = own ? 'garmin' : l?.brand; if (!b) return pick();
   const at = own ? S.health?.syncedAt : l?.syncedAt, busy = own ? getStatus().garmin === 'busy' : isBusy(), bad = own ? S.health?.error : l?.error;
+  const old = !own && b === 'polar' && !l?.v4; // koblet til på Polars gamle måte
   const text = busy ? (l && !l.syncedAt ? 'Henter for første gang. La appen være åpen i et par minutter.' : 'Henter …') : bad === 'key' ? 'Tilgangen virker ikke lenger. Koble til på nytt.' : bad ? 'Siste henting feilet.' : at ? `Hentet ${clockOf(at)}` : '';
   return `<div class="shade" data-outside="watch-close"><div class="sheet" data-close="watch-close" role="dialog" aria-modal="true" aria-label="${NAMES[b]}"><div class="bar44 p0">${round('watch-close', 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${NAMES[b]}</div><div class="s14" role="status">${S.watchUi?.note ?? text}</div></div></div>
-  ${bad === 'key' && !own ? `<button class="main b52" data-act="watch-pick:${b}">Koble til på nytt</button>` : `<button class="main b52" data-act="fetch-watch"${busy ? ' disabled' : ''}>Hent nå</button>`}<button class="no-btn" data-act="watch-choose">${own ? 'Velg klokke' : 'Bytt klokke'}</button>${own || b === 'whoop' ? '' : `<button class="opt" data-act="weather:${S.weather ? 0 : 1}" role="switch" aria-checked="${!!S.weather}"><span class="grow"><b>Regn med været</b><span class="s14">Gjør løpeformen riktigere</span></span><i class="switch${S.weather ? ' on' : ''}"></i></button>`}${own ? '' : '<button class="danger" data-act="watch-leave">Koble fra</button>'}</div></div>`;
+  ${(bad === 'key' || old) && !own ? `<button class="main b52" data-act="watch-pick:${b}">Koble til på nytt</button>${old && bad !== 'key' ? `<button class="no-btn" data-act="fetch-watch"${busy ? ' disabled' : ''}>Hent nå</button>` : ''}` : `<button class="main b52" data-act="fetch-watch"${busy ? ' disabled' : ''}>Hent nå</button>`}<button class="no-btn" data-act="watch-choose">${own ? 'Velg klokke' : 'Bytt klokke'}</button>${own || b === 'whoop' ? '' : `<button class="opt" data-act="weather:${S.weather ? 0 : 1}" role="switch" aria-checked="${!!S.weather}"><span class="grow"><b>Regn med været</b><span class="s14">Gjør løpeformen riktigere</span></span><i class="switch${S.weather ? ' on' : ''}"></i></button>`}${own ? '' : '<button class="danger" data-act="watch-leave">Koble fra</button>'}</div></div>`;
 }
 /** Spørsmålet om været. Lukkes det, er svaret nei. */
 const weather = () => `<div class="shade" data-outside="watch-close"><div class="sheet form" data-close="watch-close" role="dialog" aria-modal="true" aria-label="Regne med været?"><div class="bar44 p0">${round('watch-close', 'Lukk', D.close, 's3')}<span class="mid t17">Regne med været?</span></div>

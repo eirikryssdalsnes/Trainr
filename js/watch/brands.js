@@ -1,5 +1,5 @@
 // Oversetter svarene fra Polar og WHOOP til samme form som Garmin bruker, så resten av appen er lik for alle klokker. Rene funksjoner, dekket av tests/watch.test.js.
-import { planWorkouts, recordId } from '../../supabase/functions/garmin/map.js';
+import { lapsOf, planWorkouts, recordId } from '../../supabase/functions/garmin/map.js';
 /** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {import('../health.js').Day} Day */
 /** @typedef {Record<string, any>} Raw */
@@ -24,7 +24,7 @@ const SPORTS = [[/running|jogging/, 'running', 'Løpetur'], [/strength|weight ?l
 /** @param {any} raw */
 function sport(raw) {
   const key = String(raw || 'other').toLowerCase().replace(/[\s-]+/g, '_'), hit = SPORTS.find(([r]) => r.test(key));
-  return { typeKey: hit?.[1] || key, name: hit?.[2] ?? (key === 'other' || key === 'activity' ? 'Økt' : key[0].toUpperCase() + key.slice(1).replace(/_/g, ' ')) };
+  return { typeKey: hit?.[1] === 'running' && /treadmill|indoor/.test(key) ? 'treadmill_running' : hit?.[1] || key, name: hit?.[2] ?? (key === 'other' || key === 'activity' ? 'Økt' : key[0].toUpperCase() + key.slice(1).replace(/_/g, ' ')) };
 }
 const stamp = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 /** @param {string} id @param {number} utc @param {number} offset minutter @param {number} duration @param {any} kind @param {Raw} more */
@@ -82,6 +82,30 @@ export function fromPolar({ exercises, sleep, recharge, physical }, today) {
   const info = Array.isArray(physical) ? physical[physical.length - 1] : physical, rest = int(pick(info, 'resting_heart_rate'));
   if (rest) put(today, { resting_hr: rest });
   return { activities, rows: [...rows.values()] };
+}
+const secs = (/** @type {any} */ v) => { const m = /^([\d.]+)s$/.exec(String(v ?? '')); return m ? Math.round(+m[1]) : 0; };
+const TYPES = /** @type {Record<string, number>} */ ({ HEART_RATE: 0, ALTITUDE: 3, CADENCE: 8, DISTANCE: 10 });
+/** Øktene fra Polars nye løsning (v4), slik serveren gir dem. sports er navnet på idrettene etter nummer.
+ * @param {Raw[]} sessions @param {Record<string, string>} sports @returns {{id:string, activity:any, curve:[number, number][], laps:any[]}[]} */
+export function fromPolar4(sessions, sports) {
+  return sessions.flatMap((s) => {
+    const utc = Date.parse(String(s.start ?? '').slice(0, 19) + 'Z') - (Number(s.offset) || 0) * 60000; if (!s.id || !Number.isFinite(utc) || !num(s.ms)) return [];
+    const parts = /** @type {Raw[]} */ (s.exercises ?? []), name = sports[s.sport] ?? '', z = [0, 0, 0, 0, 0];
+    for (const e of parts) { const h = (e.zones ?? []).find((/** @type {Raw} */ x) => x.type === 'ZONE_TYPE_HEART_RATE')?.zones ?? []; [...h].sort((a, b) => a.lowerLimit - b.lowerLimit).slice(-5).forEach((q, i) => { z[i] += (Number(q.inZone) || 0) / 1000; }); }
+    // Målingene gjøres om til samme form som i den gamle løsningen, så regnestykkene er de samme. Har økten flere deler, brukes de ikke.
+    const samples = parts.length === 1 ? (parts[0].samples ?? []).filter((/** @type {Raw} */ x) => x.type in TYPES && num(x.intervalMillis)).map((/** @type {Raw} */ x) => ({ sample_type: TYPES[x.type], recording_rate: x.intervalMillis / 1000, data: (x.values ?? []).map((/** @type {any} */ v) => (typeof v === 'number' ? v : '')).join(',') })) : [];
+    const d = polarDetails({ sport: name, samples, place: s.place }), cad = d.more.averageRunningCadenceInStepsPerMinute; if (cad && cad < 120) d.more.averageRunningCadenceInStepsPerMinute = cad * 2; // skritt med én fot
+    const laps = parts.length === 1 ? lapsOf((parts[0].laps ?? []).map((/** @type {Raw} */ l) => ({ m: l.m, s: (l.ms ?? 0) / 1000, hr: l.hr }))) : [];
+    return [{ id: polarId(s.id), curve: d.curve, laps, activity: activity('polar:' + s.id, utc, Number(s.offset) || 0, s.ms / 1000, name, { distance: s.m, averageHR: s.hr, maxHR: s.max, activityTrainingLoad: s.load, ...zones(z), ...d.more }) }];
+  });
+}
+/** Søvn, HRV og hvilepuls fra v4. @param {{nights:Raw[], recharge:Raw[]|null, account:Raw|null}} d @param {string} today @returns {Day[]} */
+export function polarDays({ nights, recharge, account }, today) {
+  /** @type {Map<string, Day>} */ const rows = new Map(), put = (/** @type {any} */ date, /** @type {Partial<Day>} */ v) => { const k = String(date ?? '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(k)) rows.set(k, { ...(rows.get(k) ?? dayRow(k, {})), ...v }); };
+  for (const n of nights) { const p = n.phases ?? {}, deep = secs(p.deep), light = secs(p.light), rem = secs(p.rem), all = secs(n.asleep) || deep + light + rem; if (all) put(n.date, { sleep_s: all, deep_s: deep, light_s: light, rem_s: rem, awake_s: secs(p.wake), sleep_score: int(n.score) }); }
+  for (const r of recharge ?? []) if (r.rmssd >= 5 && r.rmssd <= 300) put(r.date, { hrv: int(r.rmssd) });
+  const rest = int(account?.rest); if (rest) put(today, { resting_hr: rest });
+  return [...rows.values()];
 }
 /** @param {any} v «+01:00» i minutter */
 const minutes = (v) => { const m = /^([+-])(\d\d):?(\d\d)$/.exec(String(v ?? '')); return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + +m[3]) : 0; };
