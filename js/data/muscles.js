@@ -90,7 +90,7 @@ export const WORK = {
   // Triceps
   triceps: w('triceps', '', 'Hold albuene i ro ved siden. Vil du ha mer vekst i den lange delen, gjør øvelsen over hodet i stedet.'),
   tricepsmanual: w('triceps', '', 'Senk manualen bak hodet til du kjenner strekk, med albuene pekende fram. Bruk ryggstøtte hvis du svaier.'),
-  tricepskabel: w('triceps', '', 'Stå med ryggen til trinsa, len deg fram og la hendene gå langt bak hodet. Strekken er trolig grunnen til at den slår pushdown.'),
+  tricepskabel: w('triceps', '', 'Stå med ryggen til trinsa, len deg fram og la hendene gå langt bak hodet. Strekken er trolig grunnen til at den gir mer vekst enn pushdown.'),
   fransk: w('triceps', '', 'Senk stanga bak hodet i stedet for mot pannen. Da strekkes triceps mer, og det er ofte snillere mot albuene.'),
   smalbenk: w('bryst triceps', 'fremreskulder', 'Hold i skulderbredde, ikke smalere, så håndleddene er rette. Før albuene tett langs kroppen.'),
   kickback: w('triceps', '', 'Hold overarmen vannrett og helt i ro. Det er tyngst når armen er strak, så stopp et sekund der.'),

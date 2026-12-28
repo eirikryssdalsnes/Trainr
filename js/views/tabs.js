@@ -47,13 +47,13 @@ function latestCard(w) {
   return `<button class="card last t-${w.type}" data-act="open:${w.id}"><span class="last-h">${fig(workoutIcon(w))}<span class="grow"><b class="row-name">${esc(titleOf(w))}</b><span class="tile-s">${when(w.date, S.today)}${!st && w.type === 'lop' && w.km ? `, ${min < 60 ? min : `${Math.floor(min / 60)} t ${min % 60}`} min` : ''}</span></span></span><span class="last-s${s.length < 3 ? ' few' : ''}">${s.join('')}</span>${said ? `<span class="said">${esc(said)}</span>` : ''}</button>`;
 }
 function tiles() {
-  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), mon = weekStart(S.today);
-  const week = S.log.filter((w) => w.date >= mon && w.date <= S.today).length;
+  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), from = addDays(S.today, -6);
+  const count = S.log.filter((w) => w.date >= from && w.date <= S.today).length; // de samme dagene som søylene
   const mins = [6, 5, 4, 3, 2, 1, 0].map((i) => { const d = addDays(S.today, -i); return Math.round(S.log.reduce((t, w) => t + (w.date === d ? w.durationSec : 0), 0) / 60) || null; });
   /** @param {string} title @param {string} color @param {ReturnType<typeof latest>} old */
   const none = (title, color, old) => `<button class="card tile" data-act="health"><b>${title}</b>${old ? `<span class="tile-s">Sist ${longDate(old.date, S.today)}</span>` : ''}<span class="tile-v ${color}${old ? ' near' : ''}">–</span></button>`;
   return (sl ? `<button class="card tile" data-act="health"><b>Søvn</b><span class="tile-s">${sl.date === S.today ? (sl.row.sleep_score ? 'Score ' + sl.row.sleep_score : 'I natt') : 'Natt til ' + dayName(sl.date)}</span><span class="tile-v near sleep">${hm(sl.v)}</span>${bars(lastDays(R, 'sleep_s', S.today, 7), 146, 56, 9, 'rec', 'Søvn siste 7 netter')}${letters(S.today)}</button>` : none('Søvn', 'sleep', latest(R, 'sleep_s', S.today)))
-    + `<button class="card tile" data-act="list:alle"><b>Økter</b><span class="tile-s">Denne uka</span><span class="tile-v near week-n">${week}</span>${bars(mins, 146, 56, 9, 'ac', 'Minutter trent per dag, siste 7 dager', 0)}${letters(S.today)}</button>`;
+    + `<button class="card tile" data-act="list:alle"><b>Økter</b><span class="tile-s">Siste 7 dager</span><span class="tile-v near week-n">${count}</span>${bars(mins, 146, 56, 9, 'ac', 'Minutter trent per dag, siste 7 dager', 0)}${letters(S.today)}</button>`;
 }
 export function today() {
   const mon = weekStart(S.today), last = S.log[S.log.length - 1];
@@ -254,7 +254,7 @@ export function vital() {
   <div class="stats3 vits">${stat(!last || age > 1 || (age && night) ? 'Sist' : age ? 'I går' : night ? 'I natt' : 'I dag', small(last && last.v), last && (age > 1 || (age && night)) ? shortDate(last.date) : '', cls)}${stat('Snitt', small(avg(7)), night ? 'siste 7 netter' : 'siste 7 dager')}${stat('Snitt', small(avg(28)), 'siste 4 uker')}</div>
   <div class="card ${cls}"><div class="spread"><b class="at">${night ? (day ? 'Per natt' : 'Snitt per natt') : day ? 'Per dag' : 'Snitt per dag'}</b><span class="delta">${whole === null ? '' : `Snitt ${plain(whole)}`}</span></div>
   ${on.length ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(on.map((p) => [p.x, p.y]), on.map((p) => p.t))} role="img" aria-label="${title}, mest ${plain(hi)}">${GRID}<path d="${on.map((p) => `M${p.x.toFixed(1)} ${(136 - w / 2).toFixed(1)}V${p.y.toFixed(1)}`).join('')}" stroke="var(--${color})" stroke-width="${w.toFixed(1)}" stroke-linecap="round"></path>${cursor(color)}</svg>` : '<div class="chart-empty">Ingen data i perioden</div>'}
-  <div class="spread axis"><span>${year ? monthName(P[0].from) : shortDate(P[0].from)}</span><span>${on.length ? `Mest ${plain(hi)}` : ''}</span><span>${day ? 'I dag' : year ? 'Denne måneden' : 'Denne uka'}</span></div>
+  <div class="spread axis"><span>${year ? monthName(P[0].from) : shortDate(P[0].from)}</span><span>${on.length ? `Mest ${plain(hi)}` : ''}</span><span>${day ? (night ? 'I natt' : 'I dag') : year ? 'Denne måneden' : 'Denne uka'}</span></div>
   <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([n, l]) => choice(String(l), 'vital-period:' + n, S.vitalPeriod === n)).join('')}</div></div></div>`;
 }
 export function progress() {
