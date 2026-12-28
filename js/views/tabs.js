@@ -199,8 +199,8 @@ function strength() {
 }
 function health() {
   const R = rows(), G = S.health;
-  /** @param {string} l @param {string|null} v @param {string} u @param {string} c @param {number} k */
-  const trend = (l, v, u, c, k) => (v === null ? `<div class="trend off"><span class="arrow">${line('M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>–</b></span></div>` : `<div class="trend ${c}"><span class="arrow" role="img" aria-label="${k > 0 ? 'Opp' : k < 0 ? 'Ned' : 'Uendret'}">${line(k > 0 ? 'M5 15l7-7 7 7' : k < 0 ? 'M5 9l7 7 7-7' : 'M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>${v}<small>${u}</small></b></span></div>`);
+  /** @param {string} l @param {string|null} v @param {string} u @param {string} c @param {number} k @param {string} [over] perioden snittet gjelder */
+  const trend = (l, v, u, c, k, over = '') => (v === null ? `<div class="trend off"><span class="arrow">${line('M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>–</b></span></div>` : `<div class="trend ${c}"><span class="arrow" role="img" aria-label="${k > 0 ? 'Opp' : k < 0 ? 'Ned' : 'Uendret'}">${line(k > 0 ? 'M5 15l7-7 7 7' : k < 0 ? 'M5 9l7 7 7-7' : 'M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>${v}<small>${u}</small></b>${over ? `<em>${over}</em>` : ''}</span></div>`);
   /** @param {string} l @param {string} c */
   const none = (l, c) => `<div class="card spread health"><b>${l}</b><span class="${c}">–</span></div>`;
   /** Dagene fram til i dag, eller fram til siste måling når den er gammel. @param {string} last @param {string} end */
@@ -236,7 +236,7 @@ function health() {
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   const mine = S.server === false ? watchHealth() : null;
   return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${rest}${steps}${vo2}
-  <div class="h-trend spread"><h2>Trender</h2><button class="info" data-act="explain" aria-label="Forklaring">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 2)}</button></div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Løping', num(run.v, 1), 'KM/UKE', 'run', run.dir)}${trend('Styrke', num(lift.v, 1), lift.v === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', lift.dir)}</div>
+  <div class="h-trend spread"><h2>Trender</h2><button class="info" data-act="explain" aria-label="Forklaring">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 2)}</button></div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0, 'snitt 7 netter')}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0, 'snitt 7 netter')}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Løping', num(run.v, 1), 'KM/UKE', 'run', run.dir, 'snitt 4 uker')}${trend('Styrke', num(lift.v, 1), lift.v === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', lift.dir, 'snitt 4 uker')}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 /** Én måling over tid, åpnet fra Helse. */
