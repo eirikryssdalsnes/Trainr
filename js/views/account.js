@@ -12,7 +12,7 @@ const draw = (paths, size) => `<svg width="${size}" height="${size}" viewBox="0 
 const PERSON = '<circle cx="12" cy="8.5" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/>', CAMERA = '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4Z"/><circle cx="12" cy="13" r="3.200"/>';
 /** @param {string|undefined} v @param {number} size */
 const face = (v, size) => (PHOTO.test(v || '') ? `<img src="${v}" alt="">` : draw(AVATARS[v || '']?.svg ?? PERSON, size));
-/** Knappen øverst på I dag. */
+/** Knappen øverst på Oversikt. */
 export const me = () => `<button class="me" data-act="account" aria-label="Bruker">${face(S.profile?.avatar, 24)}</button>`;
 
 function saved() {

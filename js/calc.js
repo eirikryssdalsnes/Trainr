@@ -97,6 +97,12 @@ export const runWeeks = (log, today, weeks) => Array.from({ length: weeks }, (_,
   return { from, to, ...runSum(log.filter((w) => w.date >= from && w.date <= to)) };
 });
 
+/** Snitt per uke de siste fire ukene, og om det er minst 10 % opp eller ned fra de fire før. En uferdig uke mot en hel ville nesten alltid pekt ned. @param {Workout[]} log sortert @param {string} today @param {(w:Workout) => number} value */
+export function perWeek(log, today, value) {
+  const sum = (/** @type {number} */ from, /** @type {number} */ to) => { const a = addDays(today, from), b = addDays(today, to); return log.reduce((n, w) => n + (w.date > a && w.date <= b ? value(w) : 0), 0); };
+  const now = sum(-28, 0), before = sum(-56, -28), old = log.length > 0 && log[0].date <= addDays(today, -55);
+  return { v: now / 4, dir: !old || Math.abs(now - before) < 0.1 * Math.max(now, before) || now === before ? 0 : Math.sign(now - before) };
+}
 /** Hvilke planlagte økter som er gjort. Hver økt teller for én plan samme dag: først samme faste økt, så samme type. @param {Planned[]} plan @param {Workout[]} log @returns {Set<string>} */
 export function planDone(plan, log) {
   /** @type {Set<string>} */ const done = new Set(), used = new Set();

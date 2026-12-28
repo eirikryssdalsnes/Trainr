@@ -47,7 +47,7 @@ export const EXERCISES = {
 
   // Skuldre
   skulder: x('Skulderpress med manualer', 'Skuldre', 2, 10, 3, 9, { also: 'shoulder press', short: 'Skulderpress, manualer' }),
-  militar: x('Militærpress', 'Skuldre', 2.5, 20, 3, 6, { favorite: true, also: 'overhead press military' }),
+  militar: x('Militærpress', 'Skuldre', 2.5, 20, 3, 6, { also: 'overhead press military' }),
   skuldermaskin: x('Skulderpress i maskin', 'Skuldre', 5, 10, 3, 10, { also: 'shoulder press' }),
   arnold: x('Arnoldpress', 'Skuldre', 2, 10, 3, 10, { also: 'arnold press' }),
   sidehev: x('Sidehev med manualer', 'Skuldre', 1, 5, 3, 14, { also: 'lateral raise' }),
@@ -59,7 +59,7 @@ export const EXERCISES = {
   facepull: x('Face pull', 'Skuldre', 2.5, 10, 3, 15),
 
   // Biceps
-  hammer: x('Sittende hammercurl', 'Biceps', 1, 5, 3, 10, { also: 'hammer curl' }),
+  hammer: x('Sittende hammercurl', 'Biceps', 1, 5, 3, 10, { favorite: true, also: 'hammer curl' }),
   sittcurl: x('Sittende bicepscurl', 'Biceps', 1, 5, 3, 10, { also: 'bicep curl' }),
   curl: x('Stående bicepscurl', 'Biceps', 1, 5, 3, 10, { also: 'bicep curl' }),
   stangcurl: x('Bicepscurl med stang', 'Biceps', 2.5, 10, 3, 10, { also: 'barbell curl ez' }),

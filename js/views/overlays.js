@@ -170,7 +170,7 @@ const ABOUT = [
 export function sheets() {
   if (S.more !== null) return more();
   if (S.own) return own();
-  if (S.explain) return sheet('Trender', '', 'close-explain', `<div class="about">${ABOUT.map(([t, c, s]) => `<div><b class="${c}">${t}</b><p>${s}</p></div>`).join('')}</div><p class="s14">Hvilepuls og HRV er snitt for siste uke, og måles når du sover minst fem timer med klokka på. Sammenlign med deg selv, ikke med andre.</p>`, 'form');
+  if (S.explain) return sheet('Trender', '', 'close-explain', `<div class="about">${ABOUT.map(([t, c, s]) => `<div><b class="${c}">${t}</b><p>${s}</p></div>`).join('')}</div><p class="s14">Hvilepuls og HRV er snitt for siste uke, og måles når du sover minst fem timer med klokka på. Løping og styrke er snitt per uke de siste fire ukene. Sammenlign med deg selv, ikke med andre.</p>`, 'form');
   if (S.adding) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
     const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}"><span class="disc s42">${pic(I[icon], 34)}</span><span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;

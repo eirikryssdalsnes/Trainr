@@ -1,6 +1,6 @@
 // De fire fanene.
 import { S, activeTemplates, fiveNow, formOf, insightOf, isFavorite, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
-import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
+import { totals, history, perWeek, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, exercise, shortName } from '../data/program.js';
@@ -61,7 +61,7 @@ export function today() {
     return `<button data-act="day:${d}" aria-label="${DAYS[weekday(d)]}: ${w ? esc(w.name) : 'ingen økt'}"><span>${'MTOTFLS'[i]}</span><span class="wk ${w ? 'has t-' + w.type : now ? 'now' : ''}">${pic(w ? workoutIcon(w) : now ? I.tom : I.hvile, 28)}</span></button>`;
   }).join('');
   return `<div class="screen" data-key="idag">
-  <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div>${me()}</div>
+  <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>Oversikt</h1></div>${me()}</div>
   <div class="card week"><b>Denne uka</b><div class="seven">${week}</div></div>
   <div class="two">${tiles()}</div>
   <h2 class="h-last">Siste økt</h2>
@@ -76,14 +76,15 @@ export function calendar() {
     const d = makeKey(y, m, i + 1), ws = S.log.filter((w) => w.date === d), figs = [...new Map(ws.map((w) => [workoutIcon(w), w])).values()];
     return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(w.name)).join('')}"><span class="num">${i + 1}</span><span class="marks">${figs.slice(0, 3).map((w) => `<i class="t-${w.type}">${pic(workoutIcon(w), figs.length > 2 ? 16 : figs.length > 1 ? 21 : 26)}</i>`).join('')}</span></button>`;
   }).join('');
-  const day = S.log.filter((w) => w.date === S.day);
+  const day = S.log.filter((w) => w.date === S.day), ahead = S.day >= S.today ? S.plan.filter((p) => p.date === S.day) : [];
   return `<div class="screen" data-key="kalender">
   <div class="spread cal-top"><h1>${name[0].toUpperCase() + name.slice(1)} <span class="dim">${y}</span></h1><div class="gap8">${round('month:-1', 'Forrige måned', D.left)}<button class="round" data-act="month:1" aria-label="Neste måned"${isNow ? ' disabled' : ''}>${line(D.right)}</button></div></div>
   <div class="sums"><div><span>Økter</span><b>${t.count}</b></div><div><span>Tid</span><b>${Math.floor(t.minutes / 60)}<small>T</small> ${t.minutes % 60}<small>MIN</small></b></div><div><span>Løping</span><b class="run">${num(t.runKm, 1)}<small>KM</small></b></div></div>
   <div class="card cal"><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${S.monthDir > 0 ? ' in-r' : S.monthDir < 0 ? ' in-l' : ''}" data-key="${S.month}">${cells}</div>
   <div class="legend"><span><i class="t-styrke">${pic(I.overkropp, 24)}</i>Styrke</span><span><i class="t-lop">${pic(I.lop, 24)}</i>Løping</span><span><i class="t-annet">${pic(I.klokke, 24)}</i>Annet</span></div></div>
+  ${planCard()}
   <div class="spread day-head"><h2>${dayDate(S.day, S.today)}</h2>${S.day <= S.today ? `<button class="round" data-act="add" aria-label="Legg til økt denne dagen">${line(D.plus, 22)}</button>` : ''}</div>
-  ${day.map((w) => row(w, headline(w)[1] === 'MIN' ? '' : Math.max(1, Math.round(w.durationSec / 60)) + ' min')).join('') || empty('Ingen økter denne dagen')}
+  ${day.map((w) => row(w, headline(w)[1] === 'MIN' ? '' : Math.max(1, Math.round(w.durationSec / 60)) + ' min')).join('') || empty(ahead.length ? `Planlagt: ${ahead.map((p) => esc(activeTemplates().find((t) => t.id === p.templateId)?.name ?? p.name) + (p.detail ? `, ${esc(p.detail)}` : '')).join('<br>')}` : 'Ingen økter denne dagen')}
 </div>`;
 }
 
@@ -97,7 +98,7 @@ function liftCard() {
 }
 export function training() {
   return `<div class="screen" data-key="trening"><h1 class="alone">Trening</h1>
-  ${planCard()}${liftCard()}
+  ${liftCard()}
   ${activeTemplates().map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[templateIcon(t)], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
   <div class="tpl-btns"><button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button><button class="tpl-btn" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}">Rediger</button></div>
   ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id), n = planOf(t, id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${n.sets} × ${n.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
@@ -197,10 +198,7 @@ function strength() {
   ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? muscles() : ''}`;
 }
 function health() {
-  const mon = weekStart(S.today), R = rows(), G = S.health;
-  /** @param {string} from @param {string} type */
-  const wk = (from, type) => S.log.filter((w) => w.type === type && w.date >= from && w.date < addDays(from, 7));
-  const km = (/** @type {string} */ d) => wk(d, 'lop').reduce((a, w) => a + (w.km || 0), 0), n = (/** @type {string} */ d) => wk(d, 'styrke').length, prev = addDays(mon, -7);
+  const R = rows(), G = S.health;
   /** @param {string} l @param {string|null} v @param {string} u @param {string} c @param {number} k */
   const trend = (l, v, u, c, k) => (v === null ? `<div class="trend off"><span class="arrow">${line('M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>–</b></span></div>` : `<div class="trend ${c}"><span class="arrow" role="img" aria-label="${k > 0 ? 'Opp' : k < 0 ? 'Ned' : 'Uendret'}">${line(k > 0 ? 'M5 15l7-7 7 7' : k < 0 ? 'M5 9l7 7 7-7' : 'M5 12h14', 20, 3.4)}</span><span><span class="trend-l">${l}</span><b>${v}<small>${u}</small></b></span></div>`);
   /** @param {string} l @param {string} c */
@@ -231,14 +229,14 @@ function health() {
     vo2 = `<div class="card"><div class="spread"><b>VO2-maks</b><span class="dim">Beregnet fra løpeturene</span></div><div class="h-big">${num(vo.v, 0)}</div>${c ? `<svg class="bars" width="100%" viewBox="0 0 326 80" role="img" aria-label="VO2-maks fra ${num(V[0].v, 0)} til ${num(vo.v, 0)}"><path d="${c.s}" stroke="var(--fg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--fg)" stroke="var(--s1)" stroke-width="2.5"></circle></svg><div class="spread axis"><span>${V.length > 1 ? `${shortDate(V[0].date)}, ${num(V[0].v, 0)}` : ''}</span><span>${shortDate(V[V.length - 1].date)}, ${num(V[V.length - 1].v, 0)}</span></div>` : ''}</div>`;
   }
   const rhr = nightTrend(R, 'resting_hr', S.today), hrv = nightTrend(R, 'hrv', S.today);
-  const before = vo && vo2Now(addDays(S.today, -56));
+  const before = vo && vo2Now(addDays(S.today, -56)), run = perWeek(S.log, S.today, (w) => (w.type === 'lop' ? w.km ?? 0 : 0)), lift = perWeek(S.log, S.today, (w) => (w.type === 'styrke' ? 1 : 0));
   const left = G?.expires ? daysBetween(S.today, G.expires) : null;
   const foot = !G ? 'Garmin er ikke koblet til' : G.error === 'key' ? 'Garmin-nøkkelen virker ikke. Lag en ny, og legg den inn i Supabase.' : left !== null && left <= 14 ? `Garmin-nøkkelen går ut ${left <= 0 ? 'nå' : 'om ' + left + (left === 1 ? ' dag' : ' dager')}. Lag en ny, og legg den inn i Supabase.` : '';
   const got = G?.syncedAt ? `Hentet fra Garmin ${dateKey(G.syncedAt) === S.today ? '' : shortDate(dateKey(G.syncedAt)) + ' '}kl. ${timeOf(G.syncedAt)}` : '';
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   const mine = S.server === false ? watchHealth() : null;
   return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${rest}${steps}${vo2}
-  <div class="h-trend spread"><h2>Trender</h2><button class="info" data-act="explain" aria-label="Forklaring">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 2)}</button></div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Løping', num(km(mon), 1), 'KM/UKE', 'run', km(mon) - km(prev))}${trend('Styrke', String(n(mon)), n(mon) === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', n(mon) - n(prev))}</div>
+  <div class="h-trend spread"><h2>Trender</h2><button class="info" data-act="explain" aria-label="Forklaring">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 2)}</button></div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Løping', num(run.v, 1), 'KM/UKE', 'run', run.dir)}${trend('Styrke', num(lift.v, 1), lift.v === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', lift.dir)}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 /** Én måling over tid, åpnet fra Helse. */

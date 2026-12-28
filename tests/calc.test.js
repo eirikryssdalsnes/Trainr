@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, ownNow, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, ownNow, perWeek, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -74,4 +74,10 @@ test('vekt lagt inn utenom øktene gjelder til øvelsen er trent igjen', () => {
 });
 test('tyngste sett, uten oppvarming', () => {
   assert.deepEqual(topSet([{ kg: 120, reps: 1, warm: true }, { kg: 80, reps: 8 }, { kg: 85, reps: 5 }, { kg: 85, reps: 6 }]), { kg: 85, reps: 6 }); assert.equal(topSet([]), undefined);
+});
+test('trend per uke: fire hele uker mot de fire før', () => {
+  const run = (/** @type {string} */ date, km = 10) => /** @type {any} */ ({ date, type: 'lop', km }), km = (/** @type {any} */ w) => w.km, T = '2026-12-28';
+  assert.deepEqual(perWeek([run('2026-10-01'), run('2026-11-10'), run('2026-12-01'), run('2026-12-28')], T, km), { v: 5, dir: 1 });
+  assert.deepEqual(perWeek([run('2026-10-01'), run('2026-11-10', 21), run('2026-12-05', 20)], T, km), { v: 5, dir: 0 });
+  assert.deepEqual(perWeek([run('2026-12-05', 20)], T, km), { v: 5, dir: 0 }); assert.deepEqual(perWeek([], T, km), { v: 0, dir: 0 });
 });
