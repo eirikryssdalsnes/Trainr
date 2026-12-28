@@ -1,9 +1,9 @@
 // De fire fanene.
-import { S, activeTemplates, fiveNow, formOf, insightOf, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
+import { S, activeTemplates, fiveNow, formOf, insightOf, isFavorite, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
 import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
-import { MUSCLES, exercise, shortName } from '../data/program.js';
+import { EXERCISES, MUSCLES, exercise, shortName } from '../data/program.js';
 import { clock, pace } from '../format.js';
 import { CLOSED } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
@@ -91,9 +91,13 @@ function planCard() {
   const mine = planOfWeek(weekStart(S.today)), n = planDone(mine, S.log).size;
   return `<button class="row plan-link" data-act="plan"><span class="grow"><b>Ukeplan</b><span class="s14">${mine.length ? `${n} av ${mine.length} gjort denne uka` : 'Ingenting planlagt denne uka'}</span></span>${line(D.right)}</button>`;
 }
+function liftCard() {
+  const n = Object.keys(EXERCISES).filter(isFavorite).length;
+  return `<button class="row plan-link" data-act="lifts"><span class="grow"><b>Øvelser</b><span class="s14">${n ? `${n} ${n === 1 ? 'favoritt' : 'favoritter'}` : 'Ingen favoritter'}</span></span>${line(D.right)}</button>`;
+}
 export function training() {
   return `<div class="screen" data-key="trening"><h1 class="alone">Trening</h1>
-  ${planCard()}
+  ${planCard()}${liftCard()}
   ${activeTemplates().map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[templateIcon(t)], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
   <div class="tpl-btns"><button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button><button class="tpl-btn" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}">Rediger</button></div>
   ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id), n = planOf(t, id); return `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(x.name)}</span><span class="sub">${n.sets} × ${n.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}

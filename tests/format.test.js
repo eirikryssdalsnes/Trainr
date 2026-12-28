@@ -27,7 +27,7 @@ test('øvelsene er gyldige, uten like navn eller ikoner', () => {
   const all = Object.entries(EXERCISES), uniq = (l) => assert.equal(new Set(l).size, l.length);
   uniq(all.map(([, x]) => x.name)); uniq(all.map(([id]) => JSON.stringify(I[id])));
   for (const [id, x] of all) assert.ok(MUSCLES.includes(x.muscle) && x.sets > 0 && x.reps > 0 && (x.kind === 'time' || x.step > 0), id);
-  assert.equal(all.filter(([, x]) => x.favorite).length, 19);
+  assert.equal(all.filter(([, x]) => x.favorite).length, 5);
 });
 test('navn kan ikke bli til kode', () => assert.equal(esc('<b>"'), '&#60;b&#62;&#34;'));
 test('alle øvelser har ikon', () => { for (const id of Object.keys(EXERCISES)) assert.ok(I[id], id); });

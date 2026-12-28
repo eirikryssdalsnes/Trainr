@@ -1,6 +1,6 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
-import { byTime, previous, trimPlan, working } from './calc.js';
+import { byTime, ownNow, previous, trimPlan, working, topSet } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
@@ -42,7 +42,9 @@ export const S = {
   /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
   /** Øvelsen som skal byttes ut. @type {number|null} */ swap: null,
   /** Settet som nettopp ble fullført, til bevegelsen. */ justDone: '',
-  /** Pausetid per øvelse. Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string}>} */ settings: {},
+  /** Pausetid per øvelse. own er vekten som er lagt inn utenom øktene. Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own}>} */ settings: {},
+  /** Siden med favorittøvelsene. */ lifts: false,
+  /** Vekten som legges inn der. @type {{id:string, kg:number|string|null, reps:number|string|null}|null} */ own: null,
   /** @type {Template[]} */ templates: [],
   /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, dirty:boolean}|null} */ tpl: null,
   /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null, brand?:string}|null} */ health: null,
@@ -124,20 +126,40 @@ const clean = (b) => b.exercises.map((e) => ({ id: e.id, sets: e.sets.filter((s)
 export const planOf = (t, id) => t.plan?.[id] ?? { sets: exercise(id).sets, reps: exercise(id).reps };
 /** Setter fylles ut fra forrige gang. Er øvelsen ny, er vekten tom. Er sett og reps valgt i den faste økten, gjelder de. @param {string} id @param {string} date @param {boolean} done @param {{sets:number, reps:number}} [plan] @returns {LiveExercise} */
 function prepare(id, date, done, plan) {
-  const x = exercise(id), p = previous(S.log, id, date);
+  const x = exercise(id), p = previous(S.log, id, date), own = ownNow(p, S.settings[id]?.own, date);
   /** @type {LiveSet[]} */ const old = p ? p.sets.map((s) => ({ kg: s.kg, reps: s.reps, ...(s.warm ? { warm: true } : {}), done })) : [];
   const warm = old.filter((s) => s.warm), sets = working(old), n = plan ? plan.sets : Math.max(sets.length, x.sets);
   while (sets.length < n) { const l = sets[sets.length - 1]; sets.push(l ? { ...l } : { kg: x.kind ? 0 : null, reps: plan?.reps ?? x.reps, done: false }); }
+  // Vekt lagt inn etter siste økt gjelder foran den.
+  if (own) for (const s of sets) { s.kg = own.kg; s.reps = own.reps; }
   if (plan && !done) for (const s of sets) s.reps = plan.reps;
   return { id, sets: [...warm, ...sets.slice(0, n)] };
 }
 /** @param {string} id */
 export const restOf = (id) => S.settings[id]?.rest ?? REST;
-const openPicker = () => { S.picking = true; S.swap = null; S.query = ''; S.muscle = 'Favoritter'; };
+const openPicker = () => { S.picking = true; S.swap = null; S.query = ''; S.muscle = S.lifts ? 'Alle' : 'Favoritter'; };
 /** @param {string} id */
 export const isFavorite = (id) => S.favorites[id] ?? !!exercise(id).favorite;
 /** @param {string} id */
 export function toggleFavorite(id) { S.favorites[id] = !isFavorite(id); guard(db.saveDoc('favorites', { marks: S.favorites })); draw(); }
+
+/** Det brukeren tar nå i en øvelse: lagt inn for hånd, eller tyngste sett i siste økt. @param {string} id @returns {{kg:number, reps:number, date:string, own:boolean}|null} */
+export function currentOf(id) {
+  const p = previous(S.log, id, S.today), own = ownNow(p, S.settings[id]?.own); if (own) return { ...own, own: true };
+  const s = p && topSet(p.sets); return s ? { kg: s.kg, reps: s.reps, date: p.date, own: false } : null;
+}
+/** @param {string} id */
+export function openOwn(id) { const c = currentOf(id), x = exercise(id); set({ own: { id, kg: c ? c.kg : x.kind ? 0 : null, reps: c ? c.reps : x.reps } }); }
+/** @param {'kg'|'reps'} field @param {number|string} v */
+export const setOwn = (field, v) => { if (S.own) { S.own[field] = v; draw(); } };
+/** @param {'kg'|'reps'} field @param {number} dir */
+export const stepOwn = (field, dir) => { if (S.own) setOwn(field, stepped(S.own.id, field, S.own[field], dir)); };
+export function saveOwn() {
+  const o = S.own; if (!o || !validSet({ kg: o.kg, reps: o.reps, done: false })) return;
+  S.settings[o.id] = { ...S.settings[o.id], own: { kg: Number(parse(o.kg)), reps: Number(parse(o.reps)), date: dateKey(), at: Date.now() } };
+  S.own = null; guard(db.saveDoc('settings', { map: S.settings })); draw();
+}
+export const dropFavorite = () => { const o = S.own; S.own = null; if (o) toggleFavorite(o.id); };
 
 // ---------- navigasjon ----------
 /** @param {string} tab */
@@ -225,12 +247,16 @@ export const setValue = (field, i, j, v) => edit((b) => {
   // Ny vekt følger med til de neste ufullførte settene. Reps gjør ikke det.
   if (b === S.session && field === 'kg') for (const q of sets.slice(j + 1)) if (!q.done && !q.warm === !sets[j].warm) q.kg = v;
 });
+/** Ett trykk på pluss eller minus. @param {string} id @param {'kg'|'reps'} field @param {number|string|null} v @param {number} dir */
+function stepped(id, field, v, dir) {
+  const x = exercise(id), cur = parse(v);
+  if (field === 'reps') return Math.max(1, Math.round(cur ?? 0) + dir * (x.kind === 'time' ? 5 : 1));
+  return cur === null ? (dir > 0 ? x.first : 0) : Math.max(0, Math.round((cur + dir * x.step) * 100) / 100);
+}
 /** @param {'kg'|'reps'} field @param {number} i @param {number} j @param {number} dir */
 export function stepValue(field, i, j, dir) {
   const b = live(); if (!b) return;
-  const x = exercise(b.exercises[i].id), cur = parse(b.exercises[i].sets[j][field]);
-  if (field === 'reps') return setValue('reps', i, j, Math.max(1, Math.round(cur ?? 0) + dir * (x.kind === 'time' ? 5 : 1)));
-  setValue('kg', i, j, cur === null ? (dir > 0 ? x.first : 0) : Math.max(0, Math.round((cur + dir * x.step) * 100) / 100));
+  setValue(field, i, j, stepped(b.exercises[i].id, field, b.exercises[i].sets[j][field], dir));
 }
 let lastDone = 0;
 /** @param {number} i @param {number} j */
@@ -272,7 +298,7 @@ export function removeSet(i) {
   fn();
 }
 /** @param {string} id */
-export const pickExercise = (id) => (S.tpl ? editTemplate((t) => { t.exercises.push(id); S.picking = false; }) : edit((b) => {
+export const pickExercise = (id) => (S.lifts ? toggleFavorite(id) : S.tpl ? editTemplate((t) => { t.exercises.push(id); S.picking = false; }) : edit((b) => {
   if (S.draft) settle(S.draft);
   if (S.swap !== null) {
     // Er noe alt gjort, beholdes det, og den nye øvelsen kommer rett etter.

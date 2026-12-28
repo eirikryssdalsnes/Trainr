@@ -8,13 +8,14 @@ export function layers() {
   if (S.tab !== 'idag') l.push('tab:idag');
   if (S.list) l.push('close-list');
   if (S.planWeek) l.push('plan-close');
+  if (S.lifts) l.push('lifts-close');
   if (S.vital) l.push('close-vital');
   if (S.detail) l.push('close-detail');
   if (S.explain) l.push('close-explain');
   if (S.draft) l.push('close-draft'); else if (S.session && !S.session.min) l.push('minimize');
   if (S.tpl) l.push('tpl-close');
-  if (S.picking && (S.tpl || S.draft || (S.session && !S.session.min))) l.push('close-picker');
-  if (S.more !== null) l.push('close-more'); else if (S.adding) l.push('close-add'); else if (S.planAdd) l.push('plan-add-close'); else if (S.planForm) l.push('plan-form-close'); else if (S.form) l.push('close-form');
+  if (S.picking && (S.lifts || S.tpl || S.draft || (S.session && !S.session.min))) l.push('close-picker');
+  if (S.more !== null) l.push('close-more'); else if (S.own) l.push('own-close'); else if (S.adding) l.push('close-add'); else if (S.planAdd) l.push('plan-add-close'); else if (S.planForm) l.push('plan-form-close'); else if (S.form) l.push('close-form');
   if (S.account) l.push('account-close');
   if (u) { l.push('watch-close'); if (u.view === 'guide') for (let i = 0; i <= u.step; i++) l.push('watch-step:-1'); }
   if (t) { l.push('intro-close'); for (let i = 0; i < t.step; i++) l.push('intro-step:-1'); }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, totals, trimPlan, zoneSum } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, ownNow, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -64,4 +64,14 @@ test('pulssoner summeres bare for løpeturer som har dem', () => {
   const r = (zones, type = 'lop') => w('a', '2026-12-01', null, { type, gm: { zones } });
   assert.deepEqual(zoneSum([r([1, 2, 3, 4, 5]), r([10, 0, 0, 0, 0]), r([9, 9, 9, 9, 9], 'annet'), r(undefined), w('b', '2026-12-01', null, { type: 'lop' })]), [11, 2, 3, 4, 5]);
   assert.equal(zoneSum([r(undefined)]), null);
+});
+
+test('vekt lagt inn utenom øktene gjelder til øvelsen er trent igjen', () => {
+  const own = { kg: 90, reps: 5, date: '2026-12-20', at: 2000 }, last = (/** @type {string} */ date, at = 1000) => ({ date, at });
+  assert.equal(ownNow(null, own), own); assert.equal(ownNow(last('2026-12-19'), own), own); assert.equal(ownNow(last('2026-12-21', 1), own), null);
+  assert.equal(ownNow(last('2026-12-20', 1000), own), own); assert.equal(ownNow(last('2026-12-20', 3000), own), null);
+  assert.equal(ownNow(null, own, '2026-12-19'), null); assert.equal(ownNow(null, undefined), null);
+});
+test('tyngste sett, uten oppvarming', () => {
+  assert.deepEqual(topSet([{ kg: 120, reps: 1, warm: true }, { kg: 80, reps: 8 }, { kg: 85, reps: 5 }, { kg: 85, reps: 6 }]), { kg: 85, reps: 6 }); assert.equal(topSet([]), undefined);
 });

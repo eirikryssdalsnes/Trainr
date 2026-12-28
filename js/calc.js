@@ -51,10 +51,16 @@ export function previous(log, exerciseId, date, editingId) {
   for (let i = (at >= 0 ? at : log.length) - 1; i >= 0; i--) {
     if (log[i].date > date) continue;
     const e = log[i].exercises.find((x) => x.id === exerciseId);
-    if (e && e.sets.length) return { sets: e.sets, date: log[i].date };
+    if (e && e.sets.length) { const w = log[i]; return { sets: e.sets, date: w.date, at: w.start ? w.start + w.durationSec * 1000 : w.createdAt }; }
   }
   return null;
 }
+
+/** @typedef {{kg:number, reps:number, date:string, at:number}} Own vekt brukeren har lagt inn utenom øktene */
+/** Vekten som er lagt inn utenom øktene, når den er nyere enn siste økt med øvelsen. @param {{date:string, at:number}|null} last @param {Own|undefined} own @param {string} [date] */
+export const ownNow = (last, own, date) => (own && !(date && own.date > date) && (!last || own.date > last.date || (own.date === last.date && own.at > last.at)) ? own : null);
+/** Tyngste sett, og flest reps når vekten er lik. @template {DoneSet} T @param {T[]} sets @returns {T|undefined} */
+export const topSet = (sets) => working(sets).reduce((/** @type {T|undefined} */ a, s) => (!a || s.kg > a.kg || (s.kg === a.kg && s.reps > a.reps) ? s : a), undefined);
 
 /** Resultat per økt for én øvelse, eldst først. @param {Workout[]} log @param {string} exerciseId */
 export const history = (log, exerciseId) => log.flatMap((w) => {
