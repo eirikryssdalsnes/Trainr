@@ -117,7 +117,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Hjemskjerm:** åpnes appen i nettleseren på telefon, vises først hvordan den legges på hjemskjermen. Vises til man trykker «Fortsett i nettleseren». På iPhone må det gjøres før man lager bruker, fordi hjemskjermen har egen lagring.
 
-**Intro:** fem steg man prøver selv (sett, kalender, ukeplan, graf, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker. Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
+**Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, graf, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 
 **I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 

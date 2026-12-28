@@ -1,9 +1,9 @@
-// Introen: fem steg der man prøver appen med eksempeltall. Ingenting av dette lagres.
+// Introen: en forside og fem steg der man prøver appen med eksempeltall. Ingenting av dette lagres.
 import { S } from '../state.js';
 import { getStatus } from '../sync/sync.js';
 import { STEPS, days } from '../intro.js';
 import { I } from '../data/icons.js';
-import { D, line, num, pic, round, stack } from './ui.js';
+import { D, line, logo, num, pic, round, stack } from './ui.js';
 
 const ring = `<span class="ring">${line(D.check, 14, 4)}</span>`;
 /** @typedef {NonNullable<typeof S.intro>} Intro */
@@ -35,14 +35,16 @@ const watch = () => `<div class="two i-watch"><div class="card"><span class="dis
 const next = (l = 'Neste') => `<button class="main b52" data-act="intro-step:1">${l}</button>`;
 /** @param {Intro} t @param {number} i @returns {{art:string, title:string, text:string, main:string}} */
 function part(t, i) {
-  if (i === 0) return { art: log(t), title: 'Logg sett for sett', text: t.done.length ? 'Pausen starter av seg selv. Neste gang er tallene fylt ut for deg.' : 'Juster vekt og reps, og trykk på Sett fullført. Prøv her.', main: next() };
-  if (i === 1) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se hva du gjorde. Glemte du å logge, legger du økten inn etterpå.', main: next() };
-  if (i === 2) return { art: plan(t), title: 'Planlegg uka', text: ['Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen for å se hva som skjer når den er gjort.', 'Økten får hake av seg selv når du har gjort den.'][t.plan], main: next() };
-  if (i === 3) return { art: graph(), title: 'Følg framgangen', text: 'Dra fingeren over grafen for å lese av. Du finner styrke, løping og helse under Utvikling.', main: next() };
+  if (i === 1) return { art: log(t), title: 'Logg sett for sett', text: t.done.length ? 'Pausen starter av seg selv. Neste gang er tallene fylt ut for deg.' : 'Juster vekt og reps, og trykk på Sett fullført. Prøv her.', main: next() };
+  if (i === 2) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se hva du gjorde. Glemte du å logge, legger du økten inn etterpå.', main: next() };
+  if (i === 3) return { art: plan(t), title: 'Planlegg uka', text: ['Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen for å se hva som skjer når den er gjort.', 'Økten får hake av seg selv når du har gjort den.'][t.plan], main: next() };
+  if (i === 4) return { art: graph(), title: 'Følg framgangen', text: 'Dra fingeren over grafen for å lese av. Du finner styrke, løping og helse under Utvikling.', main: next() };
   const on = getStatus().signedIn, has = S.server || S.link || S.brand;
   return { art: watch(), title: 'Koble til klokka', text: on ? (has ? 'Du kan bytte klokke når som helst under Bruker.' : 'Da kan øktene og søvnen komme av seg selv.') : 'Med en bruker kan øktene og søvnen komme av seg selv, og alt blir med hvis du bytter telefon.', main: on && has ? '<button class="main b52" data-act="intro-close">Kom i gang</button>' : `<button class="main b52" data-act="${on ? 'intro-watch' : 'intro-signup'}">${on ? 'Velg klokke' : 'Registrer deg'}</button><button class="no-btn" data-act="intro-later">Ikke nå</button>` };
 }
 export function intro() {
   const t = S.intro; if (!t) return '';
-  return stack({ key: 'intro', step: t.step, count: STEPS, dir: t.dir, back: 'intro-step:-1', close: 'intro-close', first: false }, (i) => { const p = part(t, i); return `<div class="i-art">${p.art}</div><div class="g-text"><h1>${p.title}</h1><p>${p.text}</p></div><div class="g-end">${p.main}</div>`; });
+  return stack({ key: 'intro', step: t.step, count: STEPS, dir: t.dir, back: 'intro-step:-1', close: 'intro-close', first: false, cover: true }, (i) => {
+    if (!i) return `<div class="i-hello">${logo()}<div class="g-text"><h1>Velkommen til Trainr</h1><p>Alle øktene dine på ett sted. Bli med på en kort gjennomgang, der du får prøve selv.</p></div></div><div class="g-end">${next('Vis meg appen')}<button class="no-btn" data-act="intro-close">Hopp over</button></div>`;
+    const p = part(t, i); return `<div class="i-art">${p.art}</div><div class="g-text"><h1>${p.title}</h1><p>${p.text}</p></div><div class="g-end">${p.main}</div>`; });
 }

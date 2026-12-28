@@ -2,7 +2,8 @@
 import { S, redraw, set } from './state.js';
 import * as db from './db.js';
 import { num } from './format.js';
-export const STEPS = 5;
+/** Forsiden og fem steg. */
+export const STEPS = 6;
 /** Eksempeluka i kalendersteget. @type {{name:string, icon:string, type?:'styrke'|'lop'|'annet', title?:string, big?:string, unit?:string}[]} */
 export const days = [{ name: 'Mandag', icon: 'lop', type: 'lop', title: 'Rolig løpetur', big: '6,2', unit: 'KM' }, { name: 'Tirsdag', icon: 'overkropp', type: 'styrke', title: 'Overkropp', big: '4 180', unit: 'KG' }, { name: 'Onsdag', icon: 'hvile' }, { name: 'Torsdag', icon: 'bein', type: 'styrke', title: 'Bein', big: '6 340', unit: 'KG' }, { name: 'Fredag', icon: 'hvile' }, { name: 'Lørdag', icon: 'ski', type: 'annet', title: 'Skitur', big: '14', unit: 'KM' }, { name: 'Søndag', icon: 'hvile' }];
 export const open = () => set({ account: null, intro: { step: 0, dir: 1, kg: 60, reps: 8, done: [], day: 1, plan: 0 } });
