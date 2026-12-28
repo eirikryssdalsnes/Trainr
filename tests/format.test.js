@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { clock, esc, num, parse, setsText } from '../js/format.js';
 import { source } from '../tools/build-sw.mjs';
-import { EXERCISES, MUSCLES, TEMPLATES } from '../js/data/program.js';
+import { EXERCISES, MUSCLES } from '../js/data/program.js';
 import { I } from '../js/data/icons.js';
 
 test('tall på norsk', () => {
@@ -30,5 +30,5 @@ test('øvelsene er gyldige, uten like navn eller ikoner', () => {
   assert.equal(all.filter(([, x]) => x.favorite).length, 19);
 });
 test('navn kan ikke bli til kode', () => assert.equal(esc('<b>"'), '&#60;b&#62;&#34;'));
-test('alle øvelser i faste økter finnes og har ikon', () => { for (const id of [...TEMPLATES.flatMap((t) => t.exercises), ...Object.keys(EXERCISES)]) assert.ok(EXERCISES[id] && I[id], id); });
+test('alle øvelser har ikon', () => { for (const id of Object.keys(EXERCISES)) assert.ok(I[id], id); });
 test('sw.js er oppdatert', () => assert.equal(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), source));

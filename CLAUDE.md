@@ -36,7 +36,7 @@ Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenska
 
 Filer:
 
-- `js/data/program.js`: øvelsene, og de faste øktene appen starter med
+- `js/data/program.js`: øvelsene
 - `js/data/icons.js`: figurene fra prototypen, og nye i samme stil
 - `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
@@ -121,13 +121,13 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 
-**Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (Overkropp, Bein, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
+**Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (faste økter, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
 
 **Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, hvordan økten føltes, notat og reps igjen per sett. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner og runder. Det som mangler, vises ikke. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes.
 
 **Hvordan økten føltes:** lett, middels eller tung (`feel`). Appen spør neste gang den åpnes etter en ny løpe- eller styrkeøkt, også når økten kommer fra Garmin. Den spør om én økt om gangen, bare om økter fra de siste tre dagene, og aldri mens noe annet er åpent. Lukkes spørsmålet, kommer det ikke igjen for den økten. Svaret kan settes og endres i øktdetaljene.
 
-**Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Overkropp og Bein er startoppsettet. Sletting må bekreftes og rører ikke loggede økter.
+**Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Appen starter uten faste økter (bestemt av Eirik 28. desember 2026). Sletting må bekreftes og rører ikke loggede økter.
 
 **Ukeplan:** egen side, åpnes øverst i Trening. Én uke om gangen, tolv uker tilbake og åtte fram. Planlegges med pluss på dagen: en fast økt, styrkeøkt, løping eller annet, med valgfri beskrivelse («6 km rolig»). En planlagt økt får hake når en økt av samme type er gjort samme dag. Styrkeøkter i dag kan startes derfra. En tom uke kan fylles med «Kopier uka før». Planen vises ikke på I dag eller i Kalender.
 

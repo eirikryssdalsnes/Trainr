@@ -2,7 +2,7 @@
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
 import { byTime, previous, toRate, trimPlan, working } from './calc.js';
 import { parse } from './format.js';
-import { TEMPLATES, exercise } from './data/program.js';
+import { exercise } from './data/program.js';
 import * as db from './db.js';
 import { ANDROID, INSTALLED, IOS } from './platform.js';
 
@@ -29,7 +29,7 @@ export const S = {
   /** @type {Session|null} */ session: null,
   /** @type {Draft|null} */ draft: null,
   tab: 'idag', today, day: today, month: today.slice(0, 7),
-  openTemplate: 'overkropp', dev: 'styrke',
+  openTemplate: '', dev: 'styrke',
   /** @type {string|null} */ lift: null,
   metric: 'rm', period: 91, runMetric: 'km', runPeriod: 13, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
@@ -38,7 +38,7 @@ export const S = {
   /** Øvelsen som skal byttes ut. @type {number|null} */ swap: null,
   /** Settet som nettopp ble fullført, til bevegelsen. */ justDone: '',
   /** Pausetid per øvelse. Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string}>} */ settings: {},
-  /** @type {Template[]} */ templates: TEMPLATES,
+  /** @type {Template[]} */ templates: [],
   /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, dirty:boolean}|null} */ tpl: null,
   /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null, brand?:string}|null} */ health: null,
   /** Klokka brukeren har valgt. @type {import('./watch/watch.js').Brand|null} */ brand: null,
@@ -78,7 +78,7 @@ const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.unrated = d.unrated; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); checkForgotten();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.unrated = d.unrated; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); checkForgotten();
     if (!d.installSkipped && !INSTALLED && (IOS || ANDROID) && !S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) S.install = true;
     // Vises én gang for alle, men aldri midt i en økt eller når man kommer tilbake fra Polar eller WHOOP.
     if (!d.introSeen && !S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) S.intro = { step: 0, dir: 0, kg: 60, reps: 8, done: [], day: 1, plan: 0 };
@@ -87,7 +87,7 @@ export async function init() {
   S.ready = true; draw();
 }
 /** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
-export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); draw(); }
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey(); S.opened = Date.now();

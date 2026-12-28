@@ -109,12 +109,6 @@ export const EXERCISES = {
   kabelrotasjon: x('Kabelrotasjon', 'Mage', 2.5, 5, 3, 12, { also: 'woodchop' }),
 };
 
-/** Startoppsettet. Endres i appen under Trening, og lagres da på brukeren. @type {Template[]} */
-export const TEMPLATES = [
-  { id: 'overkropp', name: 'Overkropp', icon: 'overkropp', exercises: ['benk', 'skra', 'nedtrekk', 'skulder', 'curl'] },
-  { id: 'bein', name: 'Bein', icon: 'kneboy', exercises: ['kneboy', 'beinpress', 'legcurl', 'tahev'] },
-];
-
 export const MUSCLES = ['Bryst', 'Rygg', 'Skuldre', 'Biceps', 'Triceps', 'Bein', 'Mage'];
 
 /** Tåler at en øvelse er fjernet fra lista, så gammel historikk fortsatt vises. @param {string} id @returns {Exercise} */
