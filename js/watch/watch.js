@@ -14,8 +14,8 @@ import { addDays, dateKey, daysBetween } from '../dates.js';
 /** @typedef {{brand:Brand, v4?:boolean, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
 const AGE = 30 * 60000, SOON = 60000;
-/** Bygget, men ikke åpnet ennå. Fjernes når det er prøvd med en ekte bruker. @type {Brand[]} */
-export const CLOSED = ['polar'];
+/** Klokker som er stengt for nye. Ingen nå. @type {Brand[]} */
+export const CLOSED = [];
 /** Stengt for nye. Den som alt er koblet til, kan koble til på nytt, og Eirik kan prøve innloggingen. @param {Brand} b */
 export const closed = (b) => CLOSED.includes(b) && !S.server && S.link?.brand !== b;
 /** Hvor mange steg veiledningen har. @type {Record<Brand, number>} */
