@@ -28,8 +28,23 @@ export const typeOf = (key = '') => (key.includes('running') ? 'lop' : key === '
 export function metrics(a) {
   const v = { elev: int(a.elevationGain), load: int(a.activityTrainingLoad), cad: int(a.averageRunningCadenceInStepsPerMinute), effect: a.trainingEffectLabel && a.trainingEffectLabel !== 'UNKNOWN' ? a.trainingEffectLabel : null };
   const zones = [1, 2, 3, 4, 5].map((n) => int(a[`hrTimeInZone_${n}`]) ?? 0);
-  return Object.fromEntries(Object.entries({ ...v, zones: zones.some((z) => z) ? zones : null }).filter(([, x]) => x !== null));
+  const out = Object.fromEntries(Object.entries({ ...v, zones: zones.some((z) => z) ? zones : null }).filter(([, x]) => x !== null)), key = a.activityType?.typeKey ?? '';
+  if (typeOf(key) !== 'lop') return out;
+  // Bakkejustert tempo i sekunder per km. null når klokka ikke har regnet det ut, så det ikke letes etter igjen.
+  const gap = pos(a.avgGradeAdjustedSpeed); return { ...out, gap: gap ? Math.round(1000 / gap) : null, ...(/treadmill|indoor|virtual/.test(key) ? { in: 1 } : {}) };
 }
+/** Mangler økten tall fra Garmin? */
+export const lacksMetrics = (w) => !w.deletedAt && !!w.garminActivityId && (!w.gm || (w.type === 'lop' && w.gm.gap === undefined));
+/** Løpeturer ute som mangler temperatur, nyeste først. */
+export const needTemp = (workouts) => workouts.filter((w) => !w.deletedAt && w.type === 'lop' && w.garminActivityId && w.gm && !w.gm.in && w.gm.temp === undefined).sort((a, b) => b.start - a.start);
+/** Adressen til været midt i turen, eller null uten sted. Stedet rundes av til omtrent 10 km. Ferske turer ligger bare i varselet. */
+export function weatherUrl(a, now) {
+  const { startLatitude: la, startLongitude: lo } = a; if (typeof la !== 'number' || typeof lo !== 'number') return null;
+  const at = utc(a.startTimeGMT) + (a.duration ?? 0) * 500, day = new Date(at).toISOString().slice(0, 10);
+  return { at, url: `https://${now - at < 60 * 864e5 ? 'api.open-meteo.com/v1/forecast' : 'archive-api.open-meteo.com/v1/archive'}?latitude=${la.toFixed(1)}&longitude=${lo.toFixed(1)}&start_date=${day}&end_date=${day}&hourly=temperature_2m&timezone=GMT` };
+}
+/** Temperaturen i nærmeste time, i hele grader. */
+export function tempAt(data, at) { const v = data?.hourly?.temperature_2m?.[Math.min(23, Math.round((at % 864e5) / 36e5))]; return typeof v === 'number' ? Math.round(v) : null; }
 /** Runder som [km, sekunder, snittpuls, 1 ved pause]. Tom liste når det bare er én. Korte rester på under fem sekunder tas ikke med. */
 export function lapsOf(list) {
   const l = list.filter((x) => x.s >= 5).map((x) => [Math.round((x.m ?? 0) / 10) / 100, Math.round(x.s), int(x.hr), ...(x.rest ? [1] : [])]);
@@ -38,7 +53,7 @@ export function lapsOf(list) {
 /** Legger tall fra Garmin på økter som mangler dem. updatedAt økes med ett, så det Eirik endrer på telefonen alltid vinner. */
 export const addMetrics = (activities, workouts) => {
   const by = new Map(activities.map((a) => [String(a.activityId), a]));
-  return workouts.flatMap((w) => { const a = !w.deletedAt && !w.gm && w.garminActivityId ? by.get(w.garminActivityId) : null; return a ? [{ ...w, gm: metrics(a), updatedAt: w.updatedAt + 1 }] : []; });
+  return workouts.flatMap((w) => { const a = lacksMetrics(w) ? by.get(w.garminActivityId) : null; return a ? [{ ...w, gm: { ...w.gm, ...(w.type === 'lop' ? { gap: null } : {}), ...metrics(a) }, updatedAt: w.updatedAt + 1 }] : []; });
 };
 /** Løpeturer som mangler runder, nyeste først. */
 export const needLaps = (workouts, from) => workouts.filter((w) => !w.deletedAt && w.type === 'lop' && w.garminActivityId && !w.laps && w.start >= from).sort((a, b) => b.start - a.start);

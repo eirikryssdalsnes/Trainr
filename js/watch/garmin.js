@@ -1,5 +1,5 @@
 // Henter fra Garmin med brukerens egen nøkkel. Kjøres på telefonen. Samme oversettelse som serveren bruker for Eirik.
-import { dailyRows, heartRate, lapsOf, needLaps, planWorkouts } from '../../supabase/functions/garmin/map.js';
+import { addMetrics, dailyRows, heartRate, lacksMetrics, lapsOf, needLaps, planWorkouts } from '../../supabase/functions/garmin/map.js';
 import { fitLaps, unzip } from '../../supabase/functions/garmin/fit.js';
 import { Problem } from './problem.js';
 /** @typedef {import('../calc.js').Workout} Workout */
@@ -49,13 +49,20 @@ export async function pull(get, first, store, now = Date.now()) {
   const hrv = (await extra(`/hrv-service/hrv/daily/${from}/${today}`))?.hrvSummaries ?? [], vo2 = (await extra(`/metrics-service/metrics/maxmet/daily/${from}/${today}`)) ?? [];
   await store.health(/** @type {Day[]} */ (/** @type {any} */ (dailyRows)({ days, sleep, hrv, vo2 })));
 
+  // Mangler eldre turer bakkejustert tempo, hentes hele lista én gang til.
+  const whole = first || (await store.workouts()).some((w) => own(w) && lacksMetrics(w));
   /** @type {any[]} */ const activities = [];
   for (let start = 0; ; start += 100) {
-    const page = (await get(`/activitylist-service/activities/search/activities?start=${start}&limit=100${first ? '' : `&startDate=${from}&endDate=${to}`}`)) ?? [];
+    const page = (await get(`/activitylist-service/activities/search/activities?start=${start}&limit=100${whole ? '' : `&startDate=${from}&endDate=${to}`}`)) ?? [];
     activities.push(...page); if (page.length < 100 || start > 3000) break;
   }
   await store.save(/** @type {Workout[]} */ (planWorkouts(activities, await store.workouts(), now)));
   await store.history();
+  if (whole) {
+    const had = await store.workouts(), next = /** @type {Workout[]} */ (addMetrics(activities, had)), got = new Set(next.map((w) => w.id));
+    // Turer som ikke lenger finnes hos Garmin, merkes, så det ikke letes igjen hver gang.
+    await store.save([...next, ...had.filter((w) => own(w) && lacksMetrics(w) && !got.has(w.id)).map((w) => ({ ...w, gm: { ...w.gm, gap: null }, updatedAt: w.updatedAt + 1 }))]);
+  }
 
   // Puls gjennom økten og runder tar flere kall, så de hentes for noen økter om gangen, nyeste først.
   const mine = (await store.workouts()).filter((w) => own(w) && !w.deletedAt && w.garminActivityId && w.start).sort((a, b) => Number(b.start) - Number(a.start));

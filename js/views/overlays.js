@@ -1,5 +1,6 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { S, activeTemplates, isFavorite, live, planMoves, planOf, planOfWeek, rating, restOf, templateIcon, validTemplate, validForm, validSet } from '../state.js';
+import { S, activeTemplates, insightOf, isFavorite, live, planClashes, planMoves, planOf, planOfWeek, rating, restOf, templateIcon, validTemplate, validForm, validSet } from '../state.js';
+import { flatPace } from '../form.js';
 import { planDone, previous, volume, working } from '../calc.js';
 import { DAYS, MONTHS, addDays, dayDate, daysBetween, parts, longDate, shortDate, timeOf, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
@@ -31,16 +32,20 @@ export function detail() {
   else if (w.km) stats.push(stat('Distanse', big, unit, 'type'), stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/KM'));
   if (w.avgHr) stats.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
   const g = w.gm ?? {};
+  // Bakkejustert tempo vises bare når det skiller seg fra det vanlige.
+  if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stats.push(stat('På flat vei', pace(g.gap), '/KM'));
   if (g.elev && w.type !== 'styrke') stats.push(stat('Høydemeter', num(g.elev), 'M'));
+  if (typeof g.temp === 'number') stats.push(stat('Temperatur', num(g.temp), '°C'));
   if (g.cad && w.type === 'lop') stats.push(stat('Kadens', g.cad, 'STEG/MIN'));
   if (g.load) stats.push(stat('Belastning', num(g.load)));
   if (g.effect && EFFECT[g.effect]) stats.push(stat('Trente mest', EFFECT[g.effect], '', 'word'));
   const from = w.localStart || (w.start ? timeOf(w.start) : ''), to = from && timeOf(Date.UTC(2026, 0, 1, +from.slice(0, 2) - 1, +from.slice(3)) + w.durationSec * 1000);
   const time = from ? ` ${from}–${to}` : ', logget manuelt', origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
+  const said = insightOf(w);
   return `<div class="full detail page t-${w.type}" data-key="${w.id}" data-back="close-detail">
   <div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span class="mid">${longDate(w.date, S.today)}</span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
   <div class="d-head"><span class="disc big">${pic(workoutIcon(w), 48)}</span><div class="grow"><h1>${esc(w.name)}</h1><div class="dim15">${DAYS[weekday(w.date)]}${time}${origin}</div></div></div>
-  <div class="d-stats line">${stats.join('')}</div>
+  ${said ? `<p class="said">${esc(said)}</p>` : ''}<div class="d-stats line">${stats.join('')}</div>
   <div class="line feel-l"><span>Hvordan føltes økten?</span><div class="feels">${FEELS.map(([k, l]) => `<button class="${w.feel === k ? 'on' : ''}" data-act="feel:${w.id}:${w.feel === k ? '' : k}" aria-pressed="${w.feel === k}">${l}</button>`).join('')}</div></div>
   ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && w.exercises.length ? `<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}${working(e.sets).some((s) => s.rir !== undefined) ? `<em>${working(e.sets).map((s) => (s.rir === undefined ? '–' : rirText(s.rir))).join(', ')} igjen</em>` : ''}</span></div>`).join('')}</div>` : ''}</div>`;
 }
@@ -59,15 +64,16 @@ export function list() {
   <div class="l-rows" data-key="${l.type}">${rows || '<div class="empty">Ingen økter</div>'}${all.length > l.n ? '<button class="wide" data-act="list-more">Vis flere</button>' : ''}</div></div>`;
 }
 
+const CLASH = `<span class="clash">${line('M12 7v6.500M12 17v.01', 16, 3)}Tung beinøkt dagen før</span>`;
 /** Ukeplanen: én linje per dag, med hake på det som er gjort. */
 export function weekPlan() {
   const mon = S.planWeek; if (!mon) return '';
-  const mine = planOfWeek(mon), done = planDone(mine, S.log), end = addDays(mon, 6), off = daysBetween(weekStart(S.today), mon) / 7;
+  const mine = planOfWeek(mon), done = planDone(mine, S.log), clash = planClashes(), end = addDays(mon, 6), off = daysBetween(weekStart(S.today), mon) / 7;
   const range = `${mon.slice(0, 7) === end.slice(0, 7) ? parts(mon).d + '.' : shortDate(mon)}–${shortDate(end)}`, title = off === 0 ? 'Denne uka' : off === 1 ? 'Neste uke' : off === -1 ? 'Forrige uke' : range;
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = addDays(mon, i), items = mine.filter((p) => p.date === d);
     return `<div class="pl-day"><div class="spread"><span class="${d === S.today ? 'pl-now' : ''}"><b>${DAYS[weekday(d)]}</b> <span class="dim">${shortDate(d)}</span></span>${d >= S.today ? `<button class="round" data-act="plan-add:${d}" aria-label="Planlegg ${DAYS[weekday(d)].toLowerCase()}">${line(D.plus)}</button>` : ''}</div>
-    ${items.map((p) => { const ok = done.has(p.id), name = activeTemplates().find((t) => t.id === p.templateId)?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p)), go = !ok && d === S.today && p.type === 'styrke' && !S.session; return `<div class="pl-row t-${p.type}"><button class="pl-item" data-act="plan-edit:${p.id}" aria-label="${esc(name)}${ok ? ', gjort' : ''}"><span class="disc s42">${pic(workoutIcon(w), 34)}</span><span class="grow"><b>${esc(name)}</b>${p.detail ? `<span class="s14">${esc(p.detail)}</span>` : ''}</span></button>${go ? `<button class="play" data-act="begin:${activeTemplates().some((t) => t.id === p.templateId) ? p.templateId : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ok ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`; }).join('')}</div>`;
+    ${items.map((p) => { const ok = done.has(p.id), name = activeTemplates().find((t) => t.id === p.templateId)?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p)), go = !ok && d === S.today && p.type === 'styrke' && !S.session; return `<div class="pl-row t-${p.type}"><button class="pl-item" data-act="plan-edit:${p.id}" aria-label="${esc(name)}${ok ? ', gjort' : ''}"><span class="disc s42">${pic(workoutIcon(w), 34)}</span><span class="grow"><b>${esc(name)}</b>${p.detail ? `<span class="s14">${esc(p.detail)}</span>` : ''}${!ok && d >= S.today && clash.has(p.id) ? CLASH : ''}</span></button>${go ? `<button class="play" data-act="begin:${activeTemplates().some((t) => t.id === p.templateId) ? p.templateId : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ok ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`; }).join('')}</div>`;
   }).join('');
   return `<div class="full detail page" data-key="plan" data-back="plan-close"><div class="bar84">${round('plan-close', 'Tilbake', D.left)}<span class="mid t17">Ukeplan</span></div>
   <div class="spread pl-top"><div><h1>${title}</h1><div class="dim15">${title === range ? '' : range + (mine.length ? ', ' : '')}${mine.length ? `${done.size} av ${mine.length} gjort` : ''}</div></div><div class="gap8"><button class="round" data-act="plan-week:-1" aria-label="Forrige uke"${planMoves(-1) ? '' : ' disabled'}>${line(D.left)}</button><button class="round" data-act="plan-week:1" aria-label="Neste uke"${planMoves(1) ? '' : ' disabled'}>${line(D.right)}</button></div></div>
@@ -153,9 +159,11 @@ export function sheets() {
     return sheet('Planlegg økt', dayDate(S.planAdd, S.today), 'plan-add-close', activeTemplates().map((t) => o(t.name, 'Fast økt', 'styrke', templateIcon(t), 'plan-new:styrke:' + t.id)).join('') + o('Styrkeøkt', 'Skriv selv hva', 'styrke', 'curl', 'plan-new:styrke:') + o('Løping', 'Rolig, langtur eller intervaller', 'lop', 'lop', 'plan-new:lop:') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'plan-new:annet:'), '');
   }
   const p = S.planForm;
-  if (p) return sheet(p.id ? 'Planlagt økt' : 'Planlegg økt', dayDate(p.date, S.today), 'plan-form-close', `${p.templateId ? '' : `<label>Navn<input data-input="plan:name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label>`}<label>Beskrivelse (valgfritt)<input data-input="plan:detail" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${p.type === 'lop' ? '6 km rolig' : ''}" value="${esc(p.detail)}"></label><label>Dato<input type="date" data-input="plan:date" value="${p.date}"></label><button class="main b52" data-act="plan-save"${p.name.trim() ? '' : ' disabled'}>Lagre</button>${p.id ? '<button class="danger" data-act="plan-drop">Fjern fra planen</button>' : ''}`, 'form');
+  if (p) return sheet(p.id ? 'Planlagt økt' : 'Planlegg økt', dayDate(p.date, S.today), 'plan-form-close', `${p.templateId ? '' : `<label>Navn<input data-input="plan:name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label>`}<label>Beskrivelse (valgfritt)<input data-input="plan:detail" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${p.type === 'lop' ? '6 km rolig' : ''}" value="${esc(p.detail)}"></label><label>Dato<input type="date" data-input="plan:date" value="${p.date}"></label>${p.date >= S.today && planClashes(p).has(p.id) ? CLASH : ''}<button class="main b52" data-act="plan-save"${p.name.trim() ? '' : ' disabled'}>Lagre</button>${p.id ? '<button class="danger" data-act="plan-drop">Fjern fra planen</button>' : ''}`, 'form');
   const r = rating();
   if (r) return `<div class="slot" data-key="rate-${r.id}">${sheet('Hvordan føltes økten?', `${esc(r.name)}, ${when(r.date, S.today).toLowerCase()}`, 'rate-skip', `<div class="feels big">${FEELS.map(([k, l]) => `<button data-act="rate:${k}">${l}</button>`).join('')}</div>`, '')}</div>`;
+  const told = S.told && S.log.find((w) => w.id === S.told), said = told && insightOf(told);
+  if (told && said) return `<div class="slot" data-key="told">${sheet(esc(told.name), when(told.date, S.today), 'told-close', `<p class="said">${esc(said)}</p><button class="main b52" data-act="told-open">Se økten</button>`, 'form')}</div>`;
   const f = S.form; if (!f) return '';
   /** @param {string} l @param {'name'|'km'|'min'} k @param {string} mode */
   const field = (l, k, mode) => `<label>${l}<input data-input="form:${k}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="${k === 'name' ? 60 : 7}" value="${esc(f[k])}"></label>`;

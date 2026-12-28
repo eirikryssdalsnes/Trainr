@@ -1,7 +1,9 @@
 // De fire fanene.
-import { S, activeTemplates, planOf, planOfWeek, templateIcon } from '../state.js';
+import { S, activeTemplates, formOf, planOf, planOfWeek, templateIcon } from '../state.js';
 import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
+import { SURE } from '../form.js';
+import { effortSince, setText } from '../insight.js';
 import { I } from '../data/icons.js';
 import { MUSCLES, exercise, shortName } from '../data/program.js';
 import { pace } from '../format.js';
@@ -100,6 +102,22 @@ const cursor = (color) => `<g class="cur"><path stroke="var(--fg3)" stroke-width
 const GRID = '<path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path>';
 /** @param {{from:string, to:string}} w */
 const weekName = (w) => (w.from.slice(0, 7) === w.to.slice(0, 7) ? `${parts(w.from).d}.–${shortDate(w.to)}` : `${shortDate(w.from)}–${shortDate(w.to)}`);
+/** '2026-2' som 'apr.–juni 2026' @param {string} key */
+const quarterName = (key) => { const [y, q] = key.split('-'); return `${['jan.–mars', 'apr.–juni', 'juli–sep.', 'okt.–des.'][+q - 1]} ${y}`; };
+/** Tempo ved samme puls, per kvartal. Streken gjennom hvert punkt er usikkerheten. */
+function samePulse() {
+  if (!S.log.some((w) => w.type === 'lop' && w.avgHr && !w.gm?.in)) return '';
+  const f = formOf(), P = (f?.periods ?? []).slice(-8), title = '<h2 class="h-hist">Tempo ved samme puls</h2>';
+  if (!f || P.length < 2) return `${title}<div class="empty">Vises når du har to kvartaler med minst seks turer med puls</div>`;
+  const last = P[P.length - 1], lo = Math.min(...P.map((p) => p.pace - SURE * p.se)), hi = Math.max(...P.map((p) => p.pace + SURE * p.se)), y = (/** @type {number} */ v) => 14 + (v - lo) / (hi - lo || 1) * 122;
+  const xy = P.map((p, i) => [16 + i / (P.length - 1) * 294, y(p.pace)]), end = xy[xy.length - 1];
+  // Mot samme tid i fjor når den finnes, og mot den første i grafen.
+  const [yr, q] = last.key.split('-'), before = [...new Set([P.find((p) => p.key === `${+yr - 1}-${q}`), P[0]])].filter((p) => p && p !== last);
+  const rows = before.map((p) => { const c = f.change(/** @type {typeof last} */ (p), last), n = Math.round(Math.abs(c.d)); return `<div class="spread"><span class="sub2">Siden ${quarterName(/** @type {typeof last} */ (p).key)}</span><span>${c.sure ? `${n} sek ${c.d < 0 ? 'raskere' : 'saktere'}` : 'Ingen tydelig endring'}</span></div>`; }).join('');
+  return `${title}<div class="card runs"><div class="spread base"><span class="dim15 at">Puls ${f.hr}, ${f.km} km${f.flat ? ', flatt' : ''}${f.weather ? ', 15 °C' : ''}</span><span class="delta">${pace(last.pace)} /km</span></div>
+  <svg class="chart" width="100%" viewBox="0 0 326 150" ${points(xy, P.map((p) => `${pace(p.pace)} ±${Math.round(SURE * p.se)} s, ${quarterName(p.key)}`))} role="img" aria-label="Tempo ved puls ${f.hr}, fra ${pace(P[0].pace)} til ${pace(last.pace)} per km">${GRID}<path d="${P.map((p, i) => `M${xy[i][0].toFixed(1)} ${y(p.pace - SURE * p.se).toFixed(1)}V${y(p.pace + SURE * p.se).toFixed(1)}`).join('')}" stroke="var(--run)" stroke-opacity="0.35" stroke-width="7" stroke-linecap="round"></path><path d="M${xy.map((c) => c.map((n) => n.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="var(--run)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${end[0]}" cy="${end[1].toFixed(1)}" r="5.5" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('run')}</svg>
+  <div class="spread axis"><span>${quarterName(P[0].key)}</span><span>${quarterName(last.key)}</span></div><div class="since">${rows}</div>${S.log.some((w) => typeof w.gm?.temp === 'number') ? '<a class="credit" href="https://open-meteo.com/" target="_blank" rel="noopener">Værdata fra Open-Meteo</a>' : ''}</div>`;
+}
 function running() {
   if (!S.log.some((w) => w.type === 'lop' && w.km)) return empty('Ingen løpeturer ennå');
   const W = runWeeks(S.log, S.today, S.runPeriod), now = W[W.length - 1], four = runSum(S.log.filter((w) => w.date > addDays(S.today, -28) && w.date <= S.today)), all = runSum(S.log.filter((w) => w.date >= W[0].from)), k = S.runMetric;
@@ -124,9 +142,15 @@ function running() {
   <div class="card runs"><div class="spread"><div class="metric">${choice('Km', 'run-metric:km', k === 'km')}${choice('Tempo', 'run-metric:pace', k === 'pace')}${choice('Puls', 'run-metric:hr', k === 'hr')}</div><span class="delta">${head}</span></div>
   ${graph ? `${graph}<div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${mid}</span><span>Denne uka</span></div>` : '<div class="chart-empty">Ingen data i perioden</div>'}
   <div class="periods">${[[13, '3 mnd'], [26, '6 mnd'], [52, '1 år']].map(([n, l]) => choice(String(l), 'run-period:' + n, S.runPeriod === n)).join('')}</div></div>
-  ${zones ? `<h2 class="h-hist">Pulssoner siste 4 uker</h2><div class="card">${zoneBars(zones)}</div>` : ''}
+  ${samePulse()}${zones ? `<h2 class="h-hist">Pulssoner siste 4 uker</h2><div class="card">${zoneBars(zones)}</div>` : ''}
   <div class="spread head"><h2>Siste turer</h2><button class="link" data-act="list:lop">Vis alle</button></div>
   ${S.log.filter((w) => w.type === 'lop').slice(-5).reverse().map((w) => row(w, `${w.km ? pace(w.durationSec / w.km) + ' /km<br>' : ''}${when(w.date, S.today)}`)).join('')}`;
+}
+/** Samme vekt i samme sett, først og sist i perioden. @param {string} id */
+function sameWeight(id) {
+  const e = effortSince(S.log, id, addDays(S.today, -S.period + 1)); if (!e) return '';
+  const kind = exercise(id).kind, n = Math.round(Math.abs(e.diff)), line = (/** @type {string} */ d, /** @type {import('../calc.js').DoneSet} */ s) => `<div class="spread"><span class="sub2">${longDate(d, S.today)}</span><span>${setText(s, kind)}</span></div>`;
+  return `<div class="spread effort"><h2 class="h-hist">Samme ${kind ? 'sett' : 'vekt'}</h2><b>${e.clear && n ? `${n} ${n === 1 ? 'rep' : 'reps'} ${e.diff > 0 ? 'sterkere' : 'svakere'}` : 'Ingen tydelig endring'}</b></div><div class="card hist">${line(e.to, e.top.now)}${line(e.from, e.top.before)}</div>`;
 }
 /** Hver øvelse teller for hovedmuskelen sin. */
 function muscles() {
@@ -151,7 +175,7 @@ function strength() {
   ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, pts.map((q) => `${num(q.v, 0)} ${unit}, ${shortDate(q.date)}`))} role="img" aria-label="${esc(exercise(id).name)} fra ${pts[0].v} til ${pts[pts.length - 1].v} ${unit}">${GRID}<path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('ac')}</svg>
   <div class="spread axis"><span>${shortDate(pts[0].date)}</span><span>${c.lo === c.hi ? num(c.lo, 0) : num(c.lo, 0) + '–' + num(c.hi, 0)} ${unit}</span><span>${pts.length > 1 ? shortDate(pts[pts.length - 1].date) : ''}</span></div>` : `<div class="chart-empty">${H.length ? 'Ingen økter i perioden' : 'Ingen økter ennå'}</div>`}
   <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([k, l]) => choice(String(l), 'period:' + k, S.period === k)).join('')}</div></div>
-  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? muscles() : ''}`;
+  ${sameWeight(id)}${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? muscles() : ''}`;
 }
 function health() {
   const mon = weekStart(S.today), R = rows(), G = S.health;

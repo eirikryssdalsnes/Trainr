@@ -1,6 +1,6 @@
 // Henter egne data fra Garmin og legger dem i databasen. Kalles av tidsplanen hver time, og av appen når den åpnes.
 // Garmin-nøkkelen ligger bare som hemmeligheten GARMIN_API_KEY. Den skrives aldri til logg eller svar.
-import { addMetrics, dailyRows, heartRate, lapsOf, needLaps, planWorkouts } from './map.js';
+import { addMetrics, dailyRows, heartRate, lacksMetrics, lapsOf, needLaps, needTemp, planWorkouts, tempAt, weatherUrl } from './map.js';
 import { fitLaps, unzip } from './fit.js';
 
 const HOST = 'https://personal.connectapi.garmin.com';
@@ -9,6 +9,7 @@ const APP = 'https://eirikryssdalsnes.github.io';
 const CORS = { 'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST', Vary: 'Origin' };
 const DAY = 864e5, FRESH = 60000;
 const LAPS_FROM = Date.UTC(2025, 0, 1), LAPS_MAX = 20; // runder hentes for noen turer om gangen
+const TEMP_MAX = 60, TEMP_AT_ONCE = 4; // værtjenesten tar bare noen få kall samtidig
 // deno-lint-ignore no-explicit-any
 type Any = any;
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -84,10 +85,24 @@ async function run(user: string, state: Any) {
   // Eldre økter får tallene fra rådataene som alt er lagret.
   const all = new Map<string, Any>(existing.map((w) => [w.id, w])), out = new Map<string, Any>(), put = (w: Any) => { all.set(w.id, w); out.set(w.id, w); };
   plan.forEach(put);
-  const lack = [...all.values()].filter((w) => !w.deletedAt && !w.gm && w.garminActivityId).map((w) => w.garminActivityId);
+  const lack = [...all.values()].filter(lacksMetrics).map((w) => w.garminActivityId);
   for (let i = 0; i < lack.length; i += 100) {
     const rows = await db(`/rest/v1/garmin_raw?select=data&user_id=eq.${user}&kind=eq.activity&key=in.(${lack.slice(i, i + 100).join(',')})`);
     addMetrics(rows.map((x: Any) => x.data), [...all.values()]).forEach(put);
+  }
+  // Temperaturen under løpeturene. Feiler det, prøves det igjen neste gang.
+  const cold = needTemp([...all.values()]).slice(0, TEMP_MAX), places = new Map<string, Any>(); let temps = 0;
+  if (cold.length) (await db(`/rest/v1/garmin_raw?select=data&user_id=eq.${user}&kind=eq.activity&key=in.(${cold.map((w) => w.garminActivityId).join(',')})`)).forEach((x: Any) => places.set(String(x.data.activityId), x.data));
+  for (let i = 0, stop = false; i < cold.length && !stop; i += TEMP_AT_ONCE) {
+    await Promise.all(cold.slice(i, i + TEMP_AT_ONCE).map(async (w) => {
+      const a = places.get(w.garminActivityId), q = a && weatherUrl(a, now); let temp: number | null = null; if (!a) return;
+      if (q) {
+        const r = await fetch(q.url, { signal: AbortSignal.timeout(10000) }).catch(() => null);
+        if (!r?.ok) { stop = true; await r?.body?.cancel(); console.error('vær', r?.status ?? 'ingen kontakt'); return; }
+        temp = tempAt(await r.json(), q.at); if (temp === null && now - q.at < 14 * DAY) return; // kommer senere
+      }
+      put({ ...w, gm: { ...w.gm, temp }, updatedAt: out.has(w.id) ? w.updatedAt : w.updatedAt + 1 }); temps++;
+    }));
   }
   // Rundene finnes bare i øktfilen. Mangler filen, lagres en tom liste, så det ikke prøves igjen.
   let laps = 0;
@@ -101,7 +116,7 @@ async function run(user: string, state: Any) {
   }
   await upsert('records', 'user_id,store,id', [...out.values()].map((w) => ({ user_id: user, store: 'workouts', id: w.id, data: w, updated_at: new Date(w.updatedAt).toISOString() })));
   await upsert('garmin_sync', 'user_id', [{ user_id: user, synced_at: new Date().toISOString(), tried_at: new Date().toISOString(), error: null, key_expires, history_done: true }]);
-  return { days: days.length, workouts: out.size, laps };
+  return { days: days.length, workouts: out.size, laps, temps };
 }
 
 Deno.serve(async (req) => {

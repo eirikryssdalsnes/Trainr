@@ -2,6 +2,8 @@
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
 import { byTime, previous, toRate, trimPlan, working } from './calc.js';
 import { parse } from './format.js';
+import { runForm } from './form.js';
+import { clashes, heavyLegs, insight, legText } from './insight.js';
 import { exercise } from './data/program.js';
 import * as db from './db.js';
 import { ANDROID, INSTALLED, IOS } from './platform.js';
@@ -51,6 +53,7 @@ export const S = {
   /** @type {string|null} */ detail: null,
   /** Da appen sist ble åpnet. */ opened: Date.now(),
   /** Økter det ikke skal spørres om igjen. @type {string[]} */ unrated: [],
+  /** Løpeturen appen har noe å si om, etter svaret på hvordan den føltes. @type {string|null} */ told: null,
   /** @type {Planned[]} */ plan: [],
   /** Mandagen i uka som vises i ukeplanen. @type {string|null} */ planWeek: null,
   /** Dagen det planlegges for. @type {string|null} */ planAdd: null,
@@ -432,11 +435,27 @@ export function setFeel(id, feel) {
   S.all = S.all.map((x) => (x.id === id ? w : x)); refreshLog(); guard(db.saveWorkout(w)); draw();
 }
 /** Økten appen spør om nå. Aldri midt i noe annet. */
-export const rating = () => (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.watchUi || S.intro || S.install ? null : toRate(S.log, S.opened, S.unrated));
+export const rating = () => (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.watchUi || S.intro || S.install || S.told ? null : toRate(S.log, S.opened, S.unrated));
 /** @param {import('./calc.js').Feel} feel */
-export const rate = (feel) => { const w = rating(); if (w) setFeel(w.id, feel); };
+export const rate = (feel) => {
+  const w = rating(); if (!w) return;
+  // En styrkeøkt fra appen er alt vist med setningen da den ble fullført.
+  if (w.source !== 'manual' && insightOf(w)) S.told = w.id;
+  setFeel(w.id, feel);
+};
 /** Lukkes spørsmålet, kommer det ikke igjen for denne økten. */
 export function skipRating() { const w = rating(); if (!w) return; S.unrated = [...S.unrated, w.id].slice(-50); guard(db.saveKv('unrated', S.unrated)); draw(); }
+
+// ---------- form, setning etter økten og kollisjoner ----------
+/** @type {{log:Workout[], form:ReturnType<typeof runForm>}|null} */ let cached = null;
+/** Løpeformen regnes bare ut på nytt når øktene er endret. */
+export const formOf = () => { if (cached?.log !== S.log) cached = { log: S.log, form: runForm(S.log) }; return cached.form; };
+/** @param {Workout} w */
+export const insightOf = (w) => insight(w, S.log, exercise, w.type === 'lop' ? formOf() : null);
+/** @param {Planned} p */
+const legDay = (p) => { const t = templateById(p.templateId); return t ? heavyLegs(t.exercises.map((id) => ({ id, sets: planOf(t, id).sets })), exercise) : legText(`${p.name} ${p.detail ?? ''}`); };
+/** Planlagte løpeturer som kommer dagen etter en tung beinøkt. @param {Planned} [extra] den som redigeres */
+export const planClashes = (extra) => clashes(extra ? [...S.plan.filter((p) => p.id !== extra.id), extra] : S.plan, S.log, legDay, exercise);
 
 // ---------- ukeplan ----------
 export const PLAN_AHEAD = 8, PLAN_BACK = 12; // uker

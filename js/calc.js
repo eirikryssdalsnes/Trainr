@@ -22,7 +22,7 @@ import { addDays, weekStart } from './dates.js';
  * @property {string} [sport] Garmins navn på aktiviteten
  * @property {number|null} [avgHr]
  * @property {number|null} [maxHr]
- * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[]}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5
+ * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle. null betyr at det ikke finnes
  * @property {[number, number, number|null, number?][]} [laps] runder: km, sekunder, snittpuls, 1 ved pause
  * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
  * @property {Feel} [feel] hvor tung økten føltes

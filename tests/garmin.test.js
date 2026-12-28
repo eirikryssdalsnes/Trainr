@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addMetrics, dailyRows, heartRate, lapsOf, metrics, needLaps, planWorkouts, recordId, toWorkout, typeOf } from '../supabase/functions/garmin/map.js';
+import { addMetrics, dailyRows, heartRate, lapsOf, metrics, needLaps, planWorkouts, recordId, toWorkout, typeOf, needTemp, tempAt, weatherUrl } from '../supabase/functions/garmin/map.js';
 // Oppdiktede tall i samme form som svarene fra Garmin.
 const act = (id, gmt, more = {}) => ({ activityId: id, activityName: 'Test', startTimeGMT: gmt, startTimeLocal: gmt.replace(/ (\d\d)/, (_, h) => ' ' + String(+h + 1).padStart(2, '0')), duration: 3600.4, distance: 10049, averageHR: 150, maxHR: 170, activityType: { typeKey: 'running' }, ...more });
 const gym = (id, gmt) => act(id, gmt, { activityType: { typeKey: 'strength_training' }, distance: 0, averageHR: 110 });
@@ -59,4 +59,21 @@ test('runder', () => {
   assert.deepEqual(lapsOf([{ m: 1000, s: 300, hr: 1 }]), []); assert.deepEqual(lapsOf([]), []);
   const r = (id, start, more) => ({ id, type: 'lop', garminActivityId: id, start, ...more });
   assert.deepEqual(needLaps([r('a', 10), r('b', 20), r('c', 5), r('d', 30, { laps: [] }), r('e', 30, { type: 'styrke' }), r('f', 40, { deletedAt: 1 })], 8).map((w) => w.id), ['b', 'a']);
+});
+
+test('bakkejustert tempo på løpeturer, og mølle merkes', () => {
+  const a = { activityId: 5, activityType: { typeKey: 'running' }, avgGradeAdjustedSpeed: 3.2 };
+  assert.equal(metrics(a).gap, 313); assert.equal(metrics({ activityType: { typeKey: 'running' } }).gap, null);
+  assert.deepEqual(metrics({ activityType: { typeKey: 'treadmill_running' } }), { gap: null, in: 1 });
+  // Eldre turer får tallet, og beholder det de har. Etterpå letes det ikke igjen.
+  const [w] = addMetrics([a], [{ id: 'x', type: 'lop', garminActivityId: '5', gm: { temp: 12 }, updatedAt: 1 }]);
+  assert.deepEqual([w.gm.gap, w.gm.temp, w.updatedAt], [313, 12, 2]); assert.deepEqual(addMetrics([a], [w]), []);
+});
+test('været hentes for avrundet sted, midt i turen', () => {
+  const a = { startTimeGMT: '2026-01-05 10:10:00', duration: 3600, startLatitude: 60.12345, startLongitude: 5.98765 }, q = weatherUrl(a, Date.UTC(2026, 11, 1));
+  assert.match(q.url, /^https:\/\/archive-api\.open-meteo\.com\/v1\/archive\?latitude=60\.1&longitude=6\.0&start_date=2026-01-05&end_date=2026-01-05&/);
+  assert.match(weatherUrl(a, Date.UTC(2026, 0, 6)).url, /api\.open-meteo\.com\/v1\/forecast/); assert.equal(weatherUrl({ startTimeGMT: a.startTimeGMT }, 0), null);
+  const t = Array.from({ length: 24 }, (_, i) => i + 0.4); assert.equal(tempAt({ hourly: { temperature_2m: t } }, q.at), 11); assert.equal(tempAt({ hourly: { temperature_2m: [null] } }, 0), null); assert.equal(tempAt(null, 0), null);
+  const w = { type: 'lop', garminActivityId: '1', gm: {} };
+  assert.equal(needTemp([w, { ...w, gm: { temp: null } }, { ...w, gm: { in: 1 } }, { ...w, deletedAt: 1 }]).length, 1);
 });
