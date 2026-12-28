@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromPolar, fromPolar4, fromWhoop, polarDays, idOf, mergeDays, planBrand, polarDetails, polarId, seconds } from '../js/watch/brands.js';
+import { fromPolar, fromPolar4, fromWhoop, polarDays, idOf, mergeDays, planBrand, polarDetails, polarId, POLAR_SPORTS, seconds } from '../js/watch/brands.js';
 import { cleanKey, login, pull, setPause, temps } from '../js/watch/garmin.js';
 // Oppdiktede tall i samme form som svarene fra tjenestene.
 setPause(0);
@@ -106,4 +106,16 @@ test('Polar v4: bare grunntall, mølle, styrke, ukjent idrett og ødelagte økte
 test('Polar v4: søvn, HRV og hvilepuls', () => {
   const [n, x] = polarDays({ nights: [{ date: '2026-12-01', asleep: '24000s', phases: { deep: '6000s', light: '13000s', rem: '5000s', wake: '900s' }, score: 81.2 }, { date: '2026-11-30', asleep: null, phases: null }], recharge: [{ date: '2026-12-01', rmssd: 44.6, rri: 1200 }, { date: '2026-12-02', rmssd: 800, rri: 1 }] });
   assert.deepEqual([n.sleep_s, n.deep_s, n.light_s, n.rem_s, n.awake_s, n.sleep_score, n.hrv, n.resting_hr], [24000, 6000, 13000, 5000, 900, 81, 45, 50]); assert.equal(x, undefined, 'umulige tall lagres ikke');
+});
+
+test('Polar: idretten kjennes igjen på nummeret når navnet mangler', () => {
+  const of = (/** @type {string} */ sport) => planBrand(fromPolar4([S4({ exercises: [], sport })], {}).map((x) => x.activity), [], 'polar', NOW)[0];
+  assert.equal(of('1').type, 'lop'); assert.equal(of('27').type, 'lop'); assert.equal(of('15').type, 'styrke');
+  for (const [id, name] of [['2', 'Sykkel'], ['28', 'Skøyter'], ['59', 'Rulleski'], ['7', 'Alpint'], ['55', 'Ellipse']]) { assert.equal(of(id).type, 'annet', name); assert.equal(of(id).name, name); }
+  assert.equal(of('9999').name, 'Økt'); assert.equal(of('9999').type, 'annet');
+  for (const [id, name] of Object.entries(POLAR_SPORTS)) assert.equal(of(id).type === 'lop', /running|jogging/i.test(name), name);
+});
+test('Polar: hvert punkt i pulskurven er et snitt', () => {
+  const values = Array.from({ length: 3600 }, (_, i) => (i % 2 ? 160 : 140)), [x] = fromPolar4([S4({ exercises: [{ zones: [], laps: [], samples: [{ type: 'HEART_RATE', intervalMillis: 1000, values }] }] })], {});
+  assert.ok(x.curve.length > 50 && x.curve.length <= 60); assert.ok(x.curve.every(([, b]) => b === 150));
 });

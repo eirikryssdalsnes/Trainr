@@ -37,9 +37,9 @@ export async function login(line, key) {
   };
 }
 /** Temperaturen til turene som mangler den. Feiler det, prøves det igjen neste gang.
- * @param {any[]} activities @param {Workout[]} mine @param {(q:{url:string, at:number}) => Promise<number|null>} ask @param {(list:Workout[]) => Promise<void>} save @param {number} now */
-export async function temps(activities, mine, ask, save, now) {
-  const by = new Map(activities.map((a) => [String(a.activityId), a])), list = /** @type {Workout[]} */ (needTemp(mine)).filter((w) => by.has(String(w.garminActivityId))).slice(0, TEMP_MAX);
+ * @param {any[]} activities @param {Workout[]} mine @param {(q:{url:string, at:number}) => Promise<number|null>} ask @param {(list:Workout[]) => Promise<void>} save @param {number} now @param {number} [max] @param {number} [rest] pause mellom hver runde, så værtjenesten ikke får for mange kall i minuttet */
+export async function temps(activities, mine, ask, save, now, max = TEMP_MAX, rest = 0) {
+  const by = new Map(activities.map((a) => [String(a.activityId), a])), list = /** @type {Workout[]} */ (needTemp(mine)).filter((w) => by.has(String(w.garminActivityId))).slice(0, max);
   for (let i = 0; i < list.length; i += TEMP_AT_ONCE) {
     /** @type {Workout[]} */ const done = []; let stop = false;
     await Promise.all(list.slice(i, i + TEMP_AT_ONCE).map(async (w) => {
@@ -47,7 +47,7 @@ export async function temps(activities, mine, ask, save, now) {
       if (q) { try { temp = await ask(q); } catch { stop = true; return; } if (temp === null && now - q.at < 14 * DAY) return; }
       done.push({ ...w, gm: { ...w.gm, temp }, updatedAt: w.updatedAt + 1 });
     }));
-    await save(done); if (stop) return;
+    await save(done); if (stop) return; if (rest) await wait(rest);
   }
 }
 /** Første gang hentes ett år med helsedata og alle økter, siden de ti siste dagene.

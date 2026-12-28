@@ -9,9 +9,11 @@ import { temperature } from './weather.js';
 import { garminLine } from './tunnel.js';
 import { fromPolar, fromPolar4, fromWhoop, polarDays, polarDetails, polarId, mergeDays, planBrand } from './brands.js';
 import { Problem } from './problem.js';
-import { addDays, dateKey, daysBetween } from '../dates.js';
+import { needTemp } from '../../supabase/functions/garmin/map.js';
+import { addDays, dateKey } from '../dates.js';
+/** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {'garmin'|'polar'|'whoop'|'apple'|'none'} Brand */
-/** @typedef {{brand:Brand, v4?:boolean, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
+/** @typedef {{brand:Brand, v4?:boolean, named?:boolean, deepAt?:number, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
 const AGE = 30 * 60000, SOON = 60000;
 /** Klokker som er stengt for nye. Ingen nå. @type {Brand[]} */
@@ -174,30 +176,39 @@ async function renew(l) {
   // Den gamle kan være ugyldig nå, så den nye lagres før noe annet skjer.
   const n = { access: r.access, refresh: r.refresh ?? l.refresh, expiresAt: Date.now() + (r.expiresIn ?? 3600) * 1000 }; await patch(l, n); return { ...l, ...n };
 }
-const SPAN = 89, EMPTY = 4, DETAIL_DAYS = 60, NIGHTS = 28;
-/** Polars nye løsning. Første gang hentes øktene bakover til det har vært tomt i et år, og målingene gjennom økten for de siste to månedene. @param {Link} l */
+const SPAN = 89, EMPTY = 4, NIGHTS = 28, DAYS_MAX = 60, FORM_DAYS = 1100; // så langt tilbake løpeformen ser
+/** Polars nye løsning. Første gang hentes øktene bakover til det har vært tomt i et år. Målingene gjennom økten tar ett kall per dag, så de eldre løpeturene får dem litt etter litt. @param {Link} l */
 async function polar4(l) {
-  l = await renew(l); const today = dateKey(), next = addDays(today, 1), first = !l.done;
+  l = await renew(l); const today = dateKey(), next = addDays(today, 1), first = !l.done, now = Date.now();
   const v4 = (/** @type {string} */ what, /** @type {any} */ more = {}) => get(l, { v: 4, what, ...more }), soft = (/** @type {string} */ what, /** @type {any} */ more = {}) => v4(what, more).catch((e) => { if (codeOf(e) !== 'service') throw e; return null; });
+  const mine = async () => (await workouts()).filter((w) => w.source === 'polar' && !w.deletedAt);
+  // Økter hentet før 28. desember 2026 mangler idretten. De hentes på nytt én gang.
+  const nameless = l.named ? [] : (await mine()).filter((w) => w.sport === 'other' && w.name === 'Økt'), recent = (/** @type {Workout} */ w) => w.date > addDays(today, -FORM_DAYS);
+  const cold = !!S.weather && now - (l.deepAt ?? 0) > 20 * 36e5 && /** @type {Workout[]} */ (needTemp(await mine())).some((w) => recent(w) && w.date < addDays(today, -14));
+  const all = first || nameless.length > 0, deep = all || cold;
   /** @type {any[]} */ const list = [];
-  for (let to = next, none = 0, n = 0; n < (first ? 50 : 1) && none < EMPTY; n++) { const from = addDays(to, first ? -SPAN : -14), got = (await v4('sessions', { from, to })) ?? []; list.push(...got); none = got.length ? 0 : none + 1; to = from; }
+  for (let to = next, none = 0, n = 0; n < (all ? 50 : deep ? Math.ceil(FORM_DAYS / SPAN) : 1) && none < EMPTY; n++) { const from = addDays(to, deep ? -SPAN : -14), got = (await v4('sessions', { from, to })) ?? []; list.push(...got); none = got.length ? 0 : none + 1; to = from; }
   let sports = (await db.getKv('sports')) ?? {};
-  // Uten navnet på idretten ville løpeturer blitt lagret som noe annet, så da ventes det heller.
-  if (list.some((s) => s.sport && !(s.sport in sports))) { sports = (await v4('sports')) ?? {}; await db.saveKv('sports', sports); }
+  if (list.some((s) => s.sport && !(s.sport in sports))) { sports = (await soft('sports')) ?? {}; await db.saveKv('sports', sports); }
   // En økt som alt er hentet på den gamle måten, har en annen id. Den kjennes igjen på starten.
-  const log = await workouts(), have = new Set(log.map((w) => w.id)), starts = log.filter((w) => w.source === 'polar').map((w) => ({ id: w.id, start: Number(w.start) }));
-  const known = (/** @type {{id:string, activity:any}} */ x) => starts.some((q) => q.id !== x.id && Math.abs(q.start - Date.parse(x.activity.startTimeGMT.replace(' ', 'T') + 'Z')) < 60000);
-  let all = fromPolar4(list, sports).filter((x) => !known(x));
-  const days = [...new Set(all.filter((x) => !have.has(x.id)).map((x) => String(x.activity.startTimeLocal).slice(0, 10)))].filter((d) => daysBetween(d, today) <= DETAIL_DAYS).sort().reverse();
-  const save = async (/** @type {typeof all} */ some) => { const by = new Map(some.map((x) => [x.id, x])); await db.saveWorkouts(planBrand(some.map((x) => x.activity), await workouts(), 'polar', Date.now()).map((w) => { const x = by.get(w.id); return !x || w.deletedAt ? w : { ...w, ...(x.curve.length > 2 ? { hr: x.curve } : {}), ...(x.laps.length ? { laps: x.laps } : {}) }; })); };
-  /** @type {typeof all} */ const full = [];
-  for (const d of days) { const got = await soft('day', { from: d, to: addDays(d, 1) }); if (got) full.push(...fromPolar4(got, sports)); }
-  const rich = new Map(full.map((x) => [x.id, x])); all = all.map((x) => rich.get(x.id) ?? x); await save(all);
+  const log = await workouts(), minute = (/** @type {number} */ t) => Math.round(t / 60000), starts = new Map(log.filter((w) => w.source === 'polar').map((w) => [minute(Number(w.start)), w.id])), wrong = new Map(nameless.map((w) => [w.id, w]));
+  const fresh = fromPolar4(list, sports), ids = new Set(fresh.map((x) => x.id));
+  const got = fresh.filter((x) => { const m = minute(Date.parse(x.activity.startTimeGMT.replace(' ', 'T') + 'Z')); return ![m - 1, m, m + 1].some((k) => { const id = starts.get(k); return !!id && id !== x.id && !ids.has(id); }); });
+  await db.saveWorkouts(planBrand(got.map((x) => x.activity), log.filter((w) => !wrong.has(w.id)), 'polar', now).map((w) => { const o = wrong.get(w.id); return !o || w.deletedAt ? w : { ...o, ...w, gm: { ...o.gm, ...w.gm }, hr: undefined, note: o.note, createdAt: o.createdAt, updatedAt: Math.max(now, o.updatedAt + 1) }; }));
+
+  // Puls gjennom økten, høyde og runder, nyeste først. En tom liste betyr at det ikke finnes, så det ikke spørres igjen.
+  const todo = (await mine()).filter((w) => !w.hr && (w.type === 'lop' ? recent(w) : w.date > addDays(today, -60))).sort((a, b) => Number(b.start) - Number(a.start));
+  for (const d of [...new Set(todo.map((w) => w.date))].slice(0, DAYS_MAX)) {
+    const day = await soft('day', { from: d, to: addDays(d, 1) }); if (day === null) break;
+    const by = new Map(fromPolar4(day, sports).map((x) => [x.id, x]));
+    await db.saveWorkouts(todo.filter((w) => w.date === d).map((w) => { const x = by.get(w.id), gm = x && planBrand([x.activity], [], 'polar', now)[0]?.gm; return { ...w, gm: { ...w.gm, ...gm }, hr: x && x.curve.length > 2 ? x.curve : [], ...(x?.laps.length ? { laps: x.laps } : {}), updatedAt: w.updatedAt + 1 }; }));
+  }
 
   /** @type {any[]} */ const nights = [];
-  for (let i = 0; i < (first ? NIGHTS : 4); i++) { const d = addDays(today, -i), got = await soft('night', { from: d, to: addDays(d, 1) }); if (got === null && i === 0 && first) { const again = await soft('night', { from: addDays(d, -1), to: d }); if (again === null) break; nights.push(...again); continue; } nights.push(...(got ?? [])); }
+  for (let i = 0; i < (first ? NIGHTS : 4); i++) { const d = addDays(today, -i), n = await soft('night', { from: d, to: addDays(d, 1) }); if (n === null) { if (i) break; continue; } nights.push(...n); }
   await saveHealth(polarDays({ nights, recharge: await soft('recharge', { from: addDays(today, first ? -26 : -9), to: next }) }), 'polar');
-  if (S.weather) await temps(all.map((x) => x.activity), (await workouts()).filter((w) => w.source === 'polar'), temperature, db.saveWorkouts, Date.now());
+  if (S.weather) await temps(got.map((x) => x.activity), (await mine()).filter(recent), temperature, db.saveWorkouts, now, deep ? 900 : undefined, deep ? 450 : 0);
+  await patch(l, { named: true, ...(deep ? { deepAt: now } : {}) });
 }
 /** Den gamle løsningen, til den som koblet til før v4. Gir bare økter synket etter tilkoblingen. @param {Link} l */
 async function polar(l) {

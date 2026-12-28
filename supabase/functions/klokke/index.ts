@@ -12,13 +12,15 @@ const PATHS: Record<string, Record<string, string>> = {
   polar: { exercises: `${POLAR}/exercises?zones=true`, sleep: `${POLAR}/users/sleep`, recharge: `${POLAR}/users/nightly-recharge`, physical: `${POLAR}/users/physical-info`, exercise: `${POLAR}/exercises/` },
   whoop: { workouts: `${WHOOP}/developer/v2/activity/workout`, sleep: `${WHOOP}/developer/v2/activity/sleep`, recovery: `${WHOOP}/developer/v2/recovery` },
 };
+/** Lista i svaret. Noen svar er en ren liste, selv om beskrivelsen fra Polar sier noe annet. */
+const rows = (d: Any, list: Any): Any[] => (Array.isArray(d) ? d : Array.isArray(list) ? list : []);
 /** Polars nye løsning (v4), som henter for en valgt periode. Med features kan det bare hentes én dag om gangen. */
 const V4: Record<string, { path: string; features?: string[]; dates?: boolean; slim: (d: Any) => Any }> = {
   sessions: { path: '/training-sessions/list', dates: true, slim: (d) => (d?.trainingSessions ?? []).map(session) },
   day: { path: '/training-sessions/list', dates: true, features: ['samples', 'zones', 'laps', 'statistics', 'training-load-report'], slim: (d) => (d?.trainingSessions ?? []).map(session) },
-  night: { path: '/sleeps', dates: true, features: ['sleep-evaluation', 'sleep-score'], slim: (d) => (d?.nightSleeps ?? []).map((n: Any) => ({ date: n.sleepDate, asleep: n.sleepEvaluation?.asleepDuration, phases: n.sleepEvaluation?.phaseDurations, score: n.sleepScore?.sleepScore })) },
-  recharge: { path: '/nightly-recharge-results', dates: true, slim: (d) => (d?.nightlyRechargeResults?.nightlyRechargeResults ?? []).map((r: Any) => ({ date: r.sleepResultDate, rmssd: r.meanNightlyRecoveryRmssd, rri: r.meanNightlyRecoveryRri })) },
-  sports: { path: '/sports/list', slim: (d) => Object.fromEntries((d?.sports ?? []).map((s: Any) => [String(s.id?.id ?? s.id), s.name])) },
+  night: { path: '/sleeps', dates: true, features: ['sleep-evaluation', 'sleep-score'], slim: (d) => rows(d, d?.nightSleeps).map((n: Any) => ({ date: n.sleepDate, asleep: n.sleepEvaluation?.asleepDuration, phases: n.sleepEvaluation?.phaseDurations, score: n.sleepScore?.sleepScore })) },
+  recharge: { path: '/nightly-recharge-results', dates: true, slim: (d) => rows(d, d?.nightlyRechargeResults?.nightlyRechargeResults ?? d?.nightlyRechargeResults).map((r: Any) => ({ date: r.sleepResultDate, rmssd: r.meanNightlyRecoveryRmssd, rri: r.meanNightlyRecoveryRri })) },
+  sports: { path: '/sports/list', slim: (d) => Object.fromEntries(rows(d, d?.sports).map((s: Any) => [String(s.id?.id ?? s.id), s.name ?? s.localizedNames?.en?.longName ?? '']).filter((x: Any) => x[1])) },
 };
 const tenth = (v: number) => Math.round(v * 10) / 10;
 /** Bare det appen bruker. Ruten, notatet og nøyaktig sted stopper her. Telefonen får omtrentlig startsted, til været. */
@@ -66,9 +68,9 @@ async function handle(user: string, q: Any): Promise<{ status: number; body: Any
   const headers = { Authorization: `Bearer ${access}`, Accept: 'application/json' };
   if (q.action === 'get' && brand === 'polar' && q.v === 4) {
     const w = Object.hasOwn(V4, q.what) ? V4[q.what] : null, ok = (v: unknown) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v); if (!w || (w.dates && !(ok(q.from) && ok(q.to)))) return { status: 400, body: { error: 'ukjent' } };
-    // Beskrivelsen fra Polar sier ikke om datoen skal ha klokkeslett, eller hvordan lister skrives. Blir den ene måten avvist, prøves den andre.
+    // Datoen må ha klokkeslett for økter. Beskrivelsen fra Polar sier ikke det, så blir den ene måten avvist, prøves den andre.
     let r = { status: 400, data: null as Any };
-    for (const [clock, comma] of [['', false], ['T00:00:00', false], ['', true]] as [string, boolean][]) {
+    for (const [clock, comma] of [['T00:00:00', false], ['', false], ['T00:00:00', true]] as [string, boolean][]) {
       if (r.status !== 400) break;
       const url = new URL(POLAR4 + w.path); if (w.dates) { url.searchParams.set('from', q.from + clock); url.searchParams.set('to', q.to + clock); }
       if (comma && w.features) url.searchParams.set('features', w.features.join(',')); else for (const f of w.features ?? []) url.searchParams.append('features', f);

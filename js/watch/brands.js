@@ -20,7 +20,7 @@ export function idOf(text) {
   return BigInt('0x' + out.slice(0, 20)).toString();
 }
 /** @type {[RegExp, string, string][]} idrett, nøkkel som hos Garmin, navn */
-const SPORTS = [[/running|jogging/, 'running', 'Løpetur'], [/strength|weight ?lifting|powerlifting|functional.fitness|bodybuilding/, 'strength_training', 'Styrke'], [/ski|snowboard/, '', 'Ski'], [/cycl|bik|spinning/, '', 'Sykkel'], [/swim/, '', 'Svømming'], [/hik/, '', 'Fjelltur'], [/walk/, '', 'Gåtur'], [/paddle?_?tennis|padel/, 'padel', 'Padel'], [/tennis/, '', 'Tennis'], [/football|soccer/, '', 'Fotball'], [/yoga/, '', 'Yoga'], [/row/, '', 'Roing']];
+const SPORTS = [[/running|jogging/, 'running', 'Løpetur'], [/roller_ski/, '', 'Rulleski'], [/backcountry/, '', 'Topptur'], [/downhill|snowboard|telemark/, '', 'Alpint'], [/biathlon/, '', 'Skiskyting'], [/strength|weight ?lifting|powerlifting|functional.fitness|bodybuilding/, 'strength_training', 'Styrke'], [/ski|snowboard/, '', 'Ski'], [/cycl|bik|spinning/, '', 'Sykkel'], [/swim/, '', 'Svømming'], [/hik/, '', 'Fjelltur'], [/walk/, '', 'Gåtur'], [/paddle?_?tennis|padel/, 'padel', 'Padel'], [/tennis/, '', 'Tennis'], [/football|soccer/, '', 'Fotball'], [/yoga/, '', 'Yoga'], [/row/, '', 'Roing'], [/skat/, '', 'Skøyter'], [/cross_trainer/, '', 'Ellipse'], [/circuit/, '', 'Sirkeltrening'], [/functional/, '', 'Funksjonell trening'], [/^core$/, '', 'Kjernetrening'], [/mobility|stretching/, '', 'Bevegelighet'], [/group_exercise/, '', 'Gruppetime'], [/climbing/, '', 'Klatring'], [/orienteering/, '', 'Orientering'], [/handball/, '', 'Håndball'], [/floorball/, '', 'Innebandy'], [/kayak|canoe/, '', 'Padling'], [/snowshoe/, '', 'Truger'], [/^other_(in|out)door$/, 'other', 'Økt']];
 /** @param {any} raw */
 function sport(raw) {
   const key = String(raw || 'other').toLowerCase().replace(/[\s-]+/g, '_'), hit = SPORTS.find(([r]) => r.test(key));
@@ -36,6 +36,10 @@ const dayRow = (date, v) => ({ date, sleep_s: null, deep_s: null, light_s: null,
 
 /** Hva stigning og fall koster, mot flat vei (Minetti 2002). @param {number} g */
 const slope = (g) => (((((155.4 * g - 30.4) * g - 43.3) * g + 46.3) * g + 19.5) * g + 3.6) / 3.6;
+/** Polars faste nummer på idrettene, til når lista fra Polar mangler eller er ufullstendig. */
+const NUMBERS = '1 Running,2 Cycling,3 Walking,4 Jogging,5 Mountain biking,6 Skiing,7 Downhill skiing,8 Rowing,9 Nordic walking,10 Skating,11 Hiking,12 Tennis,13 Squash,14 Badminton,15 Strength training,16 Other outdoor,17 Treadmill running,18 Indoor cycling,19 Road running,20 Circuit training,22 Snowboarding,23 Swimming,24 Freestyle XC skiing,25 Classic XC skiing,27 Trail running,28 Ice skating,29 Inline skating,30 Roller skating,32 Group exercise,33 Yoga,34 Crossfit,35 Golf,36 Track&field running,38 Road cycling,39 Soccer,41 Basketball,45 Volleyball,46 Ice hockey,47 Football,48 Handball,51 Floorball,52 Dancing,55 Cross-trainer,57 Functional training,58 Bootcamp,59 Freestyle roller skiing,60 Classic roller skiing,61 Aerobics,65 Pilates,66 Stretching,68 Triathlon,69 Duathlon,83 Other indoor,84 Orienteering,85 Ski orienteering,87 Biathlon,92 Ultra running,94 Climbing (indoor),95 Kayaking,96 Canoeing,103 Pool swimming,105 Open water swimming,109 Boxing,111 Mobility (dynamic),112 Telemark skiing,113 Backcountry skiing,116 Snowshoe trekking,117 Indoor rowing,118 Spinning,126 Core,127 Mobility (static)';
+/** @type {Record<string, string>} */
+export const POLAR_SPORTS = Object.fromEntries(NUMBERS.split(',').map((x) => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)]));
 /** Glatter ut høyden, så småfeil i målingen ikke blir til bakker. @param {number[]} v @param {number} r */
 const smooth = (v, r) => v.map((_, i) => { const p = v.slice(Math.max(0, i - r), i + r + 1); return p.reduce((a, b) => a + b, 0) / p.length; });
 /** Det målingene gjennom en Polar-økt gir: puls, høydemeter, bakkejustert fart og kadens, med Garmins navn på feltene. @param {Raw} e */
@@ -46,7 +50,8 @@ export function polarDetails(e) {
   const more = {};
   /** @type {[number, number][]} */
   let curve = [];
-  if (hr) { const step = Math.max(1, Math.floor(hr.v.length / 60)); curve = hr.v.flatMap((b, i) => (i % step || !(b > 0) ? [] : [/** @type {[number, number]} */ ([i * hr.rate, Math.round(b)])])); }
+  // Hvert punkt er snittet for sin del av økten, rundt 60 i alt. Enkeltmålinger ville hoppet mye mer enn pulsen gjør.
+  if (hr) { const step = Math.max(1, Math.ceil(hr.v.length / 60)); for (let i = 0; i < hr.v.length; i += step) { const p = hr.v.slice(i, i + step).filter((b) => b > 0); if (p.length) curve.push([Math.round((i + step / 2) * hr.rate), Math.round(p.reduce((a, b) => a + b, 0) / p.length)]); } }
   const steps = cad?.v.filter((x) => x > 0) ?? []; if (steps.length) more.averageRunningCadenceInStepsPerMinute = steps.reduce((a, b) => a + b, 0) / steps.length;
   if (alt && alt.v.every(Number.isFinite) && alt.v.length > 10) {
     const h = smooth(alt.v, Math.ceil(15 / alt.rate)); let up = 0, low = h[0], top = h[0];
@@ -88,7 +93,7 @@ const TYPES = /** @type {Record<string, number>} */ ({ HEART_RATE: 0, ALTITUDE: 
 export function fromPolar4(sessions, sports) {
   return sessions.flatMap((s) => {
     const utc = Date.parse(String(s.start ?? '').slice(0, 19) + 'Z') - (Number(s.offset) || 0) * 60000; if (!s.id || !Number.isFinite(utc) || !num(s.ms)) return [];
-    const parts = /** @type {Raw[]} */ (s.exercises ?? []), name = sports[s.sport] ?? '', z = [0, 0, 0, 0, 0];
+    const parts = /** @type {Raw[]} */ (s.exercises ?? []), name = sports[s.sport] ?? POLAR_SPORTS[s.sport] ?? '', z = [0, 0, 0, 0, 0];
     for (const e of parts) { const h = (e.zones ?? []).find((/** @type {Raw} */ x) => x.type === 'ZONE_TYPE_HEART_RATE')?.zones ?? []; [...h].sort((a, b) => a.lowerLimit - b.lowerLimit).slice(-5).forEach((q, i) => { z[i] += (Number(q.inZone) || 0) / 1000; }); }
     // Målingene gjøres om til samme form som i den gamle løsningen, så regnestykkene er de samme. Har økten flere deler, brukes de ikke.
     const samples = parts.length === 1 ? (parts[0].samples ?? []).filter((/** @type {Raw} */ x) => x.type in TYPES && num(x.intervalMillis)).map((/** @type {Raw} */ x) => ({ sample_type: TYPES[x.type], recording_rate: x.intervalMillis / 1000, data: (x.values ?? []).map((/** @type {any} */ v) => (typeof v === 'number' ? v : '')).join(',') })) : [];

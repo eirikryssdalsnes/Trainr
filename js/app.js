@@ -22,7 +22,7 @@ import { line } from './views/ui.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const VIEWS = { idag: today, kalender: calendar, trening: training, utvikling: progress };
-const TABS = [['idag', 'Oversikt'], ['kalender', 'Kalender'], ['trening', 'Trening'], ['utvikling', 'Utvikling']];
+const TABS = [['idag', 'Oversikt'], ['kalender', 'Kalender'], ['trening', 'Trening'], ['utvikling', 'Statistikk']];
 
 /** @type {string} */ let shown = '';
 /** @type {unknown} */ let warm = null;

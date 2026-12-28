@@ -34,13 +34,12 @@ const rows = () => trusted(S.health?.rows ?? NONE);
 /** 'i dag', 'i går', ukedag eller dato. @param {string} d */
 const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
 function tiles() {
-  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), sk = latest(R, 'steps', S.today, 6), hp = latest(R, 'resting_hr', S.today, 6);
+  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), mon = weekStart(S.today);
+  const weeks = [6, 5, 4, 3, 2, 1, 0].map((i) => { const from = addDays(mon, -7 * i), to = addDays(from, 6); return S.log.filter((w) => w.date >= from && w.date <= to).length; });
   /** @param {string} title @param {string} color @param {ReturnType<typeof latest>} old */
   const none = (title, color, old) => `<button class="card tile" data-act="health"><b>${title}</b>${old ? `<span class="tile-s">Sist ${longDate(old.date, S.today)}</span>` : ''}<span class="tile-v ${color}${old ? ' near' : ''}">–</span></button>`;
   return (sl ? `<button class="card tile" data-act="health"><b>Søvn</b><span class="tile-s">${sl.date === S.today ? (sl.row.sleep_score ? 'Score ' + sl.row.sleep_score : 'I natt') : 'Natt til ' + dayName(sl.date)}</span><span class="tile-v near sleep">${hm(sl.v)}</span>${bars(lastDays(R, 'sleep_s', S.today, 7), 146, 56, 9, 'rec', 'Søvn siste 7 netter')}<span class="tile-f">Siste 7 netter</span></button>` : none('Søvn', 'sleep', latest(R, 'sleep_s', S.today)))
-    // Klokker uten skritt, som Polar og WHOOP her, får hvilepuls i stedet.
-    + (!latest(R, 'steps', S.today) && hp ? `<button class="card tile" data-act="health"><b>Hvilepuls</b><span class="tile-s">${hp.date === S.today ? 'I natt' : 'Natt til ' + dayName(hp.date)}</span><span class="tile-v near stress">${hp.v}<small class="word">BPM</small></span>${bars(lastDays(R, 'resting_hr', S.today, 7), 146, 56, 9, 'str', 'Hvilepuls siste 7 netter', 0.85)}<span class="tile-f">Siste 7 netter</span></button>`
-      : sk ? `<button class="card tile" data-act="health"><b>Skritt</b><span class="tile-s">${dayName(sk.date).replace(/^./, (c) => c.toUpperCase())}</span><span class="tile-v near steps">${num(sk.v)}</span>${bars(lastDays(R, 'steps', S.today, 7), 146, 56, 9, 'oth', 'Skritt siste 7 dager', 0)}<span class="tile-f">Siste 7 dager</span></button>` : none('Skritt', 'steps', latest(R, 'steps', S.today)));
+    + `<button class="card tile" data-act="list:alle"><b>Økter</b><span class="tile-s">Denne uka</span><span class="tile-v near week-n">${weeks[6]}</span>${bars(weeks, 146, 56, 9, 'ac', 'Økter per uke, siste 7 uker', 0)}<span class="tile-f">Siste 7 uker</span></button>`;
 }
 export function today() {
   const mon = weekStart(S.today);
@@ -48,10 +47,9 @@ export function today() {
     const d = addDays(mon, i), w = S.log.find((x) => x.date === d), now = d === S.today;
     return `<button data-act="day:${d}" aria-label="${DAYS[weekday(d)]}: ${w ? esc(w.name) : 'ingen økt'}"><span>${'MTOTFLS'[i]}</span><span class="wk ${w ? 'has t-' + w.type : now ? 'now' : ''}">${pic(w ? workoutIcon(w) : now ? I.tom : I.hvile, 28)}</span></button>`;
   }).join('');
-  const count = S.log.filter((w) => w.date >= mon && w.date <= addDays(mon, 6)).length;
   return `<div class="screen" data-key="idag">
   <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>I dag</h1></div>${me()}</div>
-  <div class="card week"><div class="spread base"><b>Denne uka</b><span class="week-n">${count} ${count === 1 ? 'økt' : 'økter'}</span></div><div class="seven">${week}</div></div>
+  <div class="card week"><b>Denne uka</b><div class="seven">${week}</div></div>
   <div class="two">${tiles()}</div>
   <div class="spread head"><h2>Siste økter</h2>${S.log.length ? '<button class="link" data-act="list:alle">Vis alle</button>' : ''}</div>
   ${S.log.slice(-4).reverse().map((w) => row(w, when(w.date, S.today))).join('') || empty('Ingen økter ennå')}
@@ -246,5 +244,5 @@ export function vital() {
 }
 export function progress() {
   const k = S.dev;
-  return `<div class="screen dev" data-key="utvikling"><h1 class="alone">Utvikling</h1><div class="seg three">${choice('Styrke', 'dev:styrke', k === 'styrke')}${choice('Løping', 'dev:lop', k === 'lop')}${choice('Helse', 'dev:helse', k === 'helse')}</div><div class="dev-body ${k === 'styrke' ? '' : 'tight'}" data-key="${k}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
+  return `<div class="screen dev" data-key="utvikling"><h1 class="alone">Statistikk</h1><div class="seg three">${choice('Styrke', 'dev:styrke', k === 'styrke')}${choice('Løping', 'dev:lop', k === 'lop')}${choice('Helse', 'dev:helse', k === 'helse')}</div><div class="dev-body ${k === 'styrke' ? '' : 'tight'}" data-key="${k}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
 }

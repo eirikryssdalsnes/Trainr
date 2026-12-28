@@ -36,10 +36,12 @@ function invert(A) {
 const PRIOR = /** @type {[number, number][]} */ ([[-0.007, 0.003], [0.03, 0.03], [0, 0.01]]);
 
 /** Ett punkt i formgrafen: tempoet på den tenkte turen, og usikkerheten. @typedef {{date:string, n:number, pace:number, se:number}} Point */
+const YEARS = 1100; // dager
 const WINDOW = 90; // dager med turer bak hvert punkt
 /** Formen ut fra alle turene. null når det er for få. @param {Workout[]} log */
 export function runForm(log) {
-  const runs = log.filter(comparable); if (runs.length < MIN_RUNS) return null;
+  // Bare de siste tre årene. Eldre turer sier lite om formen nå, og hva puls og varme betyr, endrer seg over tid.
+  const every = log.filter(comparable), last = every.length ? addDays(every[every.length - 1].date, -YEARS) : '', runs = every.filter((w) => w.date > last); if (runs.length < MIN_RUNS) return null;
   const mid = (/** @type {number[]} */ l) => [...l].sort((a, b) => a - b)[l.length >> 1];
   const hr = Math.round(mid(runs.map((w) => Number(w.avgHr))) / 10) * 10, km = runs.reduce((a, w) => a + Number(w.km), 0) / runs.length >= 9 ? 10 : 8;
   const keys = [...new Set(runs.map((w) => quarter(w.date)))].sort(), K = keys.length, N = K + PRIOR.length;
