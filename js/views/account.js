@@ -4,6 +4,7 @@ import { AVATARS } from '../data/avatars.js';
 import { dateKey, shortDate, timeOf } from '../dates.js';
 import { getStatus } from '../sync/sync.js';
 import { D, esc, round } from './ui.js';
+import { watchRow } from './watch.js';
 
 const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 /** @param {string} paths @param {number} size */
@@ -36,6 +37,6 @@ export function account() {
   const button = a.copy ? 'Kopier og fortsett' : a.view === 'profile' ? 'Lagre' : title;
   const body = a.view === 'start'
     ? (st.configured ? '<p>Med en bruker blir øktene sikkerhetskopiert, og du har dem med deg hvis du bytter telefon.</p><button class="main b52" data-act="account-view:signup">Registrer deg</button><button class="no-btn" data-act="account-view:login">Logg inn</button>' : '<p>Innlogging er ikke koblet til ennå.</p>')
-    : `<form data-key="${a.view}" data-form novalidate>${profile ? pick() + names() : ''}${a.view === 'profile' ? '' : login()}<p class="form-error" role="alert">${esc(a.error)}</p><button class="main b52" type="submit"${a.busy ? ' disabled' : ''}>${button}</button>${a.view === 'profile' ? '<button class="danger" type="button" data-act="log-out">Logg ut</button>' : `<button class="link" type="button" data-act="account-view:${a.view === 'signup' ? 'login' : 'signup'}">${a.view === 'signup' ? 'Jeg har bruker' : 'Registrer deg'}</button>`}</form>`;
+    : `<form data-key="${a.view}" data-form novalidate>${profile ? pick() + names() : ''}${a.view === 'profile' ? watchRow() : ''}${a.view === 'profile' ? '' : login()}<p class="form-error" role="alert">${esc(a.error)}</p><button class="main b52" type="submit"${a.busy ? ' disabled' : ''}>${button}</button>${a.view === 'profile' ? '<button class="danger" type="button" data-act="log-out">Logg ut</button>' : `<button class="link" type="button" data-act="account-view:${a.view === 'signup' ? 'login' : 'signup'}">${a.view === 'signup' ? 'Jeg har bruker' : 'Registrer deg'}</button>`}</form>`;
   return `<div class="shade" data-outside="account-close"><div class="sheet form" data-close="account-close" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="bar44 p0">${round('account-close', 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${esc(title)}</div>${a.view === 'profile' ? `<div class="s14">${esc(st.email)}</div><div class="s14">${saved()}</div>` : ''}</div></div>${body}</div></div>`;
 }

@@ -1,4 +1,6 @@
-// Liten TLS 1.3-klient: AES-128-GCM, P-256, WebCrypto. Nøkkel og innhold forlater aldri telefonen ukryptert.
+// @ts-nocheck
+// Liten TLS 1.3-klient: AES-128-GCM, P-256, WebCrypto. Garmin-nøkkelen og svarene er kryptert hele veien mellom telefonen og Garmin.
+// Tunnelen på serveren ser bare lukkede pakker. Dekket av tests/tls.test.js.
 const S = crypto.subtle, te = new TextEncoder(), td = new TextDecoder();
 export const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
 const u8 = (...n) => Uint8Array.from(n), u16 = (n) => u8(n >> 8, n & 255), u24 = (n) => u8(n >> 16, (n >> 8) & 255, n & 255);
@@ -116,28 +118,30 @@ export async function connect(chan, host, roots) {
   };
 }
 
-/** Ett HTTP-kall over kanalen. */
-export async function request(chan, host, { method = 'GET', path, headers = {}, roots }) {
-  const c = await connect(chan, host, roots);
-  const h = { Host: host, 'User-Agent': 'Trainr', Accept: '*/*', 'Accept-Encoding': 'identity', Connection: 'close', ...(method === 'POST' ? { 'Content-Length': '0' } : {}), ...headers };
-  await c.write(te.encode(`${method} ${path} HTTP/1.1\r\n${Object.entries(h).map(([k, v]) => { if (/[\r\n]/.test(k + v)) throw new Error('ugyldig felt'); return `${k}: ${v}\r\n`; }).join('')}\r\n`));
-  let all = NONE, end = -1, head = {}, status = 0;
-  const done = () => { if (end < 0) return false; if (head['content-length']) return all.length >= end + +head['content-length']; return head['transfer-encoding'] === 'chunked' && td.decode(all.subarray(-7)).endsWith('\r\n0\r\n\r\n'); };
-  while (!done()) {
-    const d = await c.read(); if (!d) break; all = cat(all, d);
-    if (end < 0) { const t = new TextDecoder('latin1').decode(all), i = t.indexOf('\r\n\r\n'); if (i >= 0) { end = i + 4; const l = t.slice(0, i).split('\r\n'); status = +l[0].split(' ')[1]; head = Object.fromEntries(l.slice(1).map((x) => [x.slice(0, x.indexOf(':')).toLowerCase(), x.slice(x.indexOf(':') + 1).trim()])); } }
-  }
-  if (end < 0) throw new Error('HTTP: ikke noe svar');
-  let body = all.subarray(end);
-  if (head['transfer-encoding'] === 'chunked') { const o = []; for (let p = 0; ;) { let e = p; while (e < body.length && body[e] !== 13) e++; const n = parseInt(td.decode(body.subarray(p, e)), 16); if (!n) break; o.push(body.subarray(e + 2, e + 2 + n)); p = e + 4 + n; } body = cat(...o); }
-  return { status, headers: head, body, info: c.info };
+/** Åpner forbindelsen. Gir en funksjon som gjør ett HTTP-kall om gangen. status 0 betyr at forbindelsen er lukket, og at kallet ikke ble besvart. */
+export async function session(chan, host, roots) {
+  const c = await connect(chan, host, roots); let open = true;
+  return async ({ method = 'GET', path, headers = {} }) => {
+    if (!open) return { status: 0, headers: {}, body: NONE };
+    const h = { Host: host, 'User-Agent': 'Trainr', Accept: '*/*', 'Accept-Encoding': 'identity', ...(method === 'POST' ? { 'Content-Length': '0' } : {}), ...headers };
+    if (/[\r\n]/.test(path + Object.entries(h).join())) throw new Error('ugyldig felt');
+    await c.write(te.encode(`${method} ${path} HTTP/1.1\r\n${Object.entries(h).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n`));
+    let all = NONE, end = -1, head = {}, status = 0;
+    const done = () => {
+      if (end < 0) return false; if (status === 204 || status === 304) return true;
+      if (head['transfer-encoding'] === 'chunked') return td.decode(all.subarray(-7)).endsWith('\r\n0\r\n\r\n') || (all.length === end + 5 && td.decode(all.subarray(end)) === '0\r\n\r\n');
+      return head['content-length'] !== undefined && all.length >= end + +head['content-length'];
+    };
+    while (!done()) {
+      const d = await c.read();
+      if (!d) { open = false; if (end >= 0 && (head['content-length'] !== undefined || head['transfer-encoding'])) throw new Error('HTTP: avbrutt svar'); break; }
+      all = cat(all, d);
+      if (end < 0) { const t = new TextDecoder('latin1').decode(all), i = t.indexOf('\r\n\r\n'); if (i >= 0) { end = i + 4; const l = t.slice(0, i).split('\r\n'); status = +l[0].split(' ')[1]; head = Object.fromEntries(l.slice(1).map((x) => [x.slice(0, x.indexOf(':')).toLowerCase(), x.slice(x.indexOf(':') + 1).trim().toLowerCase()])); } }
+    }
+    if (end < 0) return { status: 0, headers: {}, body: NONE };
+    if (head.connection === 'close') open = false;
+    let body = all.subarray(end);
+    if (head['transfer-encoding'] === 'chunked') { const o = []; for (let p = 0; ;) { let e = p; while (e < body.length && body[e] !== 13) e++; const n = parseInt(td.decode(body.subarray(p, e)), 16); if (!n) break; o.push(body.subarray(e + 2, e + 2 + n)); p = e + 4 + n; } body = cat(...o); }
+    return { status, headers: head, body };
+  };
 }
-
-/** Bytekanal over WebSocket. */
-export const overSocket = (url) => new Promise((ok, no) => {
-  const ws = new WebSocket(url), q = [], wait = []; let closed = false; ws.binaryType = 'arraybuffer';
-  const push = (x) => { const w = wait.shift(); if (w) w(x); else q.push(x); };
-  ws.onopen = () => ok({ ws, send: (d) => ws.send(d), read: () => q.length ? Promise.resolve(q.shift()) : closed ? Promise.resolve(null) : new Promise((r) => wait.push(r)), close: () => ws.close() });
-  ws.onmessage = (e) => push(typeof e.data === 'string' ? te.encode(e.data) : new Uint8Array(e.data));
-  ws.onerror = () => no(new Error('tunnel: kunne ikke koble til')); ws.onclose = () => { closed = true; for (const w of wait.splice(0)) w(null); };
-});

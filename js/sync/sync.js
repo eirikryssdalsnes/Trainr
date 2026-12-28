@@ -36,6 +36,8 @@ async function authorized(request) {
     await renew(); return request(/** @type {Auth} */ (auth).accessToken);
   }
 }
+/** Et kall som krever innlogging, fra andre deler av appen. @template T @param {(token:string) => Promise<T>} request @returns {Promise<T>} */
+export const withToken = async (request) => { auth ??= await db.getKv('auth'); if (!auth) throw new api.ApiError(401, 'ikke logget inn'); return authorized(request); };
 async function exchange() {
   try {
     for (let cursor = (await db.getKv('syncCursor')) ?? 0; ;) {
@@ -57,6 +59,8 @@ const GARMIN_AGE = 30 * 60000;
 /** Helsedata går bare én vei. De hentes når serveren har noe nyere enn det telefonen har. */
 async function garmin() {
   const have = await db.getKv('health'), st = await authorized(api.garminStatus);
+  // Bare Eirik hentes av serveren. For andre henter telefonen selv, se js/watch.
+  if ((await db.getKv('server')) !== !!st) { await db.saveKv('server', !!st); await tell.data(); }
   if (!st) return;
   const info = { syncedAt: st.synced_at ? Date.parse(st.synced_at) : null, error: st.error, expires: st.key_expires };
   if (!have || have.syncedAt !== info.syncedAt || have.error !== info.error) {

@@ -16,8 +16,8 @@ import { addDays, weekStart } from './dates.js';
  * @property {string|null} templateId
  * @property {number|null} km
  * @property {DoneExercise[]} exercises
- * @property {'manual'|'garmin'} source
- * @property {string|null} garminActivityId
+ * @property {'manual'|'garmin'|'polar'|'whoop'} source
+ * @property {string|null} garminActivityId id hos Garmin, eller et fast tall laget av id-en hos Polar og WHOOP
  * @property {string} [localStart] klokkeslett der økten ble gjort, fra Garmin
  * @property {string} [sport] Garmins navn på aktiviteten
  * @property {number|null} [avgHr]
@@ -100,7 +100,7 @@ const RATE_DAYS = 3;
  * @param {Workout[]} log @param {number} opened da appen ble åpnet @param {string[]} skipped */
 export function toRate(log, opened, skipped) {
   // En styrkeøkt fra klokka som også er logget i appen, slås snart sammen med den.
-  const twin = (/** @type {Workout} */ w) => w.source === 'garmin' && w.type === 'styrke' && log.some((m) => m.source === 'manual' && m.type === 'styrke' && m.date === w.date);
+  const twin = (/** @type {Workout} */ w) => w.source !== 'manual' && w.type === 'styrke' && log.some((m) => m.source === 'manual' && m.type === 'styrke' && m.date === w.date);
   return [...log].reverse().find((w) => w.type !== 'annet' && !w.feel && w.createdAt < opened && w.createdAt > opened - RATE_DAYS * 864e5 && !skipped.includes(w.id) && !twin(w)) ?? null;
 }
 /** Hvilke planlagte økter som er gjort. Hver økt teller for én plan samme dag: først samme faste økt, så samme type. @param {Planned[]} plan @param {Workout[]} log @returns {Set<string>} */

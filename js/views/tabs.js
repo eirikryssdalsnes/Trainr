@@ -8,6 +8,7 @@ import { pace } from '../format.js';
 import { getStatus } from '../sync/sync.js';
 import { lastDays, latest, mean, stressWord, weekTrend } from '../health.js';
 import { me } from './account.js';
+import { watchHealth } from './watch.js';
 import { D, esc, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
 
 /** @param {string} id */
@@ -190,9 +191,10 @@ function health() {
   const foot = !G ? 'Garmin er ikke koblet til' : G.error === 'key' ? 'Garmin-nøkkelen virker ikke. Lag en ny, og legg den inn i Supabase.' : left !== null && left <= 14 ? `Garmin-nøkkelen går ut ${left <= 0 ? 'nå' : 'om ' + left + (left === 1 ? ' dag' : ' dager')}. Lag en ny, og legg den inn i Supabase.` : '';
   const got = G?.syncedAt ? `Hentet fra Garmin ${dateKey(G.syncedAt) === S.today ? '' : shortDate(dateKey(G.syncedAt)) + ' '}kl. ${timeOf(G.syncedAt)}` : '';
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
-  return `${foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${stress}${vo2}
+  const mine = S.server === false ? watchHealth() : null;
+  return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${stress}${vo2}
   <h2 class="h-trend">Trender</h2><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', voNow && num(voNow.v, 1), '', '', voNow && before ? Math.sign(Math.round((voNow.v - before.v) * 10)) : 0)}${trend('Body Battery', bb && String(Math.round(bb.v)), '', 'sleep', bb?.dir ?? 0)}${trend('Løping', num(km(mon), 1), 'KM/UKE', 'run', km(mon) - km(prev))}${trend('Styrke', String(n(mon)), 'ØKTER/UKE', '', n(mon) - n(prev))}</div>
-  <div class="foot">${G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${miss ? `<div role="alert">${miss}</div>` : ''}${fetchBtn}</div>`;
+  <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 export function progress() {
   const k = S.dev;

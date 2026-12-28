@@ -2,7 +2,9 @@
 import * as A from './state.js';
 import * as U from './account.js';
 import * as sync from './sync/sync.js';
+import * as W from './watch/watch.js';
 import { account } from './views/account.js';
+import { watch } from './views/watch.js';
 import { S } from './state.js';
 import { render } from './morph.js';
 import { armSound, chime, keepAwake } from './device.js';
@@ -19,7 +21,7 @@ const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'
 
 function draw() {
   if (!S.ready) return;
-  const m = mini(), layers = [list(), weekPlan(), detail(), logging(), template(), picker(), sheets(), account(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), weekPlan(), detail(), logging(), template(), picker(), sheets(), account(), watch(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   /** @param {string} html @param {boolean} covered */
   const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
   render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
@@ -43,6 +45,7 @@ const ACT = {
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
   rir: (i, j, n) => A.setRir(+i, +j, +n), rate: (f) => A.rate(/** @type {import('./calc.js').Feel} */ (f)), 'rate-skip': A.skipRating, feel: (id, f) => A.setFeel(id, /** @type {import('./calc.js').Feel} */ (f) || undefined),
   plan: A.openPlan, 'plan-close': () => A.set({ planWeek: null }), 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
+  watch: W.open, 'watch-close': W.close, 'watch-choose': W.choose, 'watch-pick': (b) => W.pick(/** @type {W.Brand} */ (b)), 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
   yes: () => A.answer(true), no: () => A.answer(false),
 };
 /** Ark glir ut før de lukkes. @param {string} name @param {string[]} args */
@@ -80,7 +83,7 @@ root.addEventListener('input', (e) => {
   // Avvist dato: feltet settes tilbake.
   if (t.type === 'date') A.redraw();
 });
-root.addEventListener('submit', (e) => { e.preventDefault(); U.submit(new FormData(/** @type {HTMLFormElement} */ (e.target))); });
+root.addEventListener('submit', (e) => { e.preventDefault(); const f = /** @type {HTMLFormElement} */ (e.target); if (f.hasAttribute('data-watch')) W.submitKey(new FormData(f)); else U.submit(new FormData(f)); });
 root.addEventListener('change', (e) => { const t = e.target; if (t instanceof HTMLInputElement && t.hasAttribute('data-photo') && t.files?.[0]) U.photo(t.files[0]); });
 // Åpnes et tallfelt, erstatter det første du skriver tallet som står der. Slik slipper vi iPhones blå markering.
 /** @type {HTMLInputElement|null} */ let fresh = null;
@@ -111,7 +114,7 @@ setInterval(() => {
 }, 250);
 
 A.onChange(draw);
-A.init().then(() => sync.start({ status: draw, data: A.reload })).catch(() => {});
+A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') W.check(); }, data: A.reload }); }).catch(() => {});
 
 // Ny versjon tas i bruk når appen ligger i bakgrunnen, aldri mens den er i bruk.
 if ('serviceWorker' in navigator) {
@@ -119,7 +122,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl && !S.planForm) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

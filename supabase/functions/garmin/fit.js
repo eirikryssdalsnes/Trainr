@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Leser rundene fra øktfilen til Garmin: en zip med én FIT-fil. Dekket av tests/fit.test.js.
 
 /** Første .fit-fil i zip-en. @param {Uint8Array} zip @returns {Promise<Uint8Array|null>} */

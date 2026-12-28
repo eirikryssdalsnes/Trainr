@@ -39,7 +39,12 @@ export const S = {
   /** Pausetid per øvelse. Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string}>} */ settings: {},
   /** @type {Template[]} */ templates: TEMPLATES,
   /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, dirty:boolean}|null} */ tpl: null,
-  /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null}|null} */ health: null,
+  /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null, brand?:string}|null} */ health: null,
+  /** Klokka brukeren har valgt. @type {import('./watch/watch.js').Brand|null} */ brand: null,
+  /** Klokka som er koblet til på denne telefonen. Nøkkelen ligger ikke her. @type {{brand:import('./watch/watch.js').Brand, syncedAt:number|null, triedAt:number, error:string|null, expires:string|null}|null} */ link: null,
+  /** Henter serveren fra Garmin for denne brukeren? null til det er sjekket. @type {boolean|null} */ server: null,
+  /** Spørsmålet om klokke er lukket før. */ watchAsked: false,
+  /** @type {{view:'pick'|'guide'|'status', brand:import('./watch/watch.js').Brand|null, step:number, busy:boolean, error:string, note?:string, config:{polar:string|null, whoop:string|null}|null}|null} */ watchUi: null,
   /** @type {string|null} */ detail: null,
   /** Da appen sist ble åpnet. */ opened: Date.now(),
   /** Økter det ikke skal spørres om igjen. @type {string[]} */ unrated: [],
@@ -70,13 +75,13 @@ const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.unrated = d.unrated; refreshLog(); checkForgotten();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.unrated = d.unrated; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); checkForgotten();
     navigator.storage?.persist?.().catch(() => {});
   } catch { S.error = 'Får ikke åpnet lagringen på telefonen'; }
   S.ready = true; draw();
 }
 /** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
-export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; S.plan = d.plan; refreshLog(); draw(); }
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || TEMPLATES; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey(); S.opened = Date.now();
@@ -413,7 +418,7 @@ export function setFeel(id, feel) {
   S.all = S.all.map((x) => (x.id === id ? w : x)); refreshLog(); guard(db.saveWorkout(w)); draw();
 }
 /** Økten appen spør om nå. Aldri midt i noe annet. */
-export const rating = () => (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek ? null : toRate(S.log, S.opened, S.unrated));
+export const rating = () => (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.watchUi ? null : toRate(S.log, S.opened, S.unrated));
 /** @param {import('./calc.js').Feel} feel */
 export const rate = (feel) => { const w = rating(); if (w) setFeel(w.id, feel); };
 /** Lukkes spørsmålet, kommer det ikke igjen for denne økten. */

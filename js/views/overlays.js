@@ -36,10 +36,10 @@ export function detail() {
   if (g.load) stats.push(stat('Belastning', num(g.load)));
   if (g.effect && EFFECT[g.effect]) stats.push(stat('Trente mest', EFFECT[g.effect], '', 'word'));
   const from = w.localStart || (w.start ? timeOf(w.start) : ''), to = from && timeOf(Date.UTC(2026, 0, 1, +from.slice(0, 2) - 1, +from.slice(3)) + w.durationSec * 1000);
-  const time = from ? ` ${from}–${to}` : ', logget manuelt';
+  const time = from ? ` ${from}–${to}` : ', logget manuelt', origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
   return `<div class="full detail t-${w.type}" data-key="${w.id}">
   <div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span class="mid">${longDate(w.date, S.today)}</span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
-  <div class="d-head"><span class="disc big">${pic(workoutIcon(w), 48)}</span><div class="grow"><h1>${esc(w.name)}</h1><div class="dim15">${DAYS[weekday(w.date)]}${time}</div></div></div>
+  <div class="d-head"><span class="disc big">${pic(workoutIcon(w), 48)}</span><div class="grow"><h1>${esc(w.name)}</h1><div class="dim15">${DAYS[weekday(w.date)]}${time}${origin}</div></div></div>
   <div class="d-stats line">${stats.join('')}</div>
   <div class="line feel-l"><span>Hvordan føltes økten?</span><div class="feels">${FEELS.map(([k, l]) => `<button class="${w.feel === k ? 'on' : ''}" data-act="feel:${w.id}:${w.feel === k ? '' : k}" aria-pressed="${w.feel === k}">${l}</button>`).join('')}</div></div>
   ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && w.exercises.length ? `<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}${working(e.sets).some((s) => s.rir !== undefined) ? `<em>${working(e.sets).map((s) => (s.rir === undefined ? '–' : rirText(s.rir))).join(', ')} igjen</em>` : ''}</span></div>`).join('')}</div>` : ''}</div>`;

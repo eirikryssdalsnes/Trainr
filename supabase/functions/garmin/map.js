@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Oversetter svarene fra Garmin til det appen bruker. Rene funksjoner, dekket av tests/garmin.test.js.
 
 /** Positivt tall, ellers null. Garmin bruker 0, -1 og -2 når noe mangler. */

@@ -2,9 +2,9 @@ Les denne før du svarer eller koder i prosjektet. Appen heter Trainr.
 
 ## Mål
 
-En treningslogg til Eiriks eget bruk på iPhone. Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, stress, VO2-maks, puls og aktiviteter fra Garmin.
+En treningslogg for Eirik og noen få i familien og nære bekjente, på iPhone (utvidet 28. desember 2026). Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, stress, VO2-maks, puls og aktiviteter fra Garmin.
 
-Utenfor omfanget: måltider, merker, streaks, deling og andre brukere. Ikke foreslå dette uten at Eirik spør.
+Utenfor omfanget: måltider, merker, streaks og deling av økter mellom brukere. Ikke foreslå dette uten at Eirik spør.
 
 En treningstrener er planlagt, men ikke bygget. Se «Treneren» nederst. Ikke begynn på den før Eirik sier fra.
 
@@ -32,7 +32,7 @@ Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenska
 - Kode: GitHub-repoet eirikryssdalsnes/Trainr, adskilt fra Fristet. Publiseres med GitHub Pages fra `main` under `/Trainr/`, med stor T.
 - Database: eget Supabase-prosjekt, Trainr (`cvhzlaeuzomjfazuzcza`, Stockholm, gratisplan), med innlogging og Row Level Security på alle tabeller. Gratisplanen pauser prosjektet ved lite bruk i en uke; det gjenåpnes i Supabase, og appen virker lokalt imens. Sjekk kostnad og få ja fra Eirik før du oppretter noe.
 - Lokalt først: økter lagres på telefonen (IndexedDB) med en gang og synkes etterpå. Logging må virke uten nett.
-- Garmin: hentes av en Supabase Edge Function på tidsplan, aldri direkte fra appen.
+- Eiriks Garmin hentes av en Supabase Edge Function på tidsplan. For alle andre hentes klokka av telefonen deres, se «Klokker for andre brukere».
 
 Filer:
 
@@ -42,6 +42,8 @@ Filer:
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
 - `js/gestures.js`: dra ned ark, sveip mellom måneder, lese av grafer. `js/device.js`: lyd og skjerm som holder seg på
 - `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
+- `js/watch/`: klokkene til andre brukere. `watch.js`: valg, tilkobling og henting. `tls.js` og `tunnel.js`: den krypterte veien til Garmin. `garmin.js` og `brands.js`: oversettelse. `js/views/watch.js`: klokkevalg og veiledninger
+- `personvern/`: personvernsiden, som Polar krever
 - `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
 
 Før hver publisering:
@@ -56,10 +58,12 @@ Uten det første steget får ikke telefonen den nye versjonen. En test sier fra 
 
 ## Sikkerhet
 
-- Garmin-nøkkelen ligger bare som hemmelighet i Supabase. Aldri i kode, repo, logger eller chat. Be aldri Eirik lime den inn i chatten.
+- Eiriks Garmin-nøkkel ligger bare som hemmelighet i Supabase. Aldri i kode, repo, logger eller chat. Be aldri Eirik lime den inn i chatten.
 - Bare Supabases offentlige nøkkel får ligge i appen. Service role-nøkkelen brukes kun på serveren.
 - Ingen ekte trenings- eller helsedata i repoet, heller ikke som testdata.
-- Registrering av nye brukere stenges når Eiriks bruker er opprettet.
+- Garmin-nøklene til andre skal aldri til serveren, databasen eller Eirik. Garmins vilkår forbyr å dele nøkkelen. De ligger bare på telefonen til den enkelte (`kv` → `watch`), og sendes bare kryptert til Garmin.
+- Søvn, stress og andre helsedata fra andres klokker ligger bare på telefonen deres (`kv` → `health`) og synkes aldri. Veiledningen lover dette, så det må ikke endres uten at teksten der og i `personvern/` endres.
+- Registreringen er åpen mens familien lager brukere, og stenges i Supabase etterpå.
 
 ## Design: Leire
 
@@ -167,6 +171,22 @@ Garmin, skrevet av serveren og bare lesbart for eieren:
 
 Mangler data, vis «–», aldri 0.
 
+## Klokker for andre brukere
+
+Bestemt av Eirik 28. desember 2026. Garmin tillater ikke kall fra nettlesere, og nøkkelen kan ikke deles. Derfor går kallene gjennom en tunnel der serveren bare ser krypterte pakker.
+
+- Valg: appen spør «Hvilken klokke har du?» etter registrering, og én gang hos dem som alt har bruker. Lukkes spørsmålet, kommer det ikke igjen. Det kan åpnes fra Bruker → Klokke og fra Helse. Eirik får ikke spørsmålet, men kan se veiledningene derfra. Limer han inn nøkkelen sin der, testes den uten å lagres.
+- Veiledning per klokke, med tegninger der knappen som lyser fører videre. Steget huskes i en time, siden iPhone kan starte appen på nytt.
+- Garmin: `garmin-tunnel` (WebSocket) sender bytes til `personal.connectapi.garmin.com` og ingen andre steder, bare for innloggede. Telefonen gjør TLS 1.3 selv (`tls.js`) og kontrollerer sertifikatet mot GTS Root R4 og R1. Bytter Garmin sertifikatutsteder, stopper henting til `ROOTS` i `tunnel.js` er oppdatert.
+- Polar og WHOOP: OAuth. `klokke` bytter koden i tilgang og henter data, men lagrer og logger ingenting. Tilgangen ligger på telefonen. Hemmeligheter i Supabase: `POLAR_CLIENT_ID`, `POLAR_CLIENT_SECRET`, `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET`. Mangler de, viser knappen «Kommer snart». Adressen for retur er `https://eirikryssdalsnes.github.io/Trainr/`. WHOOP tillater ti brukere uten godkjenning.
+- Polar gir bare økter lastet opp etter tilkobling. Polar skal nevnes som kilde i øktdetaljene.
+- Apple Watch: kan ikke hentes av en nettapp. Veiledningen viser manuell logging.
+- Hentes når appen åpnes og det er over 30 minutter siden sist, eller med «Hent nå». Første gang fra Garmin: ett år helsedata og alle økter.
+- Øktene lagres i `records` som vanlig, med `source` garmin, polar eller whoop. `garminActivityId` er da et fast tall laget av id-en hos Polar eller WHOOP.
+- Klokkevalget (`watch`) synkes. Nøkkel, tilgang og helsedata gjør det ikke, og slettes når en annen bruker logger inn på telefonen.
+
+Ikke testet per 28. desember 2026: ekte innlogging hos Polar og WHOOP, og Garmin-nøkkel på iPhone.
+
 ## Garmin Personal API
 
 Offisielt API for egne data. Nøkkelen lages på Garmin Connect på web: Settings → Personal API Key. Den varer 30, 90 eller 180 dager eller ett år.
@@ -214,7 +234,7 @@ Regler for henting:
 
 ## Status
 
-Ferdig: appen på telefonen, Supabase med innlogging og synk, og Garmin. Nå: finpuss etter at Eirik har brukt appen på ekte økter. Egne øvelser legges inn i `program.js` når Eirik sier fra.
+Ferdig: appen på telefonen, Supabase med innlogging og synk, Garmin for Eirik, og klokker for andre brukere. Nå: teste Garmin-nøkkel på iPhone, registrere Trainr hos Polar og WHOOP, og finpuss etter at Eirik har brukt appen på ekte økter. Egne øvelser legges inn i `program.js` når Eirik sier fra.
 
 ## Treneren
 

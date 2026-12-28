@@ -1,12 +1,12 @@
 // Lokal lagring i IndexedDB. Skrivinger går i kø, så rekkefølgen alltid stemmer.
 // Alt som skal synkes, noteres i «outbox» i samme operasjon, så ingenting går tapt uten nett.
 /** @typedef {import('./calc.js').Workout} Workout */
-/** @typedef {'favorites'|'profile'|'templates'|'settings'|'plan'} DocName */
+/** @typedef {'favorites'|'profile'|'templates'|'settings'|'plan'|'watch'} DocName */
 /** @typedef {{store:string, id:string, data:any}} Change */
 
 const VERSION = 2;
 /** Enkeltposter har fast id, så de er den samme på alle enheter. @type {Record<DocName, string>} */
-const DOCS = { favorites: '6b1f0c1e-0d0a-4c55-9a51-000000000001', profile: '6b1f0c1e-0d0a-4c55-9a51-000000000002', templates: '6b1f0c1e-0d0a-4c55-9a51-000000000003', settings: '6b1f0c1e-0d0a-4c55-9a51-000000000004', plan: '6b1f0c1e-0d0a-4c55-9a51-000000000005' };
+const DOCS = { favorites: '6b1f0c1e-0d0a-4c55-9a51-000000000001', profile: '6b1f0c1e-0d0a-4c55-9a51-000000000002', templates: '6b1f0c1e-0d0a-4c55-9a51-000000000003', settings: '6b1f0c1e-0d0a-4c55-9a51-000000000004', plan: '6b1f0c1e-0d0a-4c55-9a51-000000000005', watch: '6b1f0c1e-0d0a-4c55-9a51-000000000006' };
 const ALL = ['workouts', 'kv', 'docs', 'outbox'];
 /** @param {string} store */
 const table = (store) => (store === 'workouts' ? 'workouts' : 'docs');
@@ -61,8 +61,8 @@ const wait = (t, store, id) => t.objectStore('outbox').put({ key: `${store}:${id
 export async function load() {
   await queue;
   const t = (await open()).transaction(ALL);
-  const [workouts, session, draft, favorites, profile, templates, health, settings, plan, unrated] = await Promise.all([result(t.objectStore('workouts').getAll()), result(t.objectStore('kv').get('session')), result(t.objectStore('kv').get('draft')), result(t.objectStore('docs').get(DOCS.favorites)), result(t.objectStore('docs').get(DOCS.profile)), result(t.objectStore('docs').get(DOCS.templates)), result(t.objectStore('kv').get('health')), result(t.objectStore('docs').get(DOCS.settings)), result(t.objectStore('docs').get(DOCS.plan)), result(t.objectStore('kv').get('unrated'))]);
-  return { workouts, session: session || null, draft: draft || null, favorites: favorites?.marks || {}, profile: profile || null, templates: templates?.list || null, health: health || null, settings: settings?.map || {}, plan: plan?.list || [], unrated: unrated || [] };
+  const [workouts, session, draft, favorites, profile, templates, health, settings, plan, unrated, watch, link, server, watchAsked] = await Promise.all([result(t.objectStore('workouts').getAll()), result(t.objectStore('kv').get('session')), result(t.objectStore('kv').get('draft')), result(t.objectStore('docs').get(DOCS.favorites)), result(t.objectStore('docs').get(DOCS.profile)), result(t.objectStore('docs').get(DOCS.templates)), result(t.objectStore('kv').get('health')), result(t.objectStore('docs').get(DOCS.settings)), result(t.objectStore('docs').get(DOCS.plan)), result(t.objectStore('kv').get('unrated')), result(t.objectStore('docs').get(DOCS.watch)), result(t.objectStore('kv').get('watch')), result(t.objectStore('kv').get('server')), result(t.objectStore('kv').get('watchAsked'))]);
+  return { workouts, session: session || null, draft: draft || null, favorites: favorites?.marks || {}, profile: profile || null, templates: templates?.list || null, health: health || null, settings: settings?.map || {}, plan: plan?.list || [], unrated: unrated || [], brand: watch?.brand || null, link: link ? { brand: link.brand, syncedAt: link.syncedAt, triedAt: link.triedAt, error: link.error, expires: link.expires ?? null } : null, server: server ?? null, watchAsked: !!watchAsked };
 }
 /** @param {string} key @returns {Promise<any>} */
 export async function getKv(key) { await queue; return (await result((await open()).transaction('kv').objectStore('kv').get(key))) ?? null; }
@@ -75,6 +75,12 @@ export const saveKv = (key, value) => {
 export const saveWorkout = (workout, clear) => {
   const copy = structuredClone(workout);
   return enqueue((t) => { t.objectStore('workouts').put(copy); wait(t, 'workouts', copy.id); if (clear) t.objectStore('kv').delete(clear); }).then(() => changed());
+};
+/** Økter fra klokka. Er en økt endret i appen imens, beholdes endringen. @param {any[]} list */
+export const saveWorkouts = (list) => {
+  if (!list.length) return Promise.resolve();
+  const copy = structuredClone(list);
+  return enqueue((t) => { const s = t.objectStore('workouts'); for (const w of copy) { const r = s.get(w.id); r.onsuccess = () => { if (r.result && r.result.updatedAt >= w.updatedAt) return; s.put(w); wait(t, 'workouts', w.id); }; } }).then(() => changed());
 };
 /** @param {DocName} store @param {any} data */
 export const saveDoc = (store, data) => {
@@ -125,8 +131,8 @@ export const markSent = (list) => enqueue((t) => {
 export const joinUser = (userId) => enqueue((t) => {
   const kv = t.objectStore('kv'), owner = kv.get('syncUser');
   owner.onsuccess = () => {
-    // Profilen til en tidligere bruker skal ikke havne hos denne.
-    if (owner.result && owner.result !== userId) { t.objectStore('docs').delete(DOCS.profile); t.objectStore('outbox').delete(`profile:${DOCS.profile}`); kv.delete('health'); }
+    // Profilen og klokka til en tidligere bruker skal ikke havne hos denne.
+    if (owner.result && owner.result !== userId) { t.objectStore('docs').delete(DOCS.profile); t.objectStore('outbox').delete(`profile:${DOCS.profile}`); t.objectStore('docs').delete(DOCS.watch); t.objectStore('outbox').delete(`watch:${DOCS.watch}`); for (const k of ['health', 'watch', 'server', 'watchAsked', 'pending', 'guide']) kv.delete(k); }
     const w = t.objectStore('workouts').getAllKeys(); w.onsuccess = () => w.result.forEach((id) => wait(t, 'workouts', String(id)));
     for (const [store, id] of Object.entries(DOCS)) { const r = t.objectStore('docs').get(id); r.onsuccess = () => { if (r.result) wait(t, store, id); }; }
     kv.put(userId, 'syncUser'); kv.put(0, 'syncCursor');

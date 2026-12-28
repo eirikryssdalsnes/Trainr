@@ -32,6 +32,8 @@ export const signOut = (auth) => call('/auth/v1/logout?scope=local', { method: '
 export const fetchAfter = (token, rev, limit) => call(`/rest/v1/records?select=store,data,rev&rev=gt.${rev}&order=rev.asc&limit=${limit}`, { token });
 /** Ber serveren hente nytt fra Garmin. @param {string} token */
 export const askGarmin = (token) => call('/functions/v1/garmin', { method: 'POST', token, ms: 90000, body: {} });
+/** Innlogging hos Polar og WHOOP, og henting derfra. @param {string} token @param {any} body */
+export const watch = (token, body) => call('/functions/v1/klokke', { method: 'POST', token, ms: 45000, body });
 /** @param {string} token */
 export const garminStatus = async (token) => (await call('/rest/v1/garmin_sync?select=synced_at,error,key_expires', { token }))[0] ?? null;
 /** @param {string} token @param {string} from */
