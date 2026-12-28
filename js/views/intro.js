@@ -45,6 +45,6 @@ function part(t, i) {
 export function intro() {
   const t = S.intro; if (!t) return '';
   return stack({ key: 'intro', step: t.step, count: STEPS, dir: t.dir, back: 'intro-step:-1', close: 'intro-close', first: false, cover: true }, (i) => {
-    if (!i) return `<div class="i-hello">${logo()}<div class="g-text"><h1>Velkommen til Trainr</h1><p>Alle øktene dine på ett sted. Bli med på en kort gjennomgang, der du får prøve selv.</p></div></div><div class="g-end">${next('Vis meg appen')}<button class="no-btn" data-act="intro-close">Hopp over</button></div>`;
+    if (!i) return `<div class="i-hello">${logo()}<div class="g-text"><h1>Velkommen til Trainr</h1><p>Alle øktene dine på ett sted. Bli med på en kort gjennomgang.</p></div></div><div class="g-end">${next('Vis meg appen')}<button class="no-btn" data-act="intro-close">Hopp over</button></div>`;
     const p = part(t, i); return `<div class="i-art">${p.art}</div><div class="g-text"><h1>${p.title}</h1><p>${p.text}</p></div><div class="g-end">${p.main}</div>`; });
 }
