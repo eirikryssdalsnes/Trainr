@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, lastDone, ownNow, planDone, previous, runSum, runWeeks, muscleSets, setsFrom, setsPerMuscle, setsVolume, suggest, tone, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
+import { SESSION, WEEK, asTemplate, bestOneRm, byTime, epley, history, lastDone, ownNow, planDone, previous, runSum, runWeeks, muscleSets, setsFrom, setsVolume, suggest, tone, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -42,7 +42,6 @@ test('oppvarming teller ikke', () => {
   assert.equal(setsVolume(sets), 640); near(bestOneRm(sets), 80 * 38 / 30);
   const h = history([w('a', '2026-12-01', sets), w('b', '2026-12-02', [sets[0]])], 'benk');
   assert.equal(h.length, 1); assert.equal(h[0].kg, 80); assert.equal(h[0].sets.length, 1);
-  assert.deepEqual(setsPerMuscle([w('a', '2026-12-01', sets), w('b', '2026-12-08', [s(80, 8), s(80, 8)]), w('c', '2026-12-09', [s(1, 1)])], () => ({ main: ['bryst'], help: ['triceps'] }), '2026-12-01', '2026-12-08'), { bryst: 3, triceps: 1.5 });
 });
 test('løping: tempo er samlet tid delt på samlet distanse, og puls vektes etter tid', () => {
   const r = (date, km, durationSec, avgHr) => w(date, date, null, { type: 'lop', km, durationSec, avgHr });
@@ -87,7 +86,7 @@ test('sett per muskel i en økt: helt sett for primære, halvt for sekundære, o
   assert.deepEqual(sum, { bryst: 4, fremreskulder: 5, triceps: 3.5, bredrygg: 3, ovrerygg: 3, biceps: 4.5, underarm: 1.5, sideskulder: 3 });
   assert.deepEqual(setsFrom(list, workOf, 'triceps').map((x) => [x.id, x.sets, x.counts]), [['benk', 4, 2], ['militar', 3, 1.5]]);
   assert.deepEqual(setsFrom([ex('benk', 2), ex('benk', 2)], workOf, 'triceps'), [{ id: 'benk', sets: 4, counts: 2 }]);
-  assert.deepEqual([0, 0.5, 1.5, 2, 3.5, 4, 9].map(tone), [0, 1, 1, 2, 2, 3, 3]); assert.deepEqual(muscleSets([ex('ukjent', 3)], workOf), {});
+  assert.deepEqual([0, 0.5, 1.5, 2, 3.5, 4, 9].map((n) => tone(n)), [0, 1, 1, 2, 2, 3, 3]); assert.deepEqual(muscleSets([ex('ukjent', 3)], workOf), {});
 });
 test('øvelseslista: sist gjort øverst, så det som ligner mest', () => {
   const log = /** @type {any} */ ([{ date: '2026-12-01', exercises: [{ id: 'flyes', sets: [{ kg: 5, reps: 8 }] }, { id: 'dips', sets: [{ kg: 0, reps: 8, warm: true }] }] }, { date: '2026-12-10', exercises: [{ id: 'skra', sets: [{ kg: 5, reps: 8 }] }] }]), done = lastDone(log);
@@ -114,4 +113,13 @@ test('egne øvelser og egne navn', () => {
   assert.equal(exercise('egen-1').muscle, 'Bein'); assert.equal(exercise('egen-1').kind, undefined); assert.deepEqual(muscleSets([{ id: 'egen-1', sets: [{ kg: 1, reps: 1 }] }], workOf), { forside: 1, sete: 1, legger: 0.5 });
   assert.ok(choices().includes('egen-1') && !choices().includes('egen-2') && !choices().includes('ukjent')); assert.equal(exercise('egen-2').kind, 'time');
   useMine({}); assert.equal(exercise('benk').name, 'Benkpress'); assert.equal(exercise('egen-1').name, 'egen-1');
+});
+test('en uke trenger flere sett enn en økt for å gi samme farge', () => {
+  assert.deepEqual([3, 4, 9.5, 10].map((n) => tone(n, WEEK)), [1, 2, 2, 3]); assert.deepEqual([3, 4].map((n) => tone(n, SESSION)), [2, 3]); assert.equal(tone(0, WEEK), 0);
+});
+test('økt som er gjort, blir fast økt', () => {
+  const s = (/** @type {number} */ reps, warm = false) => ({ kg: 50, reps, ...(warm ? { warm } : {}) });
+  assert.deepEqual(asTemplate([{ id: 'nedtrekk', sets: [s(10), s(10), s(8)] }, { id: 'benk', sets: [s(8, true), s(6), s(8), s(8)] }, { id: 'curl', sets: [s(12, true)] }, { id: 'nedtrekk', sets: [s(8)] }]),
+    { exercises: ['nedtrekk', 'benk'], plan: { nedtrekk: { sets: 4, reps: 10 }, benk: { sets: 3, reps: 8 } } });
+  assert.deepEqual(asTemplate([]), { exercises: [], plan: {} });
 });

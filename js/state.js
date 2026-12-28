@@ -1,6 +1,6 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
-import { byTime, ownNow, previous, trimPlan, working, topSet } from './calc.js';
+import { asTemplate, byTime, ownNow, previous, trimPlan, working, topSet } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
@@ -47,7 +47,8 @@ export const S = {
   /** Det brukeren har valgt per øvelse: pausetid, vekt lagt inn utenom øktene (own), eget navn og egne øvelser (make). Under «*» ligger det appen har lært om «i» og «på». Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own, word?:Record<string, string>} & import('./data/program.js').Mine>} */ settings: {},
   /** Siden for én øvelse. @type {string|null} */ page: null,
   /** Muskelen som er trykket på i øktdetaljene. @type {string|null} */ muscleOn: null,
-  /** Navnet som endres. @type {{what:'workout'|'exercise', id:string, name:string}|null} */ rename: null,
+  /** Den samme, i figuren for uka i Statistikk. @type {string|null} */ muscleWeek: null,
+  /** Navnet som skrives inn. template: økten som lagres som fast økt. @type {{what:'workout'|'exercise'|'template', id:string, name:string}|null} */ rename: null,
   /** Egen øvelse som lages eller redigeres. role er det neste trykk på en muskel gir. @type {{id:string|null, name:string, kind:'kg'|'body'|'time', main:string[], help:string[], role:'main'|'help', dirty:boolean}|null} */ make: null,
   /** Siden med favorittøvelsene. */ lifts: false,
   /** Vekten som legges inn der. @type {{id:string, kg:number|string|null, reps:number|string|null}|null} */ own: null,
@@ -191,8 +192,23 @@ export function saveRename() {
     return saveSettings();
   }
   const old = S.log.find((x) => x.id === n.id); if (!old) return draw();
+  if (n.what === 'template') return keepAsTemplate(old, n.name.trim());
   const v = named(old, n.name, old.name); if (v.name === old.name && v.raw === old.raw) return draw();
   const w = make({ ...old, ...v }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w)); draw();
+}
+/** Kan økten lagres som fast økt? Ikke når den alt er startet fra en. @param {Workout} w */
+export const canKeep = (w) => w.type === 'styrke' && w.exercises.length > 0 && !activeTemplates().some((t) => t.id === w.templateId);
+/** Spør om navnet. En tom økt heter bare «Styrke», så da foreslås noe ut fra øvelsene. @param {string} id */
+export function openKeep(id) {
+  const w = S.log.find((x) => x.id === id); if (!w || !canKeep(w)) return;
+  const ids = w.exercises.map((e) => e.id), legs = ids.filter((x) => exercise(x).muscle === 'Bein').length;
+  set({ rename: { what: 'template', id, name: w.name !== 'Styrke' ? titleOf(w).slice(0, 30) : mostlyLegs(ids) ? 'Bein' : legs ? 'Hele kroppen' : 'Overkropp' } });
+}
+/** Lagrer den, knytter økten til den og viser den i Trening. @param {Workout} old @param {string} name */
+function keepAsTemplate(old, name) {
+  if (!name || !canKeep(old)) return draw();
+  const id = crypto.randomUUID(), w = make({ ...old, templateId: id }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w));
+  S.detail = null; S.list = null; S.tab = 'trening'; S.openTemplate = id; storeTemplates([...S.templates, { id, name, ...asTemplate(old.exercises) }]);
 }
 /** @param {string|null} id @param {string} [name] */
 export function openMake(id, name = '') {

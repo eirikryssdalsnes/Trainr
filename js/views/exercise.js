@@ -1,7 +1,7 @@
 // Muskelfiguren, siden for én øvelse, og skjemaet for egne øvelser.
 import { S, isFavorite, lockedKind, validMake } from '../state.js';
-import { history, muscleSets, setsFrom, tone } from '../calc.js';
-import { longDate } from '../dates.js';
+import { SESSION, WEEK, history, muscleSets, setsFrom, tone } from '../calc.js';
+import { addDays, longDate } from '../dates.js';
 import { BACK, FRONT, OUTLINE } from '../data/body.js';
 import { MUSCLE } from '../data/muscles.js';
 import { exercise, workOf } from '../data/program.js';
@@ -25,13 +25,16 @@ const roles = (w) => Object.fromEntries([...w.help.map((m) => [m, 2]), ...w.main
 
 /** Ordene for de tre fargene. Grensene står i `tone` i calc.js, og vises aldri som tall. */
 const WORDS = ['', 'Aktivert', 'Trent', 'Godt trent'];
-/** Musklene økten trente. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. @param {import('../calc.js').Workout} w */
-export function trained(w) {
-  const sum = muscleSets(w.exercises, workOf), level = Object.fromEntries(Object.entries(sum).map(([m, n]) => [m, tone(n)])), on = S.muscleOn && sum[S.muscleOn] ? S.muscleOn : null;
-  if (!Object.keys(sum).length) return '';
-  return `<div class="card trained"><h2>Muskler trent</h2>${figure(level, { act: 'muscle-on', on, says: Object.keys(sum).map((m) => `${MUSCLE[m]} ${WORDS[level[m]].toLowerCase()}`).join(', ') })}
-  ${on ? `<div data-key="${on}"><div class="m-head">${dot(level[on])}<b class="grow">${MUSCLE[on]}</b><button class="round" data-act="muscle-on:${on}" aria-label="Lukk ${MUSCLE[on].toLowerCase()}">${line(D.close, 16)}</button></div>${setsFrom(w.exercises, workOf, on).map((x) => `<div class="spread m-from"><span>${esc(exercise(x.id).name)}</span><span>${x.sets} sett</span></div>`).join('')}</div>` : `<div class="m-key" data-key="alle">${[1, 2, 3].map((t) => `<span>${dot(t)}${WORDS[t]}</span>`).join('')}</div>`}</div>`;
+/** Kortet med figuren. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. @param {string} title @param {import('../calc.js').Workout['exercises']} list @param {string} act @param {string|null} chosen @param {number[]} limits */
+function card(title, list, act, chosen, limits) {
+  const sum = muscleSets(list, workOf), level = Object.fromEntries(Object.entries(sum).map(([m, n]) => [m, tone(n, limits)])), on = chosen && sum[chosen] ? chosen : null;
+  return `<div class="card trained">${title ? `<h2>${title}</h2>` : ''}${figure(level, { act, on, says: Object.keys(sum).map((m) => `${MUSCLE[m]} ${WORDS[level[m]].toLowerCase()}`).join(', ') })}
+  ${on ? `<div data-key="${on}"><div class="m-head">${dot(level[on])}<b class="grow">${MUSCLE[on]}</b><button class="round" data-act="${act}:${on}" aria-label="Lukk ${MUSCLE[on].toLowerCase()}">${line(D.close, 16)}</button></div>${setsFrom(list, workOf, on).map((x) => `<div class="spread m-from"><span>${esc(exercise(x.id).name)}</span><span>${x.sets} sett</span></div>`).join('')}</div>` : `<div class="m-key" data-key="alle">${[1, 2, 3].map((t) => `<span>${dot(t)}${WORDS[t]}</span>`).join('')}</div>`}</div>`;
 }
+/** Musklene økten trente. @param {import('../calc.js').Workout} w */
+export const trained = (w) => (w.exercises.some((e) => workOf(e.id).main.length) ? card('Muskler trent', w.exercises, 'muscle-on', S.muscleOn, SESSION) : '');
+/** Musklene som er trent de siste sju dagene. Ikke kalenderuka, som er tom hver mandag. */
+export const trainedWeek = () => `<h2 class="h-hist">Muskler siste 7 dager</h2>${card('', S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today).flatMap((w) => w.exercises), 'muscle-week', S.muscleWeek, WEEK)}`;
 
 /** Siden for én øvelse: musklene, rådet og historikken. */
 export function page() {

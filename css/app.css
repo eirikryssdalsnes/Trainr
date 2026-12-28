@@ -178,8 +178,6 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .l-rows { display: flex; flex-direction: column; gap: 10px; } .l-rows > * { flex-shrink: 0; } .l-month { font-size: 20px; margin: 10px 4px 0; } .l-month:first-child { margin-top: 0; }
 .seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .row-when { text-align: right; } .delta { white-space: nowrap; } .metric { min-height: 44px; }
 .hist .txt { width: 100%; border-top: 1px solid var(--s2); } .foot .txt { display: block; margin: 0 auto; padding: 0 24px; }
-.mus { display: grid; grid-template-columns: 120px 1fr 30px 78px; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; } .mus b, .mus > :last-child { text-align: right; }
-.mus-b { position: relative; height: 8px; border-radius: 4px; background: var(--s2); } .mus-b i { display: block; height: 8px; border-radius: 4px; background: var(--ac); } .mus-b u { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg2); }
 
 /* Bevegelser */
 /* Det mørke bak et ark er et eget lag, så det kan tones uten at skjermen tegnes på nytt for hvert bilde. */
@@ -285,9 +283,6 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .m-row2 { display: flex; align-items: flex-start; gap: 10px; line-height: 28px; } .m-row2 .dot { margin-top: 7px; } .m-row2 > span { width: 94px; flex: none; white-space: nowrap; color: var(--fg2); }
 .m-key { display: flex; justify-content: center; gap: 20px; min-height: 28px; font-size: 14px; color: var(--fg2); } .m-key span { display: flex; align-items: center; gap: 7px; white-space: nowrap; } .m-key .dot { width: 12px; height: 12px; }
 .m-head { display: flex; align-items: center; gap: 10px; } .m-head .round { background: none; color: var(--fg3); margin-right: -12px; } .m-from { min-height: 40px; gap: 12px; border-top: 1px solid var(--s2); color: var(--fg2); } .m-from span { overflow-wrap: anywhere; }
-.muscles .mus { grid-template-columns: 120px 1fr; }
-.mus-k { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-height: 24px; font-size: 13px; color: var(--fg3); } .mus-k i { width: 2px; height: 14px; border-radius: 1px; background: var(--fg2); }
-.mus.off { color: var(--fg3); }
 
 /* Siden for en øvelse, og egne øvelser */
 .ex-h1 { margin: 0 4px; font-size: 32px; } .ex-h1 button, .d-head h1 button { font: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; } .star2 { color: var(--fg2); } .star2.on { color: var(--ac); } .star2.on path { fill: currentColor; } .said.tip { border-radius: 22px; padding: 16px; line-height: 1.45; } .detail .h-hist { margin-bottom: -6px; }

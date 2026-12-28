@@ -150,7 +150,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I de
 
 «Reps igjen» per sett og «Hvordan føltes økten?» er fjernet (bestemt av Eirik 28. desember 2026). Følelsen ble ikke brukt i noen beregning. Ikke foreslå dem på nytt uten at han spør. Eldre svar (`rir` og `feel`) kan ligge i dataene, men brukes ikke.
 
-**Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. Appen starter uten faste økter (bestemt av Eirik 28. desember 2026). Sletting må bekreftes og rører ikke loggede økter.
+**Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. En styrkeøkt som ikke er startet fra en fast økt, kan lagres som en fra øktdetaljene, med øvelser, sett og reps. Appen starter uten faste økter (bestemt av Eirik 28. desember 2026). Sletting må bekreftes og rører ikke loggede økter.
 
 **Øvelsesside:** åpnes fra Øvelser, fra listen der man velger øvelse, og fra «Mer» under en økt. Viser musklene («Primært» og «Sekundært»), et råd og historikken, men ikke vekten man tar nå. Rådene skal handle om hvordan øvelsen gjøres eller hva som endrer effekten, aldri generelle beskrivelser. Fordelingen bygger på forskning, se `claude/muskelfordeling.json` i Claude-prosjektet. Alle øvelser kan få eget navn, og søket finner fortsatt det gamle.
 
@@ -181,7 +181,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I de
 
 **Utvikling:**
 
-- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: «Muskler denne uka», med søyle for 17 muskler og en strek for en vanlig uke (snitt av de fire foregående), uten tall. Et sett teller 1 for primære muskler og ½ for sekundære.
+- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: «Muskler siste 7 dager», samme figur og ord som etter en økt, men med høyere grenser: «Trent» fra 4 sett og «Godt trent» fra 10 (`WEEK` i `calc.js`). Sju dager i stedet for kalenderuka, som er tom hver mandag.
 - Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Løpeform, i samme fane (bestemt av Eirik 28. desember 2026): ett kort med 5 km i dag, vanlig tur og én graf. Valgene er «Siste 12 mnd» (standard) og «Året før», og bare én graf vises om gangen. Ikke kalenderår, siden grafen da blir tom i januar. Begge har samme skala. Feltet rundt linja er usikkerheten. Appen skriver ikke «ingen tydelig endring». Under står utgangspunktet, for eksempel «Ut fra puls 160, 8 km, 15 °C».
 - Helse: søvn med faser, stress, skritt, hvilepuls, HRV og VO2-maks. Trender er fjernet, og HRV har eget kort (bestemt av Eirik 28. desember 2026). Kortene kan åpnes og vises per dag i 4 uker, per uke i 3 måneder eller per måned i 1 år (`vital`). Dagen i dag teller ikke i snitt for skritt og stress, siden den ikke er ferdig. Har klokka ikke målt skritt, vises ikke kortet. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).

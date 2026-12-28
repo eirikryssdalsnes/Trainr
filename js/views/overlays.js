@@ -1,5 +1,5 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { S, activeTemplates, titleOf, currentOf, insightOf, isFavorite, live, planClashes, planMoves, planOf, planOfWeek, restOf, templateIcon, validTemplate, validForm, validSet } from '../state.js';
+import { S, activeTemplates, canKeep, titleOf, currentOf, insightOf, isFavorite, live, planClashes, planMoves, planOf, planOfWeek, restOf, templateIcon, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
 import { lastDone, planDone, previous, suggest, working } from '../calc.js';
 import { DAYS, MONTHS, addDays, dayDate, daysBetween, parts, longDate, shortDate, timeOf, weekStart, weekday } from '../dates.js';
@@ -43,7 +43,7 @@ export function detail() {
   <div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span class="mid">${longDate(w.date, S.today)}</span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
   <div class="d-head">${fig(workoutIcon(w), 56)}<div class="grow"><h1><button data-act="rename:workout:${w.id}" aria-label="${esc(titleOf(w))}. Trykk for å endre navnet">${esc(titleOf(w))}</button></h1><div class="dim15">${DAYS[weekday(w.date)]}${time}${origin}</div></div></div>
   ${said ? `<p class="said">${esc(said)}</p>` : ''}<div class="d-stats line">${stats.join('')}</div>
-  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && w.exercises.length ? `${trained(w)}<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}</div>`;
+  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && w.exercises.length ? `${trained(w)}<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}</div>`;
 }
 
 const TYPES = [['alle', 'Alle'], ['styrke', 'Styrke'], ['lop', 'Løping'], ['annet', 'Annet']];
@@ -163,7 +163,7 @@ export function sheets() {
   if (S.more !== null) return more();
   if (S.own) return own();
   const n = S.rename;
-  if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet('Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<label>Navn<input data-input="rename" maxlength="${n.what === 'workout' ? 60 : 40}" autocomplete="off" enterkeyhint="done" placeholder="${esc(app)}" value="${esc(n.name)}"></label><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
+  if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet(n.what === 'template' ? 'Lagre som fast økt' : 'Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<label>Navn<input data-input="rename" maxlength="${{ workout: 60, exercise: 40, template: 30 }[n.what]}" autocomplete="off" enterkeyhint="done" placeholder="${esc(app)}" value="${esc(n.name)}"></label><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
   if (S.adding) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
     const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}">${fig(I[icon])}<span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;

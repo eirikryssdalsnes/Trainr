@@ -88,13 +88,16 @@ export function setsFrom(list, workOf, muscle) {
   for (const e of list) { const n = working(e.sets).length, w = workOf(e.id), k = w.main.includes(muscle) ? 1 : w.help.includes(muscle) ? 0.5 : 0; if (!n || !k) continue; const o = out.get(e.id); out.set(e.id, { id: e.id, sets: n + (o?.sets ?? 0), counts: n * k + (o?.counts ?? 0) }); }
   return [...out.values()].sort((a, b) => b.counts - a.counts);
 }
-/** Fast skala for fargene: 3 er fire sett eller mer, 2 er to til tre og et halvt, 1 er mindre. @param {number} sets */
-export const tone = (sets) => (sets >= 4 ? 3 : sets >= 2 ? 2 : sets > 0 ? 1 : 0);
-/** Sett per muskel fra og med from til og med to. @param {Workout[]} log @param {(id:string) => Work} workOf @param {string} from @param {string} to */
-export function setsPerMuscle(log, workOf, from, to) {
-  /** @type {Record<string, number>} */ const out = {};
-  for (const w of log) if (w.date >= from && w.date <= to) muscleSets(w.exercises, workOf, out);
-  return out;
+/** Grensene for «Trent» og «Godt trent», i sett per muskel. En uke trenger mer enn én økt. */
+export const SESSION = [2, 4], WEEK = [4, 10];
+/** Fast skala for fargene: 1 er aktivert, 2 trent og 3 godt trent. @param {number} sets @param {number[]} [limits] */
+export const tone = (sets, limits = SESSION) => (sets >= limits[1] ? 3 : sets >= limits[0] ? 2 : sets > 0 ? 1 : 0);
+/** En økt som er gjort, som fast økt: øvelsene i samme rekkefølge, antall arbeidssett og repsene som ble gjort flest ganger. @param {Workout['exercises']} list @returns {{exercises:string[], plan:Record<string, {sets:number, reps:number}>}} */
+export function asTemplate(list) {
+  /** @type {Map<string, number[]>} */ const reps = new Map();
+  for (const e of list) { const r = working(e.sets).map((s) => s.reps); if (r.length) reps.set(e.id, [...(reps.get(e.id) ?? []), ...r]); }
+  const most = (/** @type {number[]} */ r) => r.reduce((a, b) => (r.filter((x) => x === b).length > r.filter((x) => x === a).length ? b : a));
+  return { exercises: [...reps.keys()], plan: Object.fromEntries([...reps].map(([id, r]) => [id, { sets: Math.min(12, r.length), reps: Math.min(600, most(r)) }])) };
 }
 /** Når hver øvelse sist ble gjort. @param {Workout[]} log sortert @returns {Map<string, string>} */
 export function lastDone(log) { const out = new Map(); for (const w of log) for (const e of w.exercises) if (working(e.sets).length) out.set(e.id, w.date); return out; }

@@ -1,15 +1,15 @@
 // De fire fanene.
 import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
-import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
+import { totals, history, planDone, runSum, runWeeks, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
-import { choices, exercise, shortName, workOf } from '../data/program.js';
-import { MUSCLE } from '../data/muscles.js';
+import { choices, exercise, shortName } from '../data/program.js';
 import { clock, pace } from '../format.js';
 import { CLOSED } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
 import { lastDays, lastWhole, latest, mean, spans, trusted } from '../health.js';
 import { me } from './account.js';
+import { trainedWeek } from './exercise.js';
 import { watchHealth } from './watch.js';
 import { D, esc, fig, headline, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
 
@@ -173,13 +173,6 @@ function running() {
   <div class="spread head"><h2>Siste turer</h2><button class="link" data-act="list:lop">Vis alle</button></div>
   ${S.log.filter((w) => w.type === 'lop').slice(-5).reverse().map((w) => row(w, `${w.km ? pace(w.durationSec / w.km) + ' /km<br>' : ''}${when(w.date, S.today)}`)).join('')}`;
 }
-/** Hver øvelse teller for hovedmuskelen sin. */
-function muscles() {
-  const mon = weekStart(S.today), now = setsPerMuscle(S.log, workOf, mon, S.today), before = setsPerMuscle(S.log, workOf, addDays(mon, -28), addDays(mon, -1));
-  const R = Object.keys(MUSCLE).map((m) => ({ m, n: now[m] || 0, avg: (before[m] || 0) / 4 })), hi = Math.max(1, ...R.flatMap((r) => [r.n, r.avg]));
-  // Ingen tall: halve sett sier lite uten forklaring. Søylen er denne uka, og streken er en vanlig uke.
-  return `<h2 class="h-hist">Muskler denne uka</h2><div class="card muscles">${R.some((r) => r.avg) ? '<div class="mus-k"><i></i>Vanlig uke</div>' : ''}${R.map((r) => { const usual = r.avg ? r.n / r.avg : 0; return `<div class="mus${r.n || r.avg ? '' : ' off'}"><span>${MUSCLE[r.m]}</span><span class="mus-b" role="img" aria-label="${!r.n ? 'Ikke trent denne uka' : !r.avg ? 'Trent denne uka' : usual >= 1.1 ? 'Mer enn vanlig' : usual > 0.9 ? 'Som vanlig' : 'Mindre enn vanlig'}"><i style="width:${(r.n / hi * 100).toFixed(1)}%"></i>${r.avg ? `<u style="left:${(r.avg / hi * 100).toFixed(1)}%"></u>` : ''}</span></div>`; }).join('')}</div>`;
-}
 function strength() {
   // Det som ble trent sist, kommer først.
   const planned = activeTemplates().flatMap((t) => t.exercises), ids = [...new Set([...[...S.log].reverse().flatMap((w) => w.exercises.map((e) => e.id)), ...planned])];
@@ -197,7 +190,7 @@ function strength() {
   ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, pts.map((q) => `${num(q.v, 0)} ${unit}, ${shortDate(q.date)}`))} role="img" aria-label="${esc(exercise(id).name)} fra ${pts[0].v} til ${pts[pts.length - 1].v} ${unit}">${GRID}<path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('ac')}</svg>
   <div class="spread axis"><span>${shortDate(pts[0].date)}</span><span>${c.lo === c.hi ? num(c.lo, 0) : num(c.lo, 0) + '–' + num(c.hi, 0)} ${unit}</span><span>${pts.length > 1 ? shortDate(pts[pts.length - 1].date) : ''}</span></div>` : `<div class="chart-empty">${H.length ? 'Ingen økter i perioden' : 'Ingen økter ennå'}</div>`}
   <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([k, l]) => choice(String(l), 'period:' + k, S.period === k)).join('')}</div></div>
-  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? muscles() : ''}`;
+  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${[...H].reverse().slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}${S.log.some((w) => w.exercises.length) ? trainedWeek() : ''}`;
 }
 function health() {
   const R = rows(), G = S.health;
