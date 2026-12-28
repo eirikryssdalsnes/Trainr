@@ -18,6 +18,7 @@ import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training, vital } from './views/tabs.js';
 import { ask, detail, list, logging, lifts, mini, picker, sheets, template, weekPlan } from './views/overlays.js';
+import { make, page } from './views/exercise.js';
 import { line } from './views/ui.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -31,7 +32,7 @@ function draw(all) {
   if (!S.ready) return;
   // Løpeformen regnes ut i en rolig stund, så den ikke forsinker den første turen som åpnes.
   if (warm !== S.log) { warm = S.log; setTimeout(() => A.vo2Of(), 500); }
-  const m = mini(), layers = [list(), weekPlan(), lifts(), vital(), detail(), logging(), template(), picker(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), weekPlan(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   // Fanene blir liggende når de er tegnet én gang, så det går fort å bytte.
   renderSlots(root, [...TABS.map(([k]) => ({ covered: top >= 0, html: k === S.tab ? VIEWS[/** @type {keyof typeof VIEWS} */ (k)]() : null })), { covered: top >= 0, html: `<div class="fade"></div>
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
@@ -45,10 +46,12 @@ const ACT = {
   tab: A.go, day: A.goDay, health: () => { S.dev = 'helse'; A.go('utvikling'); }, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
   template: (openTemplate) => A.set({ openTemplate }), dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'run-metric': (runMetric) => A.set({ runMetric }), 'form-year': (n) => A.set({ formYear: +n }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
   list: (type) => A.set({ list: { type, n: 40 } }), 'list-more': () => A.set({ list: S.list && { ...S.list, n: S.list.n + 40 } }), 'close-list': () => A.set({ list: null }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
-  vital: (k) => A.set({ vital: /** @type {typeof S.vital} */ (k), vitalPeriod: 28 }), 'close-vital': () => A.set({ vital: null }), explain: () => A.set({ explain: true }), 'close-explain': () => A.set({ explain: false }), 'vital-period': (n) => A.set({ vitalPeriod: +n }),
-  open: (detail) => A.set({ detail }), 'close-detail': () => A.set({ detail: null }), edit: A.editWorkout, delete: A.remove,
+  vital: (k) => A.set({ vital: /** @type {typeof S.vital} */ (k), vitalPeriod: 28 }), 'close-vital': () => A.set({ vital: null }), explain: (what) => A.set({ explain: /** @type {'trend'|'sett'} */ (what) }), 'close-explain': () => A.set({ explain: '' }), 'vital-period': (n) => A.set({ vitalPeriod: +n }),
+  open: (detail) => A.set({ detail, muscleOn: null }), 'close-detail': () => A.set({ detail: null, muscleOn: null }), 'muscle-on': (m) => A.set({ muscleOn: S.muscleOn === m ? null : m }),
+  page: (page) => A.set({ page, more: null, allHistory: false }), 'page-close': () => A.set({ page: null, allHistory: false }), rename: (what, id) => A.openRename(/** @type {'workout'|'exercise'} */ (what), id), 'rename-close': () => A.set({ rename: null }), 'rename-save': A.saveRename,
+  make: (id) => A.openMake(id || null, S.query), 'make-close': A.closeMake, 'make-save': A.saveMake, 'make-delete': A.deleteMake, 'make-muscle': A.makeMuscle, 'make-kind': (k) => A.editMake((m) => { m.kind = /** @type {typeof m.kind} */ (k); }), 'make-role': (role) => { if (S.make) A.set({ make: { ...S.make, role: /** @type {'main'|'help'} */ (role) } }); }, edit: A.editWorkout, delete: A.remove,
   begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
-  exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); A.completeSet(+i, +j); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: A.swapExercise, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
+  exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); A.completeSet(+i, +j); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: () => { A.swapExercise(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
   'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-up': (i) => A.raiseExercise(+i), 'tpl-drop': (i) => A.dropExercise(+i), 'tpl-plan': (i, f, d) => A.stepPlan(+i, /** @type {'sets'|'reps'} */ (f), +d),
@@ -96,6 +99,8 @@ root.addEventListener('input', (e) => {
   else if (name === 'own') A.setOwn(/** @type {'kg'|'reps'} */ (a), t.value);
   else if (name === 'minutes') A.setMinutes(t.value);
   else if (name === 'tpl-name') A.nameTemplate(t.value);
+  else if (name === 'make-name') A.editMake((m) => { m.name = t.value; });
+  else if (name === 'rename') { if (S.rename) A.set({ rename: { ...S.rename, name: t.value } }); }
   else if (name === 'query') A.set({ query: t.value });
   else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'|'date'|'note'} */ (a), t.value);
   else if (name === 'draft') A.setDraft(/** @type {'name'|'date'} */ (a), t.value);

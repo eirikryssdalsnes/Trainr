@@ -6,7 +6,9 @@ import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
 import { trusted } from './health.js';
 import { clashes, heavyLegs, insight, legText } from './insight.js';
-import { exercise, mostlyLegs } from './data/program.js';
+import { EXERCISES, exercise, mostlyLegs, useMine } from './data/program.js';
+import { MUSCLE } from './data/muscles.js';
+import { lesson, turned } from './place.js';
 import * as db from './db.js';
 import { ANDROID, INSTALLED, IOS } from './platform.js';
 
@@ -37,12 +39,16 @@ export const S = {
   /** @type {string|null} */ lift: null,
   metric: 'rm', period: 91, runMetric: 'km', runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
-  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'resting_hr'|null} */ vital: null, vitalPeriod: 28, /** Forklaringen ved Trender. */ explain: false,
+  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'resting_hr'|null} */ vital: null, vitalPeriod: 28, /** Forklaringen som er åpen. */ explain: /** @type {''|'trend'|'sett'} */ (''),
   /** Hvilken vei kalenderen bladde sist. */ monthDir: 0,
   /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
   /** Øvelsen som skal byttes ut. @type {number|null} */ swap: null,
   /** Settet som nettopp ble fullført, til bevegelsen. */ justDone: '',
-  /** Pausetid per øvelse. own er vekten som er lagt inn utenom øktene. Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own}>} */ settings: {},
+  /** Det brukeren har valgt per øvelse: pausetid, vekt lagt inn utenom øktene (own), eget navn og egne øvelser (make). Under «*» ligger det appen har lært om «i» og «på». Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own, word?:Record<string, string>} & import('./data/program.js').Mine>} */ settings: {},
+  /** Siden for én øvelse. @type {string|null} */ page: null,
+  /** Muskelen som er trykket på i øktdetaljene. @type {string|null} */ muscleOn: null,
+  /** Navnet som endres. @type {{what:'workout'|'exercise', id:string, name:string}|null} */ rename: null,
+  /** Egen øvelse som lages eller redigeres. role er det neste trykk på en muskel gir. @type {{id:string|null, name:string, kind:'kg'|'body'|'time', main:string[], help:string[], role:'main'|'help', dirty:boolean}|null} */ make: null,
   /** Siden med favorittøvelsene. */ lifts: false,
   /** Vekten som legges inn der. @type {{id:string, kg:number|string|null, reps:number|string|null}|null} */ own: null,
   /** @type {Template[]} */ templates: [],
@@ -90,7 +96,7 @@ export async function skipInstall() { db.saveKv('installSkipped', true).catch(()
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); checkForgotten();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; useMine(S.settings); S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); checkForgotten();
     // Aldri midt i en økt, eller når man kommer tilbake fra Polar eller WHOOP.
     if (!S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) {
       // Den som alt har brukt appen i nettleseren, slipper rett inn til øktene sine.
@@ -102,7 +108,7 @@ export async function init() {
   S.ready = true; draw();
 }
 /** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
-export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); draw(); }
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; useMine(S.settings); S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey(); S.opened = Date.now();
@@ -157,9 +163,61 @@ export const stepOwn = (field, dir) => { if (S.own) setOwn(field, stepped(S.own.
 export function saveOwn() {
   const o = S.own; if (!o || !validSet({ kg: o.kg, reps: o.reps, done: false })) return;
   S.settings[o.id] = { ...S.settings[o.id], own: { kg: Number(parse(o.kg)), reps: Number(parse(o.reps)), date: dateKey(), at: Date.now() } };
-  S.own = null; guard(db.saveDoc('settings', { map: S.settings })); draw();
+  S.own = null; saveSettings();
 }
 export const dropFavorite = () => { const o = S.own; S.own = null; if (o) toggleFavorite(o.id); };
+
+// ---------- egne navn og egne øvelser ----------
+function saveSettings() { useMine(S.settings); guard(db.saveDoc('settings', { map: S.settings })); draw(); }
+/** Er navnet slik klokka skrev det? @param {Workout} w */
+const fromWatch = (w) => w.source !== 'manual' && w.raw === undefined;
+/** Navnet økten vises med. «Asker Tennis» fra klokka blir «Tennis i Asker». @param {Workout} w */
+export const titleOf = (w) => (fromWatch(w) ? turned(w.name, S.settings['*']?.word) : w.name);
+/** Nytt navn på en økt. Navnet fra klokka tas vare på, og kommer tilbake når feltet tømmes. Retter brukeren «i» til «på», gjelder det alle økter fra stedet. @param {Workout|undefined} old @param {string} text @param {string} empty @returns {{name:string, raw?:string}} */
+function named(old, text, empty) {
+  const name = text.trim(); if (!old || old.source === 'manual') return { name: name || empty };
+  if (titleOf(old) === name) return { name: old.name, raw: old.raw };
+  const raw = old.raw ?? old.name, l = lesson(raw, name); if (!name) return { name: raw, raw: undefined };
+  if (l) { S.settings['*'] = { ...S.settings['*'], word: { ...S.settings['*']?.word, [l.place]: l.word } }; saveSettings(); }
+  return turned(raw, S.settings['*']?.word) === name ? { name: raw, raw: undefined } : { name, raw };
+}
+/** @param {'workout'|'exercise'} what @param {string} id */
+export function openRename(what, id) { const w = what === 'workout' && S.log.find((x) => x.id === id); set({ rename: { what, id, name: w ? titleOf(w) : exercise(id).name } }); }
+export function saveRename() {
+  const n = S.rename; if (!n) return; S.rename = null;
+  if (n.what === 'exercise') {
+    // Tomt felt eller appens eget navn: da gjelder det igjen.
+    const { name: _, ...rest } = S.settings[n.id] ?? {}, name = n.name.trim(); S.settings[n.id] = !name || name === EXERCISES[n.id]?.name ? rest : { ...rest, name };
+    return saveSettings();
+  }
+  const old = S.log.find((x) => x.id === n.id); if (!old) return draw();
+  const v = named(old, n.name, old.name); if (v.name === old.name && v.raw === old.raw) return draw();
+  const w = make({ ...old, ...v }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w)); draw();
+}
+/** @param {string|null} id @param {string} [name] */
+export function openMake(id, name = '') {
+  const m = id ? S.settings[id]?.make : null; if (id && !m) return;
+  set({ make: { id, name: m ? m.name : name.trim().slice(0, 40), kind: m?.kind ?? 'kg', main: [...(m?.main ?? [])], help: [...(m?.help ?? [])], role: 'main', dirty: false } });
+}
+/** @param {(m: NonNullable<typeof S.make>) => void} fn */
+export const editMake = (fn) => { if (S.make) { fn(S.make); S.make.dirty = true; draw(); } };
+/** Første trykk velger muskelen, neste tar den bort. @param {string} k */
+export const makeMuscle = (k) => editMake((m) => {
+  if (!MUSCLE[k]) return;
+  const had = m[m.role].includes(k); m.main = m.main.filter((x) => x !== k); m.help = m.help.filter((x) => x !== k); if (!had) m[m.role].push(k);
+});
+export const validMake = () => !!S.make && !!S.make.name.trim() && S.make.main.length > 0;
+/** Er øvelsen logget, kan ikke kg bli til sekunder. */
+export const lockedKind = () => !!S.make?.id && [...S.log, ...(S.session ? [S.session] : []), ...(S.draft ? [S.draft] : [])].some((w) => w.exercises.some((e) => e.id === S.make?.id));
+export const closeMake = () => (S.make?.dirty ? set({ ask: { title: 'Forkaste endringene?', yes: 'Forkast', no: 'Fortsett å redigere', bad: true, fn: () => { S.make = null; } } }) : set({ make: null }));
+export function saveMake() {
+  const m = S.make; if (!m || !validMake()) return;
+  const id = m.id ?? `egen-${crypto.randomUUID().slice(0, 8)}`; S.make = null;
+  S.settings[id] = { ...S.settings[id], make: { name: m.name.trim(), ...(m.kind === 'kg' ? {} : { kind: m.kind }), main: m.main, help: m.help } }; saveSettings();
+  // Lages den mens man velger øvelse, er den også valgt.
+  if (!m.id && S.picking) pickExercise(id);
+}
+export const deleteMake = () => { const id = S.make?.id; if (id) set({ ask: { title: `Slette ${exercise(id).name}?`, yes: 'Slett', no: 'Behold', bad: true, fn: () => { const o = S.settings[id]; S.make = null; S.page = null; if (o?.make) S.settings[id] = { ...o, make: { ...o.make, gone: true } }; saveSettings(); } } }); };
 
 // ---------- navigasjon ----------
 /** @param {string} tab */
@@ -213,8 +271,8 @@ export function editWorkout(id) {
   const w = S.log.find((x) => x.id === id);
   if (!w) return;
   const minutes = Math.max(1, Math.round(w.durationSec / 60));
-  if (w.type !== 'styrke') return set({ form: { id, type: w.type, date: w.date, name: w.name, km: w.km ? String(w.km).replace('.', ',') : '', min: String(minutes), note: w.note ?? '' } });
-  S.draft = { editId: id, name: w.name, templateId: w.templateId, date: w.date, minutes, note: w.note, open: 0, sel: null, dirty: false, exercises: w.exercises.map((e) => ({ id: e.id, sets: e.sets.map((s) => ({ ...s, done: true })) })) };
+  if (w.type !== 'styrke') return set({ form: { id, type: w.type, date: w.date, name: titleOf(w), km: w.km ? String(w.km).replace('.', ',') : '', min: String(minutes), note: w.note ?? '' } });
+  S.draft = { editId: id, name: titleOf(w), templateId: w.templateId, date: w.date, minutes, note: w.note, open: 0, sel: null, dirty: false, exercises: w.exercises.map((e) => ({ id: e.id, sets: e.sets.map((s) => ({ ...s, done: true })) })) };
   S.picking = false; keep('draft'); draw();
 }
 
@@ -312,7 +370,8 @@ export const showPicker = () => { openPicker(); draw(); };
 // ---------- «Mer» på en øvelse ----------
 /** @param {number|null} i */
 export const showMore = (i) => { S.more = i; draw(); };
-export const swapExercise = () => { const i = S.more; S.more = null; openPicker(); S.swap = i; draw(); };
+/** Åpner lista på samme muskelgruppe. */
+export const swapExercise = () => { const i = S.more, id = live()?.exercises[i ?? -1]?.id; S.more = null; openPicker(); S.swap = i; if (id) S.muscle = exercise(id).muscle || 'Alle'; draw(); };
 /** @param {number} dir */
 export const moveExercise = (dir) => edit((b) => {
   const i = S.more, to = (i ?? 0) + dir; if (i === null || to < 0 || to >= b.exercises.length) return;
@@ -336,7 +395,7 @@ export function dropWhole() {
   set({ ask: { title: `Fjerne ${exercise(b.exercises[i].id).name}?`, yes: 'Fjern', no: 'Behold', bad: true, fn } });
 }
 /** @param {{rest?:number}} v */
-function setting(v) { const id = live()?.exercises[S.more ?? -1]?.id; if (!id) return; S.settings[id] = { ...S.settings[id], ...v }; guard(db.saveDoc('settings', { map: S.settings })); draw(); }
+function setting(v) { const id = live()?.exercises[S.more ?? -1]?.id; if (!id) return; S.settings[id] = { ...S.settings[id], ...v }; saveSettings(); }
 /** @param {number} dir */
 export const stepRest = (dir) => { const id = live()?.exercises[S.more ?? -1]?.id; if (id) setting({ rest: Math.min(600, Math.max(0, restOf(id) + dir * 15)) }); };
 /** Notat til økten. @param {string} v */
@@ -356,7 +415,7 @@ export const stepMinutes = (n) => setMinutes(Math.max(5, Math.round(parse(S.draf
 function store(w, clear) {
   S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog();
   if (clear) S[clear] = null;
-  S.form = null; S.picking = false; S.more = null; S.detail = w.id; S.monthDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
+  S.form = null; S.picking = false; S.more = null; S.page = null; S.muscleOn = null; S.detail = w.id; S.monthDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
   guard(db.saveWorkout(w, clear)); draw();
 }
 /** @param {Partial<Workout> & Pick<Workout,'date'|'durationSec'|'type'|'name'>} v @param {string|null} [id] @returns {Workout} */
@@ -390,7 +449,7 @@ export function finish(end) {
     if (b === S.draft) {
       const d = S.draft, old = S.log.find((x) => x.id === d.editId), min = Math.max(1, Math.round(parse(d.minutes) ?? 0));
       const same = old && Math.max(1, Math.round(old.durationSec / 60)) === min;
-      return store(make({ date: d.date, ...moved(old, d.date), durationSec: same ? old.durationSec : min * 60, type: 'styrke', note: d.note?.trim() || undefined, name: d.name.trim() || 'Styrke', templateId: d.templateId, exercises }, d.editId), 'draft');
+      return store(make({ date: d.date, ...moved(old, d.date), durationSec: same ? old.durationSec : min * 60, type: 'styrke', note: d.note?.trim() || undefined, ...named(old, d.name, 'Styrke'), templateId: d.templateId, exercises }, d.editId), 'draft');
     }
     const n = /** @type {Session} */ (b);
     store(make({ date: n.date, start: n.start, durationSec: Math.max(1, Math.round(((end ?? Date.now()) - n.start) / 1000)), type: 'styrke', note: n.note?.trim() || undefined, name: n.name, templateId: n.templateId, exercises }), 'session');
@@ -449,7 +508,7 @@ export function saveForm() {
   const f = S.form; if (!f || !validForm(f)) return;
   const old = S.log.find((w) => w.id === f.id), min = Math.max(1, Math.round(Number(parse(f.min))));
   const same = old && Math.max(1, Math.round(old.durationSec / 60)) === min;
-  store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : min * 60, type: f.type, name: f.name.trim() || (f.type === 'lop' ? 'Løpetur' : 'Annet'), km: parse(f.km) || null, note: f.note.trim() || undefined }, f.id));
+  store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : min * 60, type: f.type, ...named(old, f.name, f.type === 'lop' ? 'Løpetur' : 'Annet'), km: parse(f.km) || null, note: f.note.trim() || undefined }, f.id));
 }
 export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = null; if (yes && a) a.fn(); draw(); }
 

@@ -47,9 +47,9 @@ export function insight(w, log, info, form) {
   return w.type === 'lop' && form && w.km && w.avgHr && !w.gm?.in && w.durationSec >= 600 && w.km >= 2 ? run(w, form) : null;
 }
 
-const LEG_SETS = 5, SMALL = ['tahev', 'tahevsitt', 'abduksjon', 'adduksjon'];
+const LEG_SETS = 5, SMALL = ['tahev', 'tahevsitt', 'tahevpress', 'abduksjon', 'adduksjon', 'setekabel'];
 /** Er dette en tung beinøkt? Tåhev og hofteøvelser teller ikke, markløft gjør det. @param {{id:string, sets:number}[]} list @param {(id:string) => Info} info */
-export const heavyLegs = (list, info) => list.reduce((a, e) => a + (!SMALL.includes(e.id) && (info(e.id).muscle === 'Bein' || /markløft/i.test(info(e.id).name)) ? e.sets : 0), 0) >= LEG_SETS;
+export const heavyLegs = (list, info) => list.reduce((a, e) => a + (!SMALL.includes(e.id) && (info(e.id).muscle === 'Bein' || e.id === 'mark') ? e.sets : 0), 0) >= LEG_SETS;
 /** @param {string} text */
 export const legText = (text) => /bein|underkropp|knebøy|markløft|\blegs?\b/i.test(text);
 /** Hard tur ut fra det som er skrevet. Tempo alene teller ikke når det også står rolig. @param {string} text */

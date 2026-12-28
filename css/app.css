@@ -46,7 +46,9 @@ h1, h2 { margin: 0; font-weight: 700; } b { font-weight: 600; } svg { display: b
 
 .t-styrke { --c: var(--ac); --t: var(--tint); } .t-lop { --c: var(--run); --t: var(--runt); } .t-annet { --c: var(--oth); --t: var(--ott); }
 .disc { width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--t); color: var(--c); display: grid; place-items: center; }
-.disc.big { width: 60px; height: 60px; } .disc.s42 { width: 42px; height: 42px; }
+.disc.big { width: 60px; height: 60px; }
+/* Figuren til en økt står uten sirkel. */
+.fig { flex: none; color: var(--c); display: grid; place-items: center; }
 .row { text-align: left; background: var(--s1); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
 .row-name { display: block; font-size: 15px; } .row-big { display: block; font-size: 23px; font-weight: 500; color: var(--c); } .row-big small { margin-left: 2px; }
 .row-when { font-size: 13px; color: var(--fg3); align-self: flex-end; white-space: nowrap; }
@@ -60,7 +62,7 @@ h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.6px; } .alone { marg
 .seven { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .week .seven { gap: 4px; }
 .week button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--fg3); }
 .wk { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--s2); color: var(--fg4); }
-.wk.now { border-color: var(--ac); } .wk.has { background: var(--t); border-color: var(--t); color: var(--c); }
+.wk.now { border-color: var(--ac); } .wk.has { border-color: transparent; color: var(--c); } .wk.has svg { width: 38px; height: 38px; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tile { text-align: left; padding: 14px 16px; } .tile b { display: block; } .tile-v { display: block; margin-top: 8px; font-size: 27px; font-weight: 500; }
 .sleep { color: var(--rec); } .stress { color: var(--str); } .run { color: var(--run); }
@@ -149,7 +151,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 
 /* Hovedfargen */
 .week-n, .link, .tpl-top > svg, .ex-line > svg, .ex-top > svg, .sq, .day-head .round, .sums div:first-child b, .now:not(.sel) .num,
-.stats3 div:first-child b, .delta, .trend:last-child .arrow, .trend:last-child b, .pill, .txt:not(.dim2), .add-ex, nav .on { color: var(--ac); }
+.stats3 div:first-child b, .delta, .pill, .txt:not(.dim2), .add-ex, nav .on { color: var(--ac); }
 .tpl-btn { color: var(--txt); }
 .trend.stress .trend-l, .trend.run .trend-l { color: var(--fg); }
 
@@ -181,7 +183,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .l-rows { display: flex; flex-direction: column; gap: 10px; } .l-rows > * { flex-shrink: 0; } .l-month { font-size: 20px; margin: 10px 4px 0; } .l-month:first-child { margin-top: 0; }
 .seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .row-when { text-align: right; } .delta { white-space: nowrap; } .metric { min-height: 44px; }
 .hist .txt { width: 100%; border-top: 1px solid var(--s2); } .foot .txt { display: block; margin: 0 auto; padding: 0 24px; }
-.mus { display: grid; grid-template-columns: 68px 1fr 30px 78px; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; } .mus b, .mus > :last-child { text-align: right; } .mus-h { min-height: 24px; font-size: 13px; color: var(--fg3); } .mus-h span { text-align: right; }
+.mus { display: grid; grid-template-columns: 120px 1fr 30px 78px; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; } .mus b, .mus > :last-child { text-align: right; } .mus-h { min-height: 24px; font-size: 13px; color: var(--fg3); } .mus-h span { text-align: right; }
 .mus-b { position: relative; height: 8px; border-radius: 4px; background: var(--s2); } .mus-b i { display: block; height: 8px; border-radius: 4px; background: var(--ac); } .mus-b u { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg2); }
 
 /* Bevegelser */
@@ -258,7 +260,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 
 /* Lett å tegne: utstyret i ikonene har en ferdig blandet farge i stedet for en gjennomsiktig gruppe, som er tungt for Safari. --ib er flaten ikonet står på. */
 .gear { stroke: color-mix(in srgb, currentColor 62%, var(--ib, var(--s1))); }
-.detail { --ib: var(--bg); } .card, .row, .ex, .sheet, .pick-in, .wk { --ib: var(--s1); } .opt { --ib: var(--s2); } .tpl { --ib: var(--card); } .disc, .wk.has { --ib: var(--t); }
+.detail { --ib: var(--bg); } .card, .row, .ex, .sheet, .pick-in, .wk { --ib: var(--s1); } .opt { --ib: var(--s2); } .tpl { --ib: var(--card); } .disc { --ib: var(--t); }
 .f-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
 
 /* Løpeform og bryteren for været */
@@ -276,7 +278,27 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .last { display: flex; flex-direction: column; gap: 14px; width: 100%; text-align: left; } .last-h { display: flex; align-items: center; gap: 12px; } .last-h .row-name { font-size: 16px; overflow-wrap: anywhere; } .last-h .tile-s { margin-top: 2px; }
 .last-s { display: flex; justify-content: space-between; gap: 12px; } .last-s.few { justify-content: flex-start; gap: 40px; } .last-s span { display: block; font-size: 14px; } .last-s b { display: block; font-size: 24px; font-weight: 500; white-space: nowrap; } .last-s small { font-size: 14px; margin-left: 2px; } .last-s .type { color: var(--c); } .last-s .stress { color: var(--str); }
 .last .said { background: none; border-radius: 0; border-top: 1px solid var(--s2); padding: 14px 0 0; font-size: 15px; }
-.lift { width: 100%; text-align: left; min-height: 64px; } .lift + .lift { border-top: 1px solid var(--s2); } .lift .grow > span { display: block; } .lift-n { overflow-wrap: anywhere; } .lift b { white-space: nowrap; font-weight: 600; } .bar84 .end { justify-self: end; } .own .set-in { padding: 6px 0 10px; }
+.lift + .lift { border-top: 1px solid var(--s2); } .lift .grow > span { display: block; } .lift-n { overflow-wrap: anywhere; } .lift b { white-space: nowrap; font-weight: 600; } .bar84 .end { justify-self: end; } .own .set-in { padding: 6px 0 10px; }
 .lift .link { min-height: 0; }
 .sheet .stepper input { height: 44px; margin: 0; padding: 0; font-size: 24px; background: none; } .sheet .stepper input.long { font-size: 19px; }
 .trend { align-items: flex-start; } .trend em { display: block; font-style: normal; font-size: 12px; color: var(--fg3); }
+
+/* Muskelfiguren. Fargene er faste: jo lysere, jo flere sett. */
+:root { --m0: #443a37; --m1: #7d594d; --m2: #b5806f; --m3: #f3baa4; }
+.body { display: flex; justify-content: center; gap: 20px; } .body svg { height: 300px; width: auto; aspect-ratio: 172 / 440; overflow: visible; } .body path { pointer-events: none; } .body [data-act] { pointer-events: all; cursor: pointer; }
+.m-out { fill: var(--s2); } .m0 { fill: var(--m0); } .m1 { fill: var(--m1); } .m2 { fill: var(--m2); } .m3 { fill: var(--m3); } .m-hit { fill: none; stroke: transparent; stroke-width: 22; } .m-on { stroke: var(--fg); stroke-width: 2.4; }
+.dot { width: 14px; height: 14px; flex: none; border-radius: 50%; } .dot.m1 { background: var(--m1); } .dot.m2 { background: var(--m2); } .dot.m3 { background: var(--m3); }
+.trained { display: flex; flex-direction: column; gap: 10px; } .trained h2 { font-size: 18px; } .trained > .spread { min-height: 28px; } .trained .info { margin: -8px -10px -8px 0; }
+.m-row2 { display: flex; align-items: flex-start; gap: 10px; line-height: 28px; } .m-row2 .dot { margin-top: 7px; } .m-row2 > span { width: 94px; flex: none; white-space: nowrap; color: var(--fg2); }
+.m-key { display: flex; justify-content: center; gap: 20px; min-height: 28px; font-size: 14px; color: var(--fg2); } .m-key span { display: flex; align-items: center; gap: 7px; white-space: nowrap; } .m-key .dot { width: 12px; height: 12px; }
+.m-roles { display: flex; align-items: flex-end; } .m-roles .info { margin-bottom: -10px; }
+.m-head { display: flex; align-items: center; gap: 10px; } .m-head .round { background: none; color: var(--fg3); margin-right: -12px; } .m-sum { color: var(--ac); } .m-from { min-height: 40px; gap: 12px; border-top: 1px solid var(--s2); color: var(--fg2); } .m-from span { overflow-wrap: anywhere; }
+@media (max-width: 359px) { .muscles .mus { grid-template-columns: 104px 1fr 26px 62px; gap: 8px; } .mus-h span { font-size: 12px; } }
+.mus.off { color: var(--fg3); }
+
+/* Siden for en øvelse, og egne øvelser */
+.ex-h1 { margin: 0 4px; font-size: 32px; } .ex-h1 button, .d-head h1 button { font: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; } .star2 { color: var(--fg2); } .star2.on { color: var(--ac); } .star2.on path { fill: currentColor; } .said.tip { border-radius: 22px; padding: 16px; line-height: 1.45; } .detail .h-hist { margin-bottom: -6px; }
+.name .seg { margin-top: 6px; color: var(--fg); } .name .seg .dot { display: inline-block; margin-right: 8px; vertical-align: -2px; } .m-pick { display: flex; flex-wrap: wrap; gap: 8px; } .chip.on.m3 { background: var(--m3); } .chip.on.m2 { background: var(--m2); }
+.found .add-ex { width: 100%; margin-top: 20px; background: var(--s2); } .f-n .s14 { display: block; } .star.more { margin-right: -4px; color: var(--fg3); }
+.lift { display: flex; align-items: stretch; gap: 8px; } .lift-p { flex: 1; min-width: 0; text-align: left; min-height: 64px; } .lift-v { flex: none; max-width: 50%; min-width: 64px; text-align: right; }
+.about1 { line-height: 1.45; padding: 0 4px 8px; }

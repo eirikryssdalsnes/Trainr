@@ -1,16 +1,17 @@
 // De fire fanene.
-import { S, activeTemplates, fiveNow, formOf, insightOf, isFavorite, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
-import { totals, history, perWeek, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
+import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
+import { totals, history, planDone, runSum, runWeeks, setsPerMuscle, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
-import { EXERCISES, MUSCLES, exercise, shortName } from '../data/program.js';
+import { choices, exercise, shortName, workOf } from '../data/program.js';
+import { MUSCLE } from '../data/muscles.js';
 import { clock, pace } from '../format.js';
 import { CLOSED } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
 import { lastDays, lastWhole, latest, mean, nightTrend, spans, trusted } from '../health.js';
 import { me } from './account.js';
 import { watchHealth } from './watch.js';
-import { D, esc, headline, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
+import { D, esc, fig, headline, info, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
 
 /** @param {string} id */
 const lastOf = (id) => S.log.filter((w) => w.templateId === id).pop();
@@ -43,7 +44,7 @@ function latestCard(w) {
   const time = min < 60 ? [min, 'MIN'] : [`${Math.floor(min / 60)}<small>T</small> ${min % 60}`, 'MIN'];
   const s = st ? [stat('Sett', big, '', 'type'), stat('Øvelser', w.exercises.length, ''), stat('Tid', time[0], String(time[1]))] : w.km ? [stat('Distanse', big, unit, 'type'), w.type === 'lop' ? stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/KM') : stat('Tid', time[0], String(time[1]))] : [stat('Tid', time[0], String(time[1]), 'type')];
   if (!st && w.avgHr) s.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
-  return `<button class="card last t-${w.type}" data-act="open:${w.id}"><span class="last-h"><span class="disc">${pic(workoutIcon(w), 36)}</span><span class="grow"><b class="row-name">${esc(w.name)}</b><span class="tile-s">${when(w.date, S.today)}${!st && w.type === 'lop' && w.km ? `, ${min < 60 ? min : `${Math.floor(min / 60)} t ${min % 60}`} min` : ''}</span></span></span><span class="last-s${s.length < 3 ? ' few' : ''}">${s.join('')}</span>${said ? `<span class="said">${esc(said)}</span>` : ''}</button>`;
+  return `<button class="card last t-${w.type}" data-act="open:${w.id}"><span class="last-h">${fig(workoutIcon(w))}<span class="grow"><b class="row-name">${esc(titleOf(w))}</b><span class="tile-s">${when(w.date, S.today)}${!st && w.type === 'lop' && w.km ? `, ${min < 60 ? min : `${Math.floor(min / 60)} t ${min % 60}`} min` : ''}</span></span></span><span class="last-s${s.length < 3 ? ' few' : ''}">${s.join('')}</span>${said ? `<span class="said">${esc(said)}</span>` : ''}</button>`;
 }
 function tiles() {
   const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), mon = weekStart(S.today);
@@ -58,7 +59,7 @@ export function today() {
   const mon = weekStart(S.today), last = S.log[S.log.length - 1];
   const week = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = addDays(mon, i), w = S.log.find((x) => x.date === d), now = d === S.today;
-    return `<button data-act="day:${d}" aria-label="${DAYS[weekday(d)]}: ${w ? esc(w.name) : 'ingen økt'}"><span>${'MTOTFLS'[i]}</span><span class="wk ${w ? 'has t-' + w.type : now ? 'now' : ''}">${pic(w ? workoutIcon(w) : now ? I.tom : I.hvile, 28)}</span></button>`;
+    return `<button data-act="day:${d}" aria-label="${DAYS[weekday(d)]}: ${w ? esc(titleOf(w)) : 'ingen økt'}"><span>${'MTOTFLS'[i]}</span><span class="wk ${w ? 'has t-' + w.type : now ? 'now' : ''}">${pic(w ? workoutIcon(w) : now ? I.tom : I.hvile, 28)}</span></button>`;
   }).join('');
   return `<div class="screen" data-key="idag">
   <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>Oversikt</h1></div>${me()}</div>
@@ -74,7 +75,7 @@ export function calendar() {
   const name = MONTHS[m - 1], isNow = S.month === S.today.slice(0, 7);
   const cells = '<span></span>'.repeat((weekday(first) + 6) % 7) + Array.from({ length: daysInMonth(y, m) }, (_, i) => {
     const d = makeKey(y, m, i + 1), ws = S.log.filter((w) => w.date === d), figs = [...new Map(ws.map((w) => [workoutIcon(w), w])).values()];
-    return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(w.name)).join('')}"><span class="num">${i + 1}</span><span class="marks">${figs.slice(0, 3).map((w) => `<i class="t-${w.type}">${pic(workoutIcon(w), figs.length > 2 ? 16 : figs.length > 1 ? 21 : 26)}</i>`).join('')}</span></button>`;
+    return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(titleOf(w))).join('')}"><span class="num">${i + 1}</span><span class="marks">${figs.slice(0, 3).map((w) => `<i class="t-${w.type}">${pic(workoutIcon(w), figs.length > 2 ? 16 : figs.length > 1 ? 21 : 26)}</i>`).join('')}</span></button>`;
   }).join('');
   const day = S.log.filter((w) => w.date === S.day), ahead = S.day >= S.today ? S.plan.filter((p) => p.date === S.day) : [];
   return `<div class="screen" data-key="kalender">
@@ -93,7 +94,7 @@ function planCard() {
   return `<button class="row plan-link" data-act="plan"><span class="grow"><b>Ukeplan</b><span class="s14">${mine.length ? `${n} av ${mine.length} gjort denne uka` : 'Ingenting planlagt denne uka'}</span></span>${line(D.right)}</button>`;
 }
 function liftCard() {
-  const n = Object.keys(EXERCISES).filter(isFavorite).length;
+  const n = choices().filter(isFavorite).length;
   return `<button class="row plan-link" data-act="lifts"><span class="grow"><b>Øvelser</b><span class="s14">${n ? `${n} ${n === 1 ? 'favoritt' : 'favoritter'}` : 'Ingen favoritter'}</span></span>${line(D.right)}</button>`;
 }
 export function training() {
@@ -174,9 +175,9 @@ function running() {
 }
 /** Hver øvelse teller for hovedmuskelen sin. */
 function muscles() {
-  const mon = weekStart(S.today), of = (/** @type {string} */ id) => exercise(id).muscle, now = setsPerMuscle(S.log, of, mon, S.today), before = setsPerMuscle(S.log, of, addDays(mon, -28), addDays(mon, -1));
-  const R = MUSCLES.map((m) => ({ m, n: now[m] || 0, avg: (before[m] || 0) / 4 })), hi = Math.max(1, ...R.flatMap((r) => [r.n, r.avg]));
-  return `<h2 class="h-hist">Sett per muskelgruppe</h2><div class="card muscles"><div class="mus mus-h"><span></span><span></span><span>Nå</span><span>Snitt 4 uker</span></div>${R.map((r) => `<div class="mus"><span>${r.m}</span><span class="mus-b"><i style="width:${(r.n / hi * 100).toFixed(1)}%"></i>${r.avg ? `<u style="left:${(r.avg / hi * 100).toFixed(1)}%"></u>` : ''}</span><b>${r.n}</b><span class="dim">${num(r.avg, 1)}</span></div>`).join('')}</div>`;
+  const mon = weekStart(S.today), now = setsPerMuscle(S.log, workOf, mon, S.today), before = setsPerMuscle(S.log, workOf, addDays(mon, -28), addDays(mon, -1));
+  const R = Object.keys(MUSCLE).map((m) => ({ m, n: now[m] || 0, avg: (before[m] || 0) / 4 })), hi = Math.max(1, ...R.flatMap((r) => [r.n, r.avg]));
+  return `<div class="h-trend spread"><h2>Sett per muskelgruppe</h2>${info('sett')}</div><div class="card muscles"><div class="mus mus-h"><span></span><span></span><span>Nå</span><span>Snitt 4 uker</span></div>${R.map((r) => `<div class="mus${r.n || r.avg ? '' : ' off'}"><span>${MUSCLE[r.m]}</span><span class="mus-b"><i style="width:${(r.n / hi * 100).toFixed(1)}%"></i>${r.avg ? `<u style="left:${(r.avg / hi * 100).toFixed(1)}%"></u>` : ''}</span><b>${num(r.n, 1)}</b><span class="dim">${num(r.avg, 1)}</span></div>`).join('')}</div>`;
 }
 function strength() {
   // Det som ble trent sist, kommer først.
@@ -229,14 +230,13 @@ function health() {
     vo2 = `<div class="card"><div class="spread"><b>VO2-maks</b><span class="dim">Beregnet fra løpeturene</span></div><div class="h-big">${num(vo.v, 0)}</div>${c ? `<svg class="bars" width="100%" viewBox="0 0 326 80" role="img" aria-label="VO2-maks fra ${num(V[0].v, 0)} til ${num(vo.v, 0)}"><path d="${c.s}" stroke="var(--fg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--fg)" stroke="var(--s1)" stroke-width="2.5"></circle></svg><div class="spread axis"><span>${V.length > 1 ? `${shortDate(V[0].date)}, ${num(V[0].v, 0)}` : ''}</span><span>${shortDate(V[V.length - 1].date)}, ${num(V[V.length - 1].v, 0)}</span></div>` : ''}</div>`;
   }
   const rhr = nightTrend(R, 'resting_hr', S.today), hrv = nightTrend(R, 'hrv', S.today);
-  const before = vo && vo2Now(addDays(S.today, -56)), run = perWeek(S.log, S.today, (w) => (w.type === 'lop' ? w.km ?? 0 : 0)), lift = perWeek(S.log, S.today, (w) => (w.type === 'styrke' ? 1 : 0));
   const left = G?.expires ? daysBetween(S.today, G.expires) : null;
   const foot = !G ? 'Garmin er ikke koblet til' : G.error === 'key' ? 'Garmin-nøkkelen virker ikke. Lag en ny, og legg den inn i Supabase.' : left !== null && left <= 14 ? `Garmin-nøkkelen går ut ${left <= 0 ? 'nå' : 'om ' + left + (left === 1 ? ' dag' : ' dager')}. Lag en ny, og legg den inn i Supabase.` : '';
   const got = G?.syncedAt ? `Hentet fra Garmin ${dateKey(G.syncedAt) === S.today ? '' : shortDate(dateKey(G.syncedAt)) + ' '}kl. ${timeOf(G.syncedAt)}` : '';
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   const mine = S.server === false ? watchHealth() : null;
   return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${rest}${steps}${vo2}
-  <div class="h-trend spread"><h2>Trender</h2><button class="info" data-act="explain" aria-label="Forklaring">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 2)}</button></div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0, 'snitt 7 netter')}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0, 'snitt 7 netter')}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Løping', num(run.v, 1), 'KM/UKE', 'run', run.dir, 'snitt 4 uker')}${trend('Styrke', num(lift.v, 1), lift.v === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', lift.dir, 'snitt 4 uker')}</div>
+  <div class="h-trend spread"><h2>Trender</h2>${info('trend')}</div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0, 'snitt 7 netter')}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0, 'snitt 7 netter')}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 /** Én måling over tid, åpnet fra Helse. */

@@ -1,9 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestOneRm, byTime, epley, history, ownNow, perWeek, planDone, previous, runSum, runWeeks, setsPerMuscle, setsVolume, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
+import { bestOneRm, byTime, epley, history, lastDone, ownNow, planDone, previous, runSum, runWeeks, muscleSets, setsFrom, setsPerMuscle, setsVolume, suggest, tone, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
+
+import { EXERCISES, MUSCLES, choices, exercise, likeness, matches, shortName, useMine, workOf } from '../js/data/program.js';
+import { MUSCLE } from '../js/data/muscles.js';
+import { BACK, FRONT } from '../js/data/body.js';
+import { I } from '../js/data/icons.js';
 
 test('volum er summen av kg × reps', () => {
   assert.equal(setsVolume([s(80, 8), s(80, 8), s(80, 7)]), 1840);
@@ -37,7 +42,7 @@ test('oppvarming teller ikke', () => {
   assert.equal(setsVolume(sets), 640); near(bestOneRm(sets), 80 * 38 / 30);
   const h = history([w('a', '2026-12-01', sets), w('b', '2026-12-02', [sets[0]])], 'benk');
   assert.equal(h.length, 1); assert.equal(h[0].kg, 80); assert.equal(h[0].sets.length, 1);
-  assert.deepEqual(setsPerMuscle([w('a', '2026-12-01', sets), w('b', '2026-12-08', [s(80, 8), s(80, 8)]), w('c', '2026-12-09', [s(1, 1)])], () => 'Bryst', '2026-12-01', '2026-12-08'), { Bryst: 3 });
+  assert.deepEqual(setsPerMuscle([w('a', '2026-12-01', sets), w('b', '2026-12-08', [s(80, 8), s(80, 8)]), w('c', '2026-12-09', [s(1, 1)])], () => ({ main: ['bryst'], help: ['triceps'] }), '2026-12-01', '2026-12-08'), { bryst: 3, triceps: 1.5 });
 });
 test('løping: tempo er samlet tid delt på samlet distanse, og puls vektes etter tid', () => {
   const r = (date, km, durationSec, avgHr) => w(date, date, null, { type: 'lop', km, durationSec, avgHr });
@@ -75,9 +80,38 @@ test('vekt lagt inn utenom øktene gjelder til øvelsen er trent igjen', () => {
 test('tyngste sett, uten oppvarming', () => {
   assert.deepEqual(topSet([{ kg: 120, reps: 1, warm: true }, { kg: 80, reps: 8 }, { kg: 85, reps: 5 }, { kg: 85, reps: 6 }]), { kg: 85, reps: 6 }); assert.equal(topSet([]), undefined);
 });
-test('trend per uke: fire hele uker mot de fire før', () => {
-  const run = (/** @type {string} */ date, km = 10) => /** @type {any} */ ({ date, type: 'lop', km }), km = (/** @type {any} */ w) => w.km, T = '2026-12-28';
-  assert.deepEqual(perWeek([run('2026-10-01'), run('2026-11-10'), run('2026-12-01'), run('2026-12-28')], T, km), { v: 5, dir: 1 });
-  assert.deepEqual(perWeek([run('2026-10-01'), run('2026-11-10', 21), run('2026-12-05', 20)], T, km), { v: 5, dir: 0 });
-  assert.deepEqual(perWeek([run('2026-12-05', 20)], T, km), { v: 5, dir: 0 }); assert.deepEqual(perWeek([], T, km), { v: 0, dir: 0 });
+
+test('sett per muskel i en økt: helt sett for primære, halvt for sekundære, oppvarming teller ikke', () => {
+  const ex = (/** @type {string} */ id, /** @type {number} */ n, warm = 0) => ({ id, sets: [...Array(warm).fill({ kg: 20, reps: 8, warm: true }), ...Array(n).fill({ kg: 50, reps: 8 })] });
+  const list = [ex('benk', 4, 2), ex('nedtrekk', 3), ex('militar', 3), ex('hammer', 3)], sum = muscleSets(list, workOf);
+  assert.deepEqual(sum, { bryst: 4, fremreskulder: 5, triceps: 3.5, bredrygg: 3, ovrerygg: 3, biceps: 4.5, underarm: 1.5, sideskulder: 3 });
+  assert.deepEqual(setsFrom(list, workOf, 'triceps').map((x) => [x.id, x.sets, x.counts]), [['benk', 4, 2], ['militar', 3, 1.5]]);
+  assert.deepEqual(setsFrom([ex('benk', 2), ex('benk', 2)], workOf, 'triceps'), [{ id: 'benk', sets: 4, counts: 2 }]);
+  assert.deepEqual([0, 0.5, 1.5, 2, 3.5, 4, 9].map(tone), [0, 1, 1, 2, 2, 3, 3]); assert.deepEqual(muscleSets([ex('ukjent', 3)], workOf), {});
+});
+test('øvelseslista: sist gjort øverst, så det som ligner mest', () => {
+  const log = /** @type {any} */ ([{ date: '2026-12-01', exercises: [{ id: 'flyes', sets: [{ kg: 5, reps: 8 }] }, { id: 'dips', sets: [{ kg: 0, reps: 8, warm: true }] }] }, { date: '2026-12-10', exercises: [{ id: 'skra', sets: [{ kg: 5, reps: 8 }] }] }]), done = lastDone(log);
+  assert.deepEqual([...done], [['flyes', '2026-12-01'], ['skra', '2026-12-10']]);
+  assert.deepEqual(suggest(['pullover', 'flyes', 'pecdeck', 'skra', 'brystpress'], done, (id) => likeness(id, 'benk')), ['skra', 'flyes', 'brystpress', 'pecdeck', 'pullover']);
+  assert.deepEqual(suggest(['pullover', 'flyes', 'pecdeck'], new Map()), ['pullover', 'flyes', 'pecdeck']);
+});
+test('alle øvelser har muskler, råd og figur', () => {
+  for (const [id, x] of Object.entries(EXERCISES)) {
+    const w = workOf(id); assert.ok(w.main.length && I[id], id); assert.ok(x.gone || w.tip.length > 20, id); assert.ok(MUSCLES.includes(x.muscle), id);
+    for (const m of [...w.main, ...w.help]) assert.ok(MUSCLE[m] && (FRONT[m] || BACK[m]), `${id} ${m}`); assert.ok(!w.main.some((m) => w.help.includes(m)), id);
+  }
+  assert.equal(choices().length, 103); assert.equal(Object.keys(EXERCISES).length, 104);
+  // Tatt ut av lista, men gamle økter beholder navn og muskler.
+  assert.ok(!choices().includes('pushupbred')); assert.equal(exercise('pushupbred').name, 'Brede armhevinger'); assert.deepEqual(workOf('pushupbred').main, ['bryst']);
+});
+test('søk: kroppshev gir pull-ups, og alle ordene må finnes', () => {
+  const find = (/** @type {string} */ q) => choices().filter((id) => matches(id, q));
+  assert.deepEqual(find('kroppshev'), ['pullup', 'ringpull', 'chinup']); assert.deepEqual(find('kettlebell swing'), ['kbsving']); assert.deepEqual(find('brede armhevinger'), ['pushup']); assert.equal(find('').length, 103);
+});
+test('egne øvelser og egne navn', () => {
+  useMine({ '*': {}, benk: { name: 'Flatbenk' }, 'egen-1': { make: { name: 'Sledepush', main: ['forside', 'sete'], help: ['legger'] } }, 'egen-2': { make: { name: 'Heng', kind: 'time', main: ['underarm'], help: [], gone: true } }, ukjent: { name: 'X' } });
+  assert.equal(exercise('benk').name, 'Flatbenk'); assert.equal(exercise('benk').muscle, 'Bryst'); assert.ok(matches('benk', 'benkpress') && matches('benk', 'flatbenk')); assert.equal(shortName('benk'), 'Flatbenk');
+  assert.equal(exercise('egen-1').muscle, 'Bein'); assert.equal(exercise('egen-1').kind, undefined); assert.deepEqual(muscleSets([{ id: 'egen-1', sets: [{ kg: 1, reps: 1 }] }], workOf), { forside: 1, sete: 1, legger: 0.5 });
+  assert.ok(choices().includes('egen-1') && !choices().includes('egen-2') && !choices().includes('ukjent')); assert.equal(exercise('egen-2').kind, 'time');
+  useMine({}); assert.equal(exercise('benk').name, 'Benkpress'); assert.equal(exercise('egen-1').name, 'egen-1');
 });

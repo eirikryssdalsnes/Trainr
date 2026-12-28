@@ -3,7 +3,7 @@ import { S } from '../state.js';
 import { getStatus } from '../sync/sync.js';
 import { STEPS, days } from '../intro.js';
 import { I } from '../data/icons.js';
-import { D, line, logo, num, pic, stack } from './ui.js';
+import { D, fig, line, logo, num, pic, stack } from './ui.js';
 
 const ring = `<span class="ring">${line(D.check, 14, 4)}</span>`;
 /** @typedef {NonNullable<typeof S.intro>} Intro */
@@ -19,12 +19,12 @@ function log(t) {
 function calendar(t) {
   const d = days[t.day];
   return `<div class="card week"><div class="seven">${days.map((x, i) => `<button data-act="intro-day:${i}" aria-pressed="${i === t.day}" aria-label="${x.name}"><span>${x.name[0]}</span><span class="wk${x.type ? ` has t-${x.type}` : ''}${i === t.day ? ' i-sel' : ''}">${pic(I[x.icon], 28)}</span></button>`).join('')}</div></div>
-  <div class="row${d.type ? ` t-${d.type}` : ''}" data-key="d${t.day}">${d.type ? `<span class="disc">${pic(I[d.icon], 36)}</span><span class="grow"><span class="row-name">${d.title}</span><span class="row-big">${d.big}<small>${d.unit}</small></span></span>` : '<span class="grow dim">Ingen økter denne dagen</span>'}<span class="row-when">${d.name}</span></div>`;
+  <div class="row${d.type ? ` t-${d.type}` : ''}" data-key="d${t.day}">${d.type ? `${fig(I[d.icon])}<span class="grow"><span class="row-name">${d.title}</span><span class="row-big">${d.big}<small>${d.unit}</small></span></span>` : '<span class="grow dim">Ingen økter denne dagen</span>'}<span class="row-when">${d.name}</span></div>`;
 }
 /** @param {Intro} t */
 function plan(t) {
-  const item = `<div class="pl-row t-lop"><button class="pl-item" data-act="intro-plan"${t.plan === 2 ? ' disabled' : ''} style="opacity:1"><span class="disc s42">${pic(I.lop, 34)}</span><span class="grow"><b>Løpetur</b><span class="s14">6 km rolig</span></span></button>${t.plan === 2 ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`;
-  return `<div class="card pl"><div class="pl-day"><div class="spread"><b>Tirsdag</b></div><div class="pl-row t-styrke"><div class="pl-item"><span class="disc s42">${pic(I.overkropp, 34)}</span><span class="grow"><b>Overkropp</b></span></div><span class="pl-ok">${line(D.check, 18, 3.4)}</span></div></div>
+  const item = `<div class="pl-row t-lop"><button class="pl-item" data-act="intro-plan"${t.plan === 2 ? ' disabled' : ''} style="opacity:1">${fig(I.lop)}<span class="grow"><b>Løpetur</b><span class="s14">6 km rolig</span></span></button>${t.plan === 2 ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`;
+  return `<div class="card pl"><div class="pl-day"><div class="spread"><b>Tirsdag</b></div><div class="pl-row t-styrke"><div class="pl-item">${fig(I.overkropp)}<span class="grow"><b>Overkropp</b></span></div><span class="pl-ok">${line(D.check, 18, 3.4)}</span></div></div>
   <div class="pl-day"><div class="spread"><b>Onsdag</b>${t.plan ? '' : `<button class="round i-hot" data-act="intro-plan" aria-label="Planlegg onsdag">${line(D.plus)}</button>`}</div>${t.plan ? item : ''}</div><div class="pl-day"><div class="spread"><b>Torsdag</b></div></div></div>`;
 }
 const PTS = [[8, 112, '6:12 /km, juli'], [70, 102, '6:05 /km, august'], [132, 106, '6:08 /km, september'], [194, 76, '5:46 /km, oktober'], [256, 54, '5:34 /km, november'], [318, 32, '5:20 /km, desember']];

@@ -24,6 +24,7 @@ import { addDays, weekStart } from './dates.js';
  * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle. null betyr at det ikke finnes
  * @property {[number, number, number|null, number?][]} [laps] runder: km, sekunder, snittpuls, 1 ved pause
  * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
+ * @property {string} [raw] navnet fra klokka, når brukeren har skrevet et eget
  * @property {string} [note]
  * @property {number} createdAt
  * @property {number} updatedAt
@@ -75,11 +76,32 @@ export const totals = (list) => ({
   runKm: list.filter((w) => w.type === 'lop').reduce((a, w) => a + (w.km || 0), 0),
 });
 
-/** Fullførte sett per muskelgruppe fra og med from til og med to. @param {Workout[]} log @param {(id:string) => string} muscleOf @param {string} from @param {string} to */
-export function setsPerMuscle(log, muscleOf, from, to) {
-  /** @type {Record<string, number>} */ const out = {};
-  for (const w of log) if (w.date >= from && w.date <= to) for (const e of w.exercises) { const m = muscleOf(e.id); out[m] = (out[m] || 0) + working(e.sets).length; }
+/** @typedef {{main:string[], help:string[]}} Work */
+/** Sett per muskel. Et sett teller 1 for primære muskler og ½ for sekundære. Oppvarming teller ikke. @param {Workout['exercises']} list @param {(id:string) => Work} workOf @param {Record<string, number>} [out] legges til her */
+export function muscleSets(list, workOf, out = {}) {
+  for (const e of list) { const n = working(e.sets).length, { main, help } = workOf(e.id); if (!n) continue; for (const m of main) out[m] = (out[m] || 0) + n; for (const m of help) out[m] = (out[m] || 0) + n / 2; }
   return out;
+}
+/** Øvelsene som ga settene til én muskel. En øvelse som er gjort to ganger, slås sammen. @param {Workout['exercises']} list @param {(id:string) => Work} workOf @param {string} muscle */
+export function setsFrom(list, workOf, muscle) {
+  /** @type {Map<string, {id:string, sets:number, counts:number}>} */ const out = new Map();
+  for (const e of list) { const n = working(e.sets).length, w = workOf(e.id), k = w.main.includes(muscle) ? 1 : w.help.includes(muscle) ? 0.5 : 0; if (!n || !k) continue; const o = out.get(e.id); out.set(e.id, { id: e.id, sets: n + (o?.sets ?? 0), counts: n * k + (o?.counts ?? 0) }); }
+  return [...out.values()].sort((a, b) => b.counts - a.counts);
+}
+/** Fast skala for fargene: 3 er fire sett eller mer, 2 er to til tre og et halvt, 1 er mindre. @param {number} sets */
+export const tone = (sets) => (sets >= 4 ? 3 : sets >= 2 ? 2 : sets > 0 ? 1 : 0);
+/** Sett per muskel fra og med from til og med to. @param {Workout[]} log @param {(id:string) => Work} workOf @param {string} from @param {string} to */
+export function setsPerMuscle(log, workOf, from, to) {
+  /** @type {Record<string, number>} */ const out = {};
+  for (const w of log) if (w.date >= from && w.date <= to) muscleSets(w.exercises, workOf, out);
+  return out;
+}
+/** Når hver øvelse sist ble gjort. @param {Workout[]} log sortert @returns {Map<string, string>} */
+export function lastDone(log) { const out = new Map(); for (const w of log) for (const e of w.exercises) if (working(e.sets).length) out.set(e.id, w.date); return out; }
+/** Rekkefølgen i øvelseslista: det som ble gjort sist, øverst. Så det som aldri er gjort, likest først når noe skal byttes ut. @param {string[]} ids @param {Map<string, string>} done @param {(id:string) => number} [like] */
+export function suggest(ids, done, like = () => 0) {
+  const at = (/** @type {string} */ id) => done.get(id) ?? '';
+  return ids.map((id, i) => ({ id, i })).sort((a, b) => (at(b.id) > at(a.id) ? 1 : at(b.id) < at(a.id) ? -1 : (at(a.id) ? 0 : like(b.id) - like(a.id)) || a.i - b.i)).map((x) => x.id);
 }
 /** Samlet for løpeturer. Tempo er samlet tid delt på samlet distanse, og puls er vektet etter tid. Mangler det data, er verdien null. @param {Workout[]} log */
 export function runSum(log) {
@@ -97,12 +119,6 @@ export const runWeeks = (log, today, weeks) => Array.from({ length: weeks }, (_,
   return { from, to, ...runSum(log.filter((w) => w.date >= from && w.date <= to)) };
 });
 
-/** Snitt per uke de siste fire ukene, og om det er minst 10 % opp eller ned fra de fire før. En uferdig uke mot en hel ville nesten alltid pekt ned. @param {Workout[]} log sortert @param {string} today @param {(w:Workout) => number} value */
-export function perWeek(log, today, value) {
-  const sum = (/** @type {number} */ from, /** @type {number} */ to) => { const a = addDays(today, from), b = addDays(today, to); return log.reduce((n, w) => n + (w.date > a && w.date <= b ? value(w) : 0), 0); };
-  const now = sum(-28, 0), before = sum(-56, -28), old = log.length > 0 && log[0].date <= addDays(today, -55);
-  return { v: now / 4, dir: !old || Math.abs(now - before) < 0.1 * Math.max(now, before) || now === before ? 0 : Math.sign(now - before) };
-}
 /** Hvilke planlagte økter som er gjort. Hver økt teller for én plan samme dag: først samme faste økt, så samme type. @param {Planned[]} plan @param {Workout[]} log @returns {Set<string>} */
 export function planDone(plan, log) {
   /** @type {Set<string>} */ const done = new Set(), used = new Set();

@@ -1,12 +1,13 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { S, activeTemplates, currentOf, insightOf, isFavorite, live, planClashes, planMoves, planOf, planOfWeek, restOf, templateIcon, validTemplate, validForm, validSet } from '../state.js';
+import { S, activeTemplates, titleOf, currentOf, insightOf, isFavorite, live, planClashes, planMoves, planOf, planOfWeek, restOf, templateIcon, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
-import { planDone, previous, working } from '../calc.js';
+import { lastDone, planDone, previous, suggest, working } from '../calc.js';
 import { DAYS, MONTHS, addDays, dayDate, daysBetween, parts, longDate, shortDate, timeOf, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
-import { EXERCISES, MUSCLES, exercise, shortName } from '../data/program.js';
+import { EXERCISES, MUSCLES, choices, exercise, likeness, matches, shortName } from '../data/program.js';
 import { clock, pace, parse } from '../format.js';
-import { D, esc, headline, line, noteField, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
+import { D, STAR, esc, fig, headline, line, noteField, num, pic, play, round, row, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
+import { trained } from './exercise.js';
 
 /** Puls gjennom økten, som i prototypen. @param {import('../calc.js').Workout} w */
 function heart(w) {
@@ -35,14 +36,14 @@ export function detail() {
   if (g.elev && w.type !== 'styrke') stats.push(stat('Høydemeter', num(g.elev), 'M'));
   if (typeof g.temp === 'number') stats.push(stat('Temperatur', num(g.temp), '°C'));
   if (g.cad && w.type === 'lop') stats.push(stat('Kadens', g.cad, 'STEG/MIN'));
-  const from = w.localStart || (w.start ? timeOf(w.start) : ''), to = from && timeOf(Date.UTC(2026, 0, 1, +from.slice(0, 2) - 1, +from.slice(3)) + w.durationSec * 1000);
-  const time = from ? ` ${from}–${to}` : ', logget manuelt', origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
+  const from = w.localStart || (w.start ? timeOf(w.start) : '');
+  const time = from ? ` ${from}` : ', logget manuelt', origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
   const said = insightOf(w);
   return `<div class="full detail page t-${w.type}" data-key="${w.id}" data-back="close-detail">
   <div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span class="mid">${longDate(w.date, S.today)}</span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
-  <div class="d-head"><span class="disc big">${pic(workoutIcon(w), 48)}</span><div class="grow"><h1>${esc(w.name)}</h1><div class="dim15">${DAYS[weekday(w.date)]}${time}${origin}</div></div></div>
+  <div class="d-head">${fig(workoutIcon(w), 56)}<div class="grow"><h1><button data-act="rename:workout:${w.id}" aria-label="${esc(titleOf(w))}. Trykk for å endre navnet">${esc(titleOf(w))}</button></h1><div class="dim15">${DAYS[weekday(w.date)]}${time}${origin}</div></div></div>
   ${said ? `<p class="said">${esc(said)}</p>` : ''}<div class="d-stats line">${stats.join('')}</div>
-  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && w.exercises.length ? `<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}</div>`;
+  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${heart(w)}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && w.exercises.length ? `${trained(w)}<div class="line"><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}</div>`;
 }
 
 const TYPES = [['alle', 'Alle'], ['styrke', 'Styrke'], ['lop', 'Løping'], ['annet', 'Annet']];
@@ -68,7 +69,7 @@ export function weekPlan() {
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = addDays(mon, i), items = mine.filter((p) => p.date === d);
     return `<div class="pl-day"><div class="spread"><span class="${d === S.today ? 'pl-now' : ''}"><b>${DAYS[weekday(d)]}</b> <span class="dim">${shortDate(d)}</span></span>${d >= S.today ? `<button class="round" data-act="plan-add:${d}" aria-label="Planlegg ${DAYS[weekday(d)].toLowerCase()}">${line(D.plus)}</button>` : ''}</div>
-    ${items.map((p) => { const ok = done.has(p.id), name = activeTemplates().find((t) => t.id === p.templateId)?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p)), go = !ok && d === S.today && p.type === 'styrke' && !S.session; return `<div class="pl-row t-${p.type}"><button class="pl-item" data-act="plan-edit:${p.id}" aria-label="${esc(name)}${ok ? ', gjort' : ''}"><span class="disc s42">${pic(workoutIcon(w), 34)}</span><span class="grow"><b>${esc(name)}</b>${p.detail ? `<span class="s14">${esc(p.detail)}</span>` : ''}${!ok && d >= S.today && clash.has(p.id) ? CLASH : ''}</span></button>${go ? `<button class="play" data-act="begin:${activeTemplates().some((t) => t.id === p.templateId) ? p.templateId : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ok ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`; }).join('')}</div>`;
+    ${items.map((p) => { const ok = done.has(p.id), name = activeTemplates().find((t) => t.id === p.templateId)?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p)), go = !ok && d === S.today && p.type === 'styrke' && !S.session; return `<div class="pl-row t-${p.type}"><button class="pl-item" data-act="plan-edit:${p.id}" aria-label="${esc(name)}${ok ? ', gjort' : ''}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(name)}</b>${p.detail ? `<span class="s14">${esc(p.detail)}</span>` : ''}${!ok && d >= S.today && clash.has(p.id) ? CLASH : ''}</span></button>${go ? `<button class="play" data-act="begin:${activeTemplates().some((t) => t.id === p.templateId) ? p.templateId : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ok ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`; }).join('')}</div>`;
   }).join('');
   return `<div class="full detail page" data-key="plan" data-back="plan-close"><div class="bar84">${round('plan-close', 'Tilbake', D.left)}<span class="mid t17">Ukeplan</span></div>
   <div class="spread pl-top"><div><h1>${title}</h1><div class="dim15">${title === range ? '' : range + (mine.length ? ', ' : '')}${mine.length ? `${done.size} av ${mine.length} gjort` : ''}</div></div><div class="gap8"><button class="round" data-act="plan-week:-1" aria-label="Forrige uke"${planMoves(-1) ? '' : ' disabled'}>${line(D.left)}</button><button class="round" data-act="plan-week:1" aria-label="Neste uke"${planMoves(1) ? '' : ' disabled'}>${line(D.right)}</button></div></div>
@@ -82,9 +83,9 @@ const show = (/** @type {string|number|null} */ v) => (v === null ? '' : typeof 
 /** Favorittøvelsene med vekten man tar nå. Den kan også legges inn her, utenom øktene. */
 export function lifts() {
   if (!S.lifts) return '';
-  const rows = Object.keys(EXERCISES).filter(isFavorite).map((id) => {
+  const rows = choices().filter(isFavorite).map((id) => {
     const x = exercise(id), c = currentOf(id);
-    return `<button class="ex-line lift" data-key="${id}" data-act="own:${id}">${pic(I[id], 38)}<span class="grow"><span class="lift-n">${esc(x.name)}</span>${c ? `<span class="s14">${c.own ? 'Lagt inn' : 'Trent'} ${when(c.date, S.today).toLowerCase()}</span>` : ''}</span>${c ? `<b>${setsText([c], x.kind)}</b>` : `<span class="link">Legg inn</span>`}</button>`;
+    return `<div class="lift" data-key="${id}"><button class="ex-line lift-p" data-act="page:${id}">${pic(I[id], 38)}<span class="grow"><span class="lift-n">${esc(x.name)}</span>${c ? `<span class="s14">${c.own ? 'Lagt inn' : 'Trent'} ${when(c.date, S.today).toLowerCase()}</span>` : ''}</span></button><button class="lift-v" data-act="own:${id}" aria-label="${c ? `Endre ${setsText([c], x.kind)}` : 'Legg inn vekt'}, ${esc(x.name)}">${c ? `<b>${setsText([c], x.kind)}</b>` : '<span class="link">Legg inn</span>'}</button></div>`;
   }).join('');
   return `<div class="full detail page" data-key="lifts" data-back="lifts-close"><div class="bar84">${round('lifts-close', 'Tilbake', D.left)}<span class="mid t17">Øvelser</span><button class="round end" data-act="picker" aria-label="Legg til favoritt">${line(D.plus)}</button></div>
   ${rows ? `<div class="card pl lifts">${rows}</div>` : '<div class="empty">Ingen favoritter</div>'}</div>`;
@@ -135,46 +136,49 @@ export function template() {
 }
 
 export function picker() {
-  const chosen = S.lifts ? [] : S.tpl ? S.tpl.exercises : live()?.exercises.map((e) => e.id); if (!chosen || !S.picking) return '';
-  // Søk går gjennom alle øvelsene når favorittene vises, så ingenting ser ut til å mangle.
-  const words = S.query.toLowerCase().split(/[\s-]+/).filter(Boolean), fav = S.muscle === 'Favoritter';
-  const hits = Object.keys(EXERCISES).filter((id) => { const x = EXERCISES[id], text = `${x.name} ${x.also || ''}`.toLowerCase(); return !chosen.includes(id) && (fav ? words.length > 0 || isFavorite(id) : S.muscle === 'Alle' || x.muscle === S.muscle) && words.every((w) => text.includes(w)); });
-  const star = 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z';
-  const row = (/** @type {string} */ id) => { const on = isFavorite(id); return `<div class="f-row"><button class="f-pick" data-act="pick:${id}"><span class="sq">${pic(I[id], 38)}</span><span class="grow f-n">${esc(EXERCISES[id].name)}</span></button><button class="star${on ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${on}" aria-label="Favoritt: ${esc(EXERCISES[id].name)}">${line(star, 24, 1.9)}</button></div>`; };
-  const groups = MUSCLES.map((m) => { const h = hits.filter((id) => EXERCISES[id].muscle === m); return h.length ? `<h3>${m}</h3>${h.map(row).join('')}` : ''; }).join('');
-  return `<div class="full pick" data-outside="close-picker"><div class="pick-in" data-close="close-picker" role="dialog" aria-modal="true" aria-label="${S.lifts ? 'Favoritter' : 'Velg øvelse'}"><div class="bar44 p">${round('close-picker', 'Lukk', D.close, 's3')}<span class="mid t17">${S.lifts ? 'Favoritter' : 'Velg øvelse'}</span></div>
+  const b = live(), chosen = S.lifts ? [] : S.tpl ? S.tpl.exercises : b?.exercises.map((e) => e.id); if (!chosen || !S.picking) return '';
+  // Søk går gjennom alle øvelsene, så ingenting ser ut til å mangle. Den valgte muskelgruppa kommer først.
+  const q = S.query.trim(), fav = S.muscle === 'Favoritter', from = S.swap !== null ? b?.exercises[S.swap]?.id : undefined, done = lastDone(S.log), one = !q && MUSCLES.includes(S.muscle);
+  const hits = choices().filter((id) => !chosen.includes(id) && (!!q || S.muscle === 'Alle' || (fav ? isFavorite(id) : exercise(id).muscle === S.muscle)) && matches(id, q));
+  const row = (/** @type {string} */ id) => { const on = isFavorite(id), n = esc(exercise(id).name), last = one && done.get(id); return `<div class="f-row"><button class="f-pick" data-act="pick:${id}"><span class="sq">${pic(I[id], 38)}</span><span class="grow f-n">${n}${last ? `<span class="s14">${when(last, S.today)}</span>` : ''}</span></button><button class="star more" data-act="page:${id}" aria-label="Om ${n}">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 1.9)}</button><button class="star${on ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${on}" aria-label="Favoritt: ${n}">${line(STAR, 24, 1.9)}</button></div>`; };
+  // I én muskelgruppe står det som er gjort sist, øverst. Under kommer det som aldri er gjort, likest først når noe byttes ut.
+  const sorted = one ? suggest(hits, done, from ? (id) => likeness(id, from) : undefined) : [], was = sorted.filter((id) => done.has(id)), never = sorted.filter((id) => !done.has(id));
+  const part = (/** @type {string} */ title, /** @type {string[]} */ l) => (l.length ? `<h3>${title}</h3>${l.map(row).join('')}` : '');
+  const groups = one ? part('Gjort før', was) + part(was.length ? 'Ikke gjort før' : S.muscle, never) : [...new Set([...MUSCLES.filter((m) => m === S.muscle), ...MUSCLES, ''])].map((m) => part(m || 'Annet', hits.filter((id) => (exercise(id).muscle || '') === m))).join('');
+  const title = S.lifts ? 'Favoritter' : from ? `Bytt ut ${esc(shortName(from))}` : 'Velg øvelse';
+  return `<div class="full pick" data-outside="close-picker"><div class="pick-in" data-close="close-picker" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar44 p">${round('close-picker', 'Lukk', D.close, 's3')}<span class="mid t17">${title}</span></div>
   <div class="search"><input data-input="query" type="search" aria-label="Søk etter øvelse" placeholder="Søk" autocomplete="off" enterkeyhint="search" value="${esc(S.query)}"></div>
   <div class="chips">${[...(S.lifts ? [] : ['Favoritter']), 'Alle', ...MUSCLES].map((m) => `<button class="chip${m === S.muscle ? ' on' : ''}" data-act="muscle:${m}" aria-pressed="${m === S.muscle}">${m}</button>`).join('')}</div>
-  <div class="found" data-key="${S.muscle}">${groups || `<div class="none">${fav && !words.length ? 'Ingen favoritter' : 'Ingen treff'}</div>`}</div></div></div>`;
+  <div class="found" data-key="${S.muscle}">${groups || `<div class="none">${fav && !q ? 'Ingen favoritter' : 'Ingen treff'}</div>`}<button class="add-ex" data-act="make:">Lag egen øvelse</button></div></div></div>`;
 }
 
-/** @param {string} title @param {string} sub @param {string} close @param {string} body @param {string} cls */
-const sheet = (title, sub, close, body, cls) => `<div class="shade" data-outside="${close}"><div class="sheet ${cls}" data-close="${close}" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar44 p0">${round(close, 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${title}</div><div class="s14">${sub}</div></div></div>${body}</div></div>`;
 /** Valg for én øvelse i økten. */
 function more() {
   const b = live(), i = S.more, e = b && i !== null ? b.exercises[i] : null; if (!b || !e || i === null) return '';
   const rest = restOf(e.id), btn = (/** @type {string} */ act, /** @type {string} */ l, off = false) => `<button data-act="${act}"${off ? ' disabled' : ''}>${l}</button>`;
   return sheet(esc(shortName(e.id)), `Øvelse ${i + 1} av ${b.exercises.length}`, 'close-more', `${S.draft ? '' : `<div class="opt rest-set"><b class="grow">Pause</b><button class="step" data-act="rest:-1" aria-label="Kortere pause">${line(D.minus)}</button><span>${rest ? clock(rest) : 'Ingen'}</span><button class="step" data-act="rest:1" aria-label="Lengre pause">${line(D.plus)}</button></div>`}
-  <div class="acts">${btn('warm-add', 'Legg til oppvarmingssett')}${e.sets.some((s) => s.warm) && e.sets.length > 1 ? btn('warm-drop', 'Fjern oppvarmingssett') : ''}${btn('swap', 'Bytt øvelse')}${btn('move:-1', 'Flytt opp', !i)}${btn('move:1', 'Flytt ned', i === b.exercises.length - 1)}</div><button class="danger" data-act="drop-exercise">Fjern øvelse</button>`, 'form');
+  <div class="acts">${btn('page:' + e.id, 'Om øvelsen')}${btn('warm-add', 'Legg til oppvarmingssett')}${e.sets.some((s) => s.warm) && e.sets.length > 1 ? btn('warm-drop', 'Fjern oppvarmingssett') : ''}${btn('swap', 'Bytt øvelse')}${btn('move:-1', 'Flytt opp', !i)}${btn('move:1', 'Flytt ned', i === b.exercises.length - 1)}</div><button class="danger" data-act="drop-exercise">Fjern øvelse</button>`, 'form');
 }
 /** Kort om målingene i Trender. @type {[string, string, string][]} */
 const ABOUT = [
   ['Hvilepuls', 'stress', 'Pulsen når kroppen er helt i ro. Den synker gjerne når kondisen blir bedre. Er den høyere enn vanlig i flere dager, kan du være sliten eller i ferd med å bli syk.'],
   ['HRV', 'sleep', 'Hvor mye tiden mellom hjerteslagene varierer. Høyere enn vanlig tyder på at du er uthvilt. Hard trening, dårlig søvn og stress gir lavere tall.'],
-  ['VO2-maks', '', 'Hvor mye oksygen kroppen klarer å bruke. Jo høyere tall, jo bedre kondis.'],
 ];
 export function sheets() {
   if (S.more !== null) return more();
   if (S.own) return own();
-  if (S.explain) return sheet('Trender', '', 'close-explain', `<div class="about">${ABOUT.map(([t, c, s]) => `<div><b class="${c}">${t}</b><p>${s}</p></div>`).join('')}</div><p class="s14">Hvilepuls og HRV er snitt for siste uke, og måles når du sover minst fem timer med klokka på. Løping og styrke er snitt per uke de siste fire ukene. Sammenlign med deg selv, ikke med andre.</p>`, 'form');
+  if (S.explain === 'sett') return sheet('Hvordan settene telles', '', 'close-explain', '<p class="about1">Et sett teller som 1 for primære muskler og ½ for sekundære. Fire sett benkpress gir 4 til bryst og 2 til triceps. Oppvarming teller ikke.</p>', 'form');
+  if (S.explain) return sheet('Trender', '', 'close-explain', `<div class="about">${ABOUT.map(([t, c, s]) => `<div><b class="${c}">${t}</b><p>${s}</p></div>`).join('')}</div><p class="s14">Tallene er snitt for siste uke, og måles når du sover minst fem timer med klokka på. Sammenlign med deg selv, ikke med andre.</p>`, 'form');
+  const n = S.rename;
+  if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet('Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<label>Navn<input data-input="rename" maxlength="${n.what === 'workout' ? 60 : 40}" autocomplete="off" enterkeyhint="done" placeholder="${esc(app)}" value="${esc(n.name)}"></label><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
   if (S.adding) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
-    const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}"><span class="disc s42">${pic(I[icon], 34)}</span><span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
+    const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}">${fig(I[icon])}<span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
     return sheet('Legg til økt', dayDate(S.day, S.today), 'close-add', activeTemplates().map((t) => o(t.name, 'Styrke', 'styrke', templateIcon(t), 'add-strength:' + t.id)).join('') + o('Tom styrkeøkt', 'Velg øvelser selv', 'styrke', 'curl', 'add-strength:') + o('Løping', 'Distanse og tid', 'lop', 'lop', 'add-cardio:lop') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'add-cardio:annet'), '');
   }
   if (S.planAdd) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
-    const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}"><span class="disc s42">${pic(I[icon], 34)}</span><span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
+    const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}">${fig(I[icon])}<span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
     return sheet('Planlegg økt', dayDate(S.planAdd, S.today), 'plan-add-close', activeTemplates().map((t) => o(t.name, 'Fast økt', 'styrke', templateIcon(t), 'plan-new:styrke:' + t.id)).join('') + o('Styrkeøkt', 'Skriv selv hva', 'styrke', 'curl', 'plan-new:styrke:') + o('Løping', 'Rolig, langtur eller intervaller', 'lop', 'lop', 'plan-new:lop:') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'plan-new:annet:'), '');
   }
   const p = S.planForm;
