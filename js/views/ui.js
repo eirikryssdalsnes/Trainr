@@ -3,6 +3,7 @@ import { esc, num, setsText } from '../format.js';
 import { working } from '../calc.js';
 import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
 import { I } from '../data/icons.js';
+import { mostlyLegs } from '../data/program.js';
 import { templateById, templateIcon } from '../state.js';
 import { ANDROID, IOS } from '../platform.js';
 /** @typedef {import('../calc.js').Workout} Workout */
@@ -17,14 +18,14 @@ export const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="curre
 /** @param {string} act @param {string} label @param {string} d @param {string} [cls] */
 export const round = (act, label, d, cls = '') => `<button class="round ${cls}" data-act="${act}" aria-label="${label}">${line(d)}</button>`;
 
-/** @param {string|null} id */
-const iconOf = (id) => { const t = templateById(id); return t ? templateIcon(t) : 'overkropp'; };
+/** Det som ble trent, går foran den faste økten. Uten øvelser, som fra klokka og i ukeplanen, brukes navnet. @param {Workout} w */
+const strengthIcon = (w) => { const t = templateById(w.templateId), ids = (w.exercises ?? []).map((e) => e.id); return mostlyLegs(ids) || (!ids.length && /\b(bein|ben\b|benøkt|legs?\b|knebøy|squats?\b)/i.test(w.name)) ? 'bein' : t ? templateIcon(t) : 'overkropp'; };
 /** Navn hos Garmin først, ellers det økten heter. Rekkefølgen teller. @type {[RegExp, string][]} */
 const SPORTS = [[/tennis/, 'tennis'], [/squash|racquetball|badminton|pickle/, 'squash'], [/padd?el/, 'padel'], [/backcountry|topptur|randon/, 'topptur'], [/resort|snowboard|alpin|slalom/, 'alpint'], [/ski|langrenn/, 'ski'], [/gåtur/, 'ga'], [/hiking|fjell|tur\b/, 'tur'], [/walk|gange/, 'ga'], [/cycl|bik|syk[kl]|spinning/, 'sykkel'], [/swim|svøm/, 'svom']];
 /** @param {string} s */
 const sportIcon = (s) => SPORTS.find(([r]) => r.test(s.toLowerCase()))?.[1] ?? 'klokke';
 /** @param {Workout} w */
-export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(w.sport && w.sport !== 'other' ? w.sport : w.name)] : I[iconOf(w.templateId)]);
+export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(w.sport && w.sport !== 'other' ? w.sport : w.name)] : I[strengthIcon(w)]);
 /** @param {Workout} w */
 export const setCount = (w) => w.exercises.reduce((a, e) => a + working(e.sets).length, 0);
 /** Det ene tallet som vises om økten: sett, km eller minutter. @param {Workout} w */

@@ -6,7 +6,7 @@ import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
 import { trusted } from './health.js';
 import { clashes, heavyLegs, insight, legText } from './insight.js';
-import { exercise } from './data/program.js';
+import { exercise, mostlyLegs } from './data/program.js';
 import * as db from './db.js';
 import { ANDROID, INSTALLED, IOS } from './platform.js';
 
@@ -114,7 +114,7 @@ export const live = () => S.draft || (S.session && !S.session.min ? S.session : 
 export const templateById = (id) => S.templates.find((t) => t.id === id) || null;
 export const activeTemplates = () => S.templates.filter((t) => !t.deleted);
 /** @param {Template} t */
-export const templateIcon = (t) => t.icon || t.exercises[0] || 'overkropp';
+export const templateIcon = (t) => (mostlyLegs(t.exercises) ? 'bein' : t.icon || t.exercises[0] || 'overkropp');
 /** @param {LiveSet} s */
 export const validSet = (s) => { const kg = parse(s.kg), r = parse(s.reps); return kg !== null && kg <= 1500 && r !== null && r >= 1 && r <= 999 && Number.isInteger(r); };
 /** @param {Base} b */

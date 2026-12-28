@@ -113,5 +113,7 @@ export const MUSCLES = ['Bryst', 'Rygg', 'Skuldre', 'Biceps', 'Triceps', 'Bein',
 
 /** Tåler at en øvelse er fjernet fra lista, så gammel historikk fortsatt vises. @param {string} id @returns {Exercise} */
 export const exercise = (id) => EXERCISES[id] || { name: id, muscle: '', step: 2.5, first: 5, sets: 3, reps: 10 };
+/** Er mer enn halvparten av øvelsene for bein? @param {string[]} ids */
+export const mostlyLegs = (ids) => ids.filter((id) => exercise(id).muscle === 'Bein').length * 2 > ids.length;
 /** @param {string} id */
 export const shortName = (id) => { const x = exercise(id); return x.short || x.name; };
