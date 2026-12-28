@@ -138,7 +138,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I de
 
 **Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, og notat. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner og runder. For løping også temperatur, og tempo på flat vei når det skiller minst 5 sekunder. Det som mangler, vises ikke. Bare starttidspunktet vises, ikke slutten. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes. Navnet kan også endres ved å trykke rett på det.
 
-**Muskler trent:** i øktdetaljene for styrke, også gamle økter. Kroppen forfra og bakfra med tre faste toner: under 2, 2–3,5 og 4 sett eller mer. Under figuren står bare hva fargene betyr, ikke en liste over musklene (fjernet av Eirik, siden øvelsene står rett under). Et trykk på en muskel viser navnet, summen og øvelsene som ga settene.
+**Muskler trent:** i øktdetaljene for styrke, også gamle økter. Kroppen forfra og bakfra med tre faste toner: «Aktivert» (under 2 sett), «Trent» (2–3,5) og «Godt trent» (4 eller mer). Ordene er valgt av Eirik 28. desember 2026. Tallene og halve sett vises aldri for brukeren. Ingen liste over musklene under figuren. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. Kommentar til økta er vurdert og lagt bort.
 
 **Navn fra klokka:** «Asker Tennis» vises som «Tennis i Asker» (`titleOf`). Navnet i databasen endres ikke. «På» kommer fra en liste og fra endelser som «-øya». Retter brukeren «i» til «på», gjelder det alle økter fra stedet (`settings` → `*` → `word`). Skriver brukeren et eget navn, ligger navnet fra klokka i `raw`, og kommer tilbake når feltet tømmes.
 
@@ -180,7 +180,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I de
 
 **Utvikling:**
 
-- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: sett for 17 muskler denne uka og snitt for de fire foregående. Et sett teller 1 for primære muskler og ½ for sekundære.
+- Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: «Muskler denne uka», med søyle for 17 muskler og en strek for en vanlig uke (snitt av de fire foregående), uten tall. Et sett teller 1 for primære muskler og ½ for sekundære.
 - Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Løpeform, i samme fane (bestemt av Eirik 28. desember 2026): ett kort med 5 km i dag, vanlig tur og én graf. Valgene er «Siste 12 mnd» (standard) og «Året før», og bare én graf vises om gangen. Ikke kalenderår, siden grafen da blir tom i januar. Begge har samme skala. Feltet rundt linja er usikkerheten. Appen skriver ikke «ingen tydelig endring». Under står utgangspunktet, for eksempel «Ut fra puls 160, 8 km, 15 °C».
 - Helse: søvn med faser, stress, skritt, VO2-maks og trender. Trender viser bare hvilepuls og HRV (bestemt av Eirik 28. desember 2026). Søvn, stress og skritt kan åpnes og vises per dag i 4 uker, per uke i 3 måneder eller per måned i 1 år (`vital`). Dagen i dag teller ikke i snitt for skritt og stress, siden den ikke er ferdig. Har klokka ikke målt skritt, vises ikke kortet. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).

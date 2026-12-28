@@ -18,8 +18,8 @@ export const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="curre
 /** Stjerna for favoritter. */
 export const STAR = 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z';
 const INFO = 'M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01';
-/** @param {'trend'|'sett'} what */
-export const info = (what) => `<button class="info" data-act="explain:${what}" aria-label="Forklaring">${line(INFO, 22, 2)}</button>`;
+/** Knappen som åpner forklaringen ved Trender. */
+export const info = () => `<button class="info" data-act="explain" aria-label="Forklaring">${line(INFO, 22, 2)}</button>`;
 /** Figuren til en økt, i fargen til typen. @param {Icon|undefined} i @param {number} [size] */
 export const fig = (i, size = 44) => `<span class="fig">${pic(i, size)}</span>`;
 /** Ark nederst på skjermen. @param {string} title @param {string} sub @param {string} close @param {string} body @param {string} cls */

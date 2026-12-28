@@ -183,7 +183,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .l-rows { display: flex; flex-direction: column; gap: 10px; } .l-rows > * { flex-shrink: 0; } .l-month { font-size: 20px; margin: 10px 4px 0; } .l-month:first-child { margin-top: 0; }
 .seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .row-when { text-align: right; } .delta { white-space: nowrap; } .metric { min-height: 44px; }
 .hist .txt { width: 100%; border-top: 1px solid var(--s2); } .foot .txt { display: block; margin: 0 auto; padding: 0 24px; }
-.mus { display: grid; grid-template-columns: 120px 1fr 30px 78px; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; } .mus b, .mus > :last-child { text-align: right; } .mus-h { min-height: 24px; font-size: 13px; color: var(--fg3); } .mus-h span { text-align: right; }
+.mus { display: grid; grid-template-columns: 120px 1fr 30px 78px; gap: 10px; align-items: center; min-height: 36px; font-size: 15px; } .mus b, .mus > :last-child { text-align: right; }
 .mus-b { position: relative; height: 8px; border-radius: 4px; background: var(--s2); } .mus-b i { display: block; height: 8px; border-radius: 4px; background: var(--ac); } .mus-b u { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--fg2); }
 
 /* Bevegelser */
@@ -288,12 +288,12 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .body { display: flex; justify-content: center; gap: 20px; } .body svg { height: 300px; width: auto; aspect-ratio: 172 / 440; overflow: visible; } .body path { pointer-events: none; } .body [data-act] { pointer-events: all; cursor: pointer; }
 .m-out { fill: var(--s2); } .m0 { fill: var(--m0); } .m1 { fill: var(--m1); } .m2 { fill: var(--m2); } .m3 { fill: var(--m3); } .m-hit { fill: none; stroke: transparent; stroke-width: 22; } .m-on { stroke: var(--fg); stroke-width: 2.4; }
 .dot { width: 14px; height: 14px; flex: none; border-radius: 50%; } .dot.m1 { background: var(--m1); } .dot.m2 { background: var(--m2); } .dot.m3 { background: var(--m3); }
-.trained { display: flex; flex-direction: column; gap: 10px; } .trained h2 { font-size: 18px; } .trained > .spread { min-height: 28px; } .trained .info { margin: -8px -10px -8px 0; }
+.trained { display: flex; flex-direction: column; gap: 10px; } .trained h2 { font-size: 18px; }
 .m-row2 { display: flex; align-items: flex-start; gap: 10px; line-height: 28px; } .m-row2 .dot { margin-top: 7px; } .m-row2 > span { width: 94px; flex: none; white-space: nowrap; color: var(--fg2); }
 .m-key { display: flex; justify-content: center; gap: 20px; min-height: 28px; font-size: 14px; color: var(--fg2); } .m-key span { display: flex; align-items: center; gap: 7px; white-space: nowrap; } .m-key .dot { width: 12px; height: 12px; }
-.m-roles { display: flex; align-items: flex-end; } .m-roles .info { margin-bottom: -10px; }
-.m-head { display: flex; align-items: center; gap: 10px; } .m-head .round { background: none; color: var(--fg3); margin-right: -12px; } .m-sum { color: var(--ac); } .m-from { min-height: 40px; gap: 12px; border-top: 1px solid var(--s2); color: var(--fg2); } .m-from span { overflow-wrap: anywhere; }
-@media (max-width: 359px) { .muscles .mus { grid-template-columns: 104px 1fr 26px 62px; gap: 8px; } .mus-h span { font-size: 12px; } }
+.m-head { display: flex; align-items: center; gap: 10px; } .m-head .round { background: none; color: var(--fg3); margin-right: -12px; } .m-from { min-height: 40px; gap: 12px; border-top: 1px solid var(--s2); color: var(--fg2); } .m-from span { overflow-wrap: anywhere; }
+.muscles .mus { grid-template-columns: 120px 1fr; }
+.mus-k { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-height: 24px; font-size: 13px; color: var(--fg3); } .mus-k i { width: 2px; height: 14px; border-radius: 1px; background: var(--fg2); }
 .mus.off { color: var(--fg3); }
 
 /* Siden for en øvelse, og egne øvelser */
@@ -301,4 +301,3 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .name .seg { margin-top: 6px; color: var(--fg); } .name .seg .dot { display: inline-block; margin-right: 8px; vertical-align: -2px; } .m-pick { display: flex; flex-wrap: wrap; gap: 8px; } .chip.on.m3 { background: var(--m3); } .chip.on.m2 { background: var(--m2); }
 .found .add-ex { width: 100%; margin-top: 20px; background: var(--s2); } .f-n .s14 { display: block; } .star.more { margin-right: -4px; color: var(--fg3); }
 .lift { display: flex; align-items: stretch; gap: 8px; } .lift-p { flex: 1; min-width: 0; text-align: left; min-height: 64px; } .lift-v { flex: none; max-width: 50%; min-width: 64px; text-align: right; }
-.about1 { line-height: 1.45; padding: 0 4px 8px; }

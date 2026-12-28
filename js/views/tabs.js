@@ -177,7 +177,8 @@ function running() {
 function muscles() {
   const mon = weekStart(S.today), now = setsPerMuscle(S.log, workOf, mon, S.today), before = setsPerMuscle(S.log, workOf, addDays(mon, -28), addDays(mon, -1));
   const R = Object.keys(MUSCLE).map((m) => ({ m, n: now[m] || 0, avg: (before[m] || 0) / 4 })), hi = Math.max(1, ...R.flatMap((r) => [r.n, r.avg]));
-  return `<div class="h-trend spread"><h2>Sett per muskelgruppe</h2>${info('sett')}</div><div class="card muscles"><div class="mus mus-h"><span></span><span></span><span>Nå</span><span>Snitt 4 uker</span></div>${R.map((r) => `<div class="mus${r.n || r.avg ? '' : ' off'}"><span>${MUSCLE[r.m]}</span><span class="mus-b"><i style="width:${(r.n / hi * 100).toFixed(1)}%"></i>${r.avg ? `<u style="left:${(r.avg / hi * 100).toFixed(1)}%"></u>` : ''}</span><b>${num(r.n, 1)}</b><span class="dim">${num(r.avg, 1)}</span></div>`).join('')}</div>`;
+  // Ingen tall: halve sett sier lite uten forklaring. Søylen er denne uka, og streken er en vanlig uke.
+  return `<h2 class="h-hist">Muskler denne uka</h2><div class="card muscles">${R.some((r) => r.avg) ? '<div class="mus-k"><i></i>Vanlig uke</div>' : ''}${R.map((r) => { const usual = r.avg ? r.n / r.avg : 0; return `<div class="mus${r.n || r.avg ? '' : ' off'}"><span>${MUSCLE[r.m]}</span><span class="mus-b" role="img" aria-label="${!r.n ? 'Ikke trent denne uka' : !r.avg ? 'Trent denne uka' : usual >= 1.1 ? 'Mer enn vanlig' : usual > 0.9 ? 'Som vanlig' : 'Mindre enn vanlig'}"><i style="width:${(r.n / hi * 100).toFixed(1)}%"></i>${r.avg ? `<u style="left:${(r.avg / hi * 100).toFixed(1)}%"></u>` : ''}</span></div>`; }).join('')}</div>`;
 }
 function strength() {
   // Det som ble trent sist, kommer først.
@@ -236,7 +237,7 @@ function health() {
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   const mine = S.server === false ? watchHealth() : null;
   return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${rest}${steps}${vo2}
-  <div class="h-trend spread"><h2>Trender</h2>${info('trend')}</div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0, 'snitt 7 netter')}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0, 'snitt 7 netter')}</div>
+  <div class="h-trend spread"><h2>Trender</h2>${info()}</div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0, 'snitt 7 netter')}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0, 'snitt 7 netter')}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 /** Én måling over tid, åpnet fra Helse. */

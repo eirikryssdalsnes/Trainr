@@ -5,7 +5,7 @@ import { longDate } from '../dates.js';
 import { BACK, FRONT, OUTLINE } from '../data/body.js';
 import { MUSCLE } from '../data/muscles.js';
 import { exercise, workOf } from '../data/program.js';
-import { D, STAR, esc, info, line, num, round, setsText } from './ui.js';
+import { D, STAR, esc, line, round, setsText } from './ui.js';
 
 /** @param {Record<string, string>} part @param {Record<string, number>} level 0–3 per muskel @param {string} label @param {{act?:string, on?:string|null, all?:boolean}} o */
 function side(part, level, label, { act, on, all }) {
@@ -23,12 +23,14 @@ const dot = (/** @type {number} */ n) => `<i class="dot m${n}"></i>`;
 /** @param {{main:string[], help:string[]}} w */
 const roles = (w) => Object.fromEntries([...w.help.map((m) => [m, 2]), ...w.main.map((m) => [m, 3])]);
 
-/** Musklene økten trente. Under figuren står bare hva fargene betyr. Et trykk på en muskel viser navnet og øvelsene som ga settene. @param {import('../calc.js').Workout} w */
+/** Ordene for de tre fargene. Grensene står i `tone` i calc.js, og vises aldri som tall. */
+const WORDS = ['', 'Aktivert', 'Trent', 'Godt trent'];
+/** Musklene økten trente. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. @param {import('../calc.js').Workout} w */
 export function trained(w) {
   const sum = muscleSets(w.exercises, workOf), level = Object.fromEntries(Object.entries(sum).map(([m, n]) => [m, tone(n)])), on = S.muscleOn && sum[S.muscleOn] ? S.muscleOn : null;
   if (!Object.keys(sum).length) return '';
-  return `<div class="card trained"><div class="spread"><h2>Muskler trent</h2>${info('sett')}</div>${figure(level, { act: 'muscle-on', on, says: Object.keys(sum).map((m) => `${MUSCLE[m]} ${num(sum[m], 1)} sett`).join(', ') })}
-  ${on ? `<div data-key="${on}"><div class="m-head">${dot(level[on])}<b class="grow">${MUSCLE[on]}</b><b class="m-sum">${num(sum[on], 1)} sett</b><button class="round" data-act="muscle-on:${on}" aria-label="Lukk ${MUSCLE[on].toLowerCase()}">${line(D.close, 16)}</button></div>${setsFrom(w.exercises, workOf, on).map((x) => `<div class="spread m-from"><span>${esc(exercise(x.id).name)}, ${x.sets} sett</span><span>${num(x.counts, 1)}</span></div>`).join('')}</div>` : `<div class="m-key" data-key="alle">${[[1, 'Under 2'], [2, '2–3,5'], [3, '4+ sett']].map(([t, l]) => `<span>${dot(+t)}${l}</span>`).join('')}</div>`}</div>`;
+  return `<div class="card trained"><h2>Muskler trent</h2>${figure(level, { act: 'muscle-on', on, says: Object.keys(sum).map((m) => `${MUSCLE[m]} ${WORDS[level[m]].toLowerCase()}`).join(', ') })}
+  ${on ? `<div data-key="${on}"><div class="m-head">${dot(level[on])}<b class="grow">${MUSCLE[on]}</b><button class="round" data-act="muscle-on:${on}" aria-label="Lukk ${MUSCLE[on].toLowerCase()}">${line(D.close, 16)}</button></div>${setsFrom(w.exercises, workOf, on).map((x) => `<div class="spread m-from"><span>${esc(exercise(x.id).name)}</span><span>${x.sets} sett</span></div>`).join('')}</div>` : `<div class="m-key" data-key="alle">${[1, 2, 3].map((t) => `<span>${dot(t)}${WORDS[t]}</span>`).join('')}</div>`}</div>`;
 }
 
 /** Siden for én øvelse: musklene, rådet og historikken. */
@@ -38,7 +40,7 @@ export function page() {
   const row = (/** @type {number} */ t, /** @type {string} */ label, /** @type {string[]} */ l) => (l.length ? `<div class="m-row2">${dot(t)}<span>${label}</span><b class="grow">${names(l)}</b></div>` : '');
   return `<div class="full detail page" data-key="ex-${id}" data-back="page-close"><div class="spread">${round('page-close', 'Tilbake', D.left)}<button class="round star2${fav ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${fav}" aria-label="Favoritt">${line(STAR, 24, 1.9)}</button></div>
   <h1 class="ex-h1"><button data-act="${own ? `make:${id}` : `rename:exercise:${id}`}" aria-label="${esc(x.name)}. Trykk for å endre navnet">${esc(x.name)}</button></h1>
-  ${w.main.length ? `<div class="card trained">${figure(roles(w))}<div class="m-roles"><div class="grow">${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div>${info('sett')}</div></div>` : ''}
+  ${w.main.length ? `<div class="card trained">${figure(roles(w))}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
   ${w.tip ? `<p class="said tip">${esc(w.tip)}</p>` : ''}
   ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${H.slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, x.kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}
   <button class="wide" data-act="${own ? `make:${id}` : `rename:exercise:${id}`}">${own ? 'Rediger øvelsen' : 'Endre navn'}</button></div>`;

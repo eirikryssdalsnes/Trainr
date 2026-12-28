@@ -167,7 +167,6 @@ const ABOUT = [
 export function sheets() {
   if (S.more !== null) return more();
   if (S.own) return own();
-  if (S.explain === 'sett') return sheet('Hvordan settene telles', '', 'close-explain', '<p class="about1">Et sett teller som 1 for primære muskler og ½ for sekundære. Fire sett benkpress gir 4 til bryst og 2 til triceps. Oppvarming teller ikke.</p>', 'form');
   if (S.explain) return sheet('Trender', '', 'close-explain', `<div class="about">${ABOUT.map(([t, c, s]) => `<div><b class="${c}">${t}</b><p>${s}</p></div>`).join('')}</div><p class="s14">Tallene er snitt for siste uke, og måles når du sover minst fem timer med klokka på. Sammenlign med deg selv, ikke med andre.</p>`, 'form');
   const n = S.rename;
   if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet('Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<label>Navn<input data-input="rename" maxlength="${n.what === 'workout' ? 60 : 40}" autocomplete="off" enterkeyhint="done" placeholder="${esc(app)}" value="${esc(n.name)}"></label><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
