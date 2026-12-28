@@ -41,6 +41,7 @@ Filer:
 - `js/state.js`: tilstand og handlinger. `js/db.js`: lagring. `js/calc.js`, `js/dates.js`, `js/format.js`: beregninger, datoer og tall
 - `js/form.js`: løpeformen (tempoet på en vanlig tur, justert). `js/vo2.js`: egne estimater på VO2-maks og 5 km. `js/insight.js`: setningen etter økten og kollisjoner i ukeplanen
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
+- `js/health.js`: utvalg, snitt og perioder for helsedata
 - `js/gestures.js`: dra ned ark, sveip mellom måneder, lese av grafer. `js/device.js`: lyd og skjerm som holder seg på
 - `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
 - `js/watch/`: klokkene til andre brukere. `watch.js`: valg, tilkobling og henting. `tls.js` og `tunnel.js`: den krypterte veien til Garmin. `garmin.js` og `brands.js`: oversettelse. `weather.js`: temperatur til dem som har sagt ja. `js/views/watch.js`: klokkevalg og veiledninger
@@ -82,7 +83,7 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 | Knapp i øktstart-kort, valgt fane | `#513e37` |
 | Løping | `#9db8c4` |
 | Søvn, HRV, Body Battery | `#b7c2a0` |
-| Andre økter | `#c4cad4` |
+| Andre økter og skritt | `#c4cad4` |
 | Stress og puls | `#c9788a` |
 | Tekst: vanlig, dempet, svak | `#ffffff`, `#cac9c8`, `#a2a09f` |
 | Slett og forkast | `#ff7089` tekst, `#ff4f6e` knapp |
@@ -104,7 +105,14 @@ Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % d
 
 Bare der de forklarer noe eller sparer trykk: ark glir opp og kan dras ned, sider glir inn fra høyre og ut igjen, sveip fra venstre kant går tilbake (øktdetaljer, øktliste, ukeplan, veiledninger og intro), månedene sveipes, pausen tømmes, haken fylles, og grafer leses av med fingeren. Ikke konfetti, tall som teller opp eller animasjon mellom fanene. Alt slås av når iPhone er satt til redusert bevegelse.
 
-Appen skal gå glatt (bestemt av Eirik 28. desember 2026). Bare lag som er endret, tegnes på nytt (`renderSlots`). Et trykk mens noe glir ut, skal aldri gå tapt. Unngå gjennomsiktige grupper i ikoner, `:has()` og store skygger, som er tunge for Safari.
+Appen skal gå glatt (bestemt av Eirik 28. desember 2026):
+
+- Bare lag som er endret, tegnes på nytt (`renderSlots`). Fanene blir liggende når de er tegnet én gang, og det som har samme `data-key`, bygges aldri på nytt.
+- I veiledninger og intro står toppen stille, og stegene glir side om side (`stack`).
+- Bare `transform` og `opacity` skal bevege seg. Farger og skygger som endres bilde for bilde, gjør at Safari tegner alt på nytt. Sider og ark er egne lag hele tiden (`will-change`), så teksten ikke hopper.
+- Ikke bruk `inert` på hele lag på telefon. Laget merkes med `aria-hidden`, og `app.js` stopper trykk på det.
+- Et trykk mens noe glir ut, skal aldri gå tapt.
+- Unngå gjennomsiktige grupper i ikoner, `:has()` og store skygger, som er tunge for Safari.
 
 ### iPhone og Android
 
@@ -120,7 +128,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
 **Hjemskjerm:** nye som åpner appen i nettleseren på telefon, møter bare en velkomst som ber dem følge meldingen fra Eirik og åpne Trainr fra hjemskjermen (bestemt av Eirik 28. desember 2026). Stegene står i meldingen, ikke i appen. «Fortsett i nettleseren» slipper dem videre, og da kommer introen. Vises ikke fra hjemskjermen, på PC, eller for dem som er logget inn eller har data i nettleseren (`init` i `js/state.js`). På iPhone har hjemskjermen egen lagring, så man må logge inn på nytt der.
 
-**Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, løpeform, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
+**Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, løpeform, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Steget om framgang sier at VO2-maks og 5 km kan avvike fra klokka, og hvorfor, men ikke at klokka tar feil. Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 
 **I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 
@@ -165,7 +173,7 @@ Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 - Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: sett per muskelgruppe denne uka og snitt for de fire foregående. En øvelse teller bare for hovedmuskelen.
 - Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Løpeform, i samme fane (bestemt av Eirik 28. desember 2026): ett kort med 5 km i dag, vanlig tur og én graf. Valgene er «Siste 12 mnd» (standard) og «Året før», og bare én graf vises om gangen. Ikke kalenderår, siden grafen da blir tom i januar. Begge har samme skala. Feltet rundt linja er usikkerheten. Appen skriver ikke «ingen tydelig endring». Under står utgangspunktet, for eksempel «Ut fra puls 160, 8 km, 15 °C».
-- Helse: søvn med faser, stress, VO2-maks og trender. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
+- Helse: søvn med faser, stress, skritt, VO2-maks og trender. Søvn, stress og skritt kan åpnes og vises per dag i 4 uker, per uke i 3 måneder eller per måned i 1 år (`vital`). Dagen i dag teller ikke i snitt for skritt og stress, siden den ikke er ferdig. Har klokka ikke målt skritt, vises ikke kortet. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
 
 ## Beregninger
 
@@ -190,7 +198,7 @@ Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `dat
 
 Garmin, skrevet av serveren og bare lesbart for eieren:
 
-- `daily_health`: dato, søvn og faser, søvnscore, stress, HRV, hvilepuls, Body Battery, VO2-maks
+- `daily_health`: dato, søvn og faser, søvnscore, stress, HRV, hvilepuls, Body Battery, VO2-maks, skritt
 - `garmin_sync`: når det sist ble hentet, feil, og når nøkkelen går ut
 - `garmin_raw`: rådata som JSON, så feil kan rettes uten ny henting. Appen når ikke denne.
 - Aktiviteter legges i `records` som økter med `source: garmin`, og synkes som andre økter.
@@ -244,11 +252,11 @@ Stiene er bekreftet mot Garmins egen klient (`garmin/connect-personal-api-python
 
 Tall om hver økt (`gm`) kommer fra aktivitetslista og ligger på alle økter fra Garmin. Pulssoner, belastning og treningseffekt finnes på nesten alle løpeturer fra 2025, og bare unntaksvis før.
 
-Temperaturen hentes av serveren fra Open-Meteo, bare for Eiriks turer (godkjent av ham 28. desember 2026). Startstedet rundes av til én desimal, omtrent 10 km, og sendes med dato. Stedet lagres ikke på økten. Gratis til privat bruk, men kilden må vises med lenke der tallene vises (CC BY 4.0). Navnet står bare på løpeformkortet, i lenken på «Temperatur» i øktdetaljene og på personvernsiden, ikke i spørsmålet til brukeren. Høyst fire kall samtidig, ellers svarer den 429. Andre spørres én gang, etter tilkobling eller neste gang de åpner appen (`weather` i klokkevalget, `null` til det er besvart). Lukkes spørsmålet, er svaret nei. Det kan endres under Bruker → Klokke. Ved ja sender telefonen avrundet sted og dato rett til Open-Meteo, og stedet er aldri innom databasen.
+Temperaturen hentes av serveren fra Open-Meteo, bare for Eiriks turer (godkjent av ham 28. desember 2026). Startstedet rundes av til én desimal, omtrent 10 km, og sendes med dato. Stedet lagres ikke på økten. Gratis til privat bruk, men kilden må oppgis (CC BY 4.0). Den står under «Kilder» på personvernsiden, som åpnes fra Bruker, og ikke ellers i appen (bestemt av Eirik 28. desember 2026). Open-Meteo ber om lenke ved siden av tallene, så skal appen brukes av flere enn familie og kjente, må dette vurderes på nytt. Høyst fire kall samtidig, ellers svarer den 429. Andre spørres én gang, etter tilkobling eller neste gang de åpner appen (`weather` i klokkevalget, `null` til det er besvart). Lukkes spørsmålet, er svaret nei. Det kan endres under Bruker → Klokke. Ved ja sender telefonen avrundet sted og dato rett til Open-Meteo, og stedet er aldri innom databasen.
 
 Runder (`laps`) hentes for løpeturer fra og med 2025, høyst 20 turer per henting. De finnes ikke i API-svarene (`/activity-service/activity/{id}/splits` gir 404), men leses fra øktfilen: `/download-service/files/activity/{id}` gir en zip med en FIT-fil, som `fit.js` leser (dekket av `tests/fit.test.js`).
 
-Dette ligger i `garmin_raw`, men brukes ikke: steglengde, watt, raskeste 1, 5 og 10 km, leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, skritt og intensitetsminutter. Søvn og HRV manglet etter 12. november 2026 da dette ble sjekket 27. desember, så det er lite å bygge på der ennå.
+Dette ligger i `garmin_raw`, men brukes ikke: steglengde, watt, raskeste 1, 5 og 10 km, leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, etasjer og intensitetsminutter. Søvn og HRV manglet etter 12. november 2026 da dette ble sjekket 27. desember, så det er lite å bygge på der ennå.
 
 Slik henger det sammen: `supabase/functions/garmin` henter og oversetter (`map.js`, dekket av `tests/garmin.test.js`). `pg_cron` kaller den hver time på dagtid, og appen ber om henting når den åpnes og det er over 30 minutter siden sist. Endres funksjonen, må den legges ut i Supabase på nytt.
 

@@ -32,7 +32,7 @@ const activity = (id, utc, offset, duration, kind, more) => { const s = sport(ki
 /** @param {(number|null)[]} z sekunder i sone 1 til 5 */
 const zones = (z) => Object.fromEntries(z.map((s, i) => [`hrTimeInZone_${i + 1}`, s]));
 /** @param {string} date @param {Partial<Day>} v @returns {Day} */
-const dayRow = (date, v) => ({ date, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, body_battery: null, vo2max: null, ...v });
+const dayRow = (date, v) => ({ date, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, body_battery: null, vo2max: null, steps: null, ...v });
 
 /** Hva stigning og fall koster, mot flat vei (Minetti 2002). @param {number} g */
 const slope = (g) => (((((155.4 * g - 30.4) * g - 43.3) * g + 46.3) * g + 19.5) * g + 3.6) / 3.6;

@@ -36,6 +36,7 @@ export const S = {
   /** @type {string|null} */ lift: null,
   metric: 'rm', period: 91, runMetric: 'km', runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
+  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'stress'|null} */ vital: null, vitalPeriod: 28,
   /** Hvilken vei kalenderen bladde sist. */ monthDir: 0,
   /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
   /** Øvelsen som skal byttes ut. @type {number|null} */ swap: null,

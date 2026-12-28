@@ -4,6 +4,7 @@ import { volume, working } from '../calc.js';
 import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
 import { I } from '../data/icons.js';
 import { templateById, templateIcon } from '../state.js';
+import { ANDROID, IOS } from '../platform.js';
 /** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {import('../data/icons.js').Icon} Icon */
 
@@ -41,10 +42,12 @@ export function zoneBars(z) {
 export const noteField = (field, v) => `<label class="name">Notat<textarea data-input="${field}" rows="2" maxlength="500">\n${esc(v)}</textarea></label>`;
 /** Appens merke, på velkomst og hjemskjerm. */
 export const logo = () => `<div class="i-app"><span>${line('M8 12h8M8 6.500v11M16 6.500v11M4.500 9v6M19.500 9v6', 52, 3.4)}</span></div>`;
-/** Steg oppå hverandre: det forrige ligger under, så man ser det når man sveiper tilbake.
+/** Steg ved siden av hverandre. Toppen står stille, og bare innholdet glir. Det forrige steget ligger klart til venstre, så det følger med når man sveiper tilbake.
  * @param {{key:string, step:number, count:number, dir:number, back:string, close:string, first:boolean, cover?:boolean}} o first: om det første steget kan gå tilbake. cover: det første er en forside, som ikke telles @param {(i:number) => string} body */
 export function stack(o, body) {
-  const one = (/** @type {number} */ i, /** @type {string} */ attrs, /** @type {string} */ cls) => `<div class="full detail guide${cls}" data-key="${o.key}-${i}"${attrs}><div class="bar44">${i || o.first ? round(o.back, 'Tilbake', D.left) : '<span></span>'}${o.cover && !i ? '<span></span>' : `<div class="dots" role="img" aria-label="Steg ${i + (o.cover ? 0 : 1)} av ${o.count - (o.cover ? 1 : 0)}">${Array.from({ length: o.count - (o.cover ? 1 : 0) }, (_, k) => `<i class="${k < i + (o.cover ? 0 : 1) ? 'on' : ''}"></i>`).join('')}</div>`}${round(o.close, 'Lukk', D.close)}</div>${body(i)}</div>`;
-  return (o.step ? one(o.step - 1, ' inert', ' under') : '') + one(o.step, `${o.step || o.first ? ` data-back="${o.back}"` : ''} data-exit="${o.close}"`, o.dir > 0 ? ' page' : '');
+  const i = o.step, fwd = o.dir > 0, n = o.count - (o.cover ? 1 : 0), at = i + (o.cover ? 0 : 1), back = ` data-back="${o.back}"`;
+  const one = (/** @type {number} */ k, /** @type {string} */ attrs) => `<div data-key="${o.key}-${k}"${attrs}>${body(k)}</div>`;
+  return `<div class="full detail guide${!i && fwd ? ' page' : ''}" data-key="${o.key}"${!i && o.first ? back : ''} data-exit="${o.close}"><div class="bar44">${i || o.first ? round(o.back, 'Tilbake', D.left) : '<span></span>'}${at ? `<div class="dots" role="img" aria-label="Steg ${at} av ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k < at ? 'on' : ''}"></i>`).join('')}</div>` : '<span></span>'}${round(o.close, 'Lukk', D.close)}</div>
+  <div class="g-view">${i ? one(i - 1, ` class="g-step under${fwd ? ' go' : ''}" ${IOS || ANDROID ? 'aria-hidden="true"' : 'inert'}`) : ''}${one(i, ` class="g-step${i && fwd ? ' push' : ''}"${i ? back : ''}`)}</div></div>`;
 }
 export { esc, num, setsText };

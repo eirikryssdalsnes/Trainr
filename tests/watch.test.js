@@ -57,6 +57,7 @@ test('henter helse, økter og puls fra Garmin, også når klokka mangler HRV', a
   await pull(await login(g, 'riktig'), false, st, NOW);
   const [w] = st.m.values(); assert.equal(st.s.rows[0].stress, 30); assert.equal(st.s.done, true); assert.equal(st.m.size, 1); assert.equal(w.km, 5); assert.deepEqual(w.hr, [[0, 100], [600, 150], [1200, 160]]); assert.deepEqual(w.laps, []);
   const n = g.log.length; await pull(await login(g, 'riktig'), false, st, NOW); assert.equal(st.m.size, 1); assert.ok(!g.log.slice(n).some((p) => /dailyHeartRate|download/.test(p)), 'puls og runder hentes bare én gang');
+  await pull(await login(g, 'riktig'), false, { ...st, year: true }, NOW); assert.ok(g.log.some((p) => /dailysummaries\?startDate=2025-12-1/.test(p)), 'eldre skritt hentes én gang');
 });
 test('feil nøkkel, for mange kall og feil hos Garmin skilles', async () => {
   await assert.rejects(login(fake(), 'feil'), { code: 'key' });

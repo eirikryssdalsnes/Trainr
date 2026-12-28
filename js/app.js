@@ -13,10 +13,10 @@ import { intro } from './views/intro.js';
 import { S } from './state.js';
 import { renderSlots } from './morph.js';
 import { armSound, chime, keepAwake } from './device.js';
-import { dismiss, finishLeaving, leave, listen, swallow } from './gestures.js';
+import { dismiss, finishLeaving, isLeaving, leave, listen, swallow } from './gestures.js';
 import { clock } from './format.js';
 import { M } from './data/icons.js';
-import { calendar, progress, today, training } from './views/tabs.js';
+import { calendar, progress, today, training, vital } from './views/tabs.js';
 import { ask, detail, list, logging, mini, picker, sheets, template, weekPlan } from './views/overlays.js';
 import { line } from './views/ui.js';
 
@@ -24,13 +24,19 @@ const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const VIEWS = { idag: today, kalender: calendar, trening: training, utvikling: progress };
 const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'], ['utvikling', 'Utvikling']];
 
+/** @type {string} */ let shown = '';
+/** @type {unknown} */ let warm = null;
 /** @param {boolean} [all] */
 function draw(all) {
   if (!S.ready) return;
-  const m = mini(), layers = [list(), weekPlan(), detail(), logging(), template(), picker(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
-  renderSlots(root, [{ covered: top >= 0, html: `${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
+  // Løpeformen regnes ut i en rolig stund, så den ikke forsinker den første turen som åpnes.
+  if (warm !== S.log) { warm = S.log; setTimeout(() => A.vo2Of(), 500); }
+  const m = mini(), layers = [list(), weekPlan(), vital(), detail(), logging(), template(), picker(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  // Fanene blir liggende når de er tegnet én gang, så det går fort å bytte.
+  renderSlots(root, [...TABS.map(([k]) => ({ covered: top >= 0, html: k === S.tab ? VIEWS[/** @type {keyof typeof VIEWS} */ (k)]() : null })), { covered: top >= 0, html: `<div class="fade"></div>
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
   root.classList.toggle('has-mini', !!m);
+  if (shown !== S.tab) { shown = S.tab; const s = root.querySelector('.slot:not([hidden]) > .screen'); if (s?.scrollTop) s.scrollTop = 0; }
   back.follow();
 }
 
@@ -39,6 +45,7 @@ const ACT = {
   tab: A.go, day: A.goDay, health: () => { S.dev = 'helse'; A.go('utvikling'); }, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
   template: (openTemplate) => A.set({ openTemplate }), dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'run-metric': (runMetric) => A.set({ runMetric }), 'form-year': (n) => A.set({ formYear: +n }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
   list: (type) => A.set({ list: { type, n: 40 } }), 'list-more': () => A.set({ list: S.list && { ...S.list, n: S.list.n + 40 } }), 'close-list': () => A.set({ list: null }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
+  vital: (k) => A.set({ vital: /** @type {typeof S.vital} */ (k), vitalPeriod: 28 }), 'close-vital': () => A.set({ vital: null }), 'vital-period': (n) => A.set({ vitalPeriod: +n }),
   open: (detail) => A.set({ detail }), 'close-detail': () => A.set({ detail: null }), edit: A.editWorkout, delete: A.remove,
   begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
   exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); A.completeSet(+i, +j); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: A.swapExercise, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
@@ -58,21 +65,24 @@ function act(name, args) {
   const sheet = /** @type {HTMLElement|null} */ (root.querySelector(`[data-close="${CSS.escape(name)}"]`));
   const page = /** @type {HTMLElement|null} */ (root.querySelector(`[data-back="${CSS.escape([name, ...args].join(':'))}"]`) ?? root.querySelector(`[data-exit="${CSS.escape(name)}"]`));
   if (sheet) dismiss(sheet, () => ACT[name]());
-  else if (page) leave(page, () => ACT[name](...args), { down: page.classList.contains('log'), all: page.dataset.exit === name });
+  else if (page) leave(page, () => ACT[name](...args), { down: page.classList.contains('log') });
   else ACT[name]?.(...args);
 }
 listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => A.moveMonth(n) });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
-let outside = false;
-root.addEventListener('pointerdown', (e) => { outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
+let outside = false, early = false; // early: fingeren kom ned mens noe var på vei ut
+root.addEventListener('pointerdown', (e) => { early = isLeaving(); outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
 root.addEventListener('click', (e) => {
   if (swallow(e)) return;
-  finishLeaving(); // et raskt trykk skal ikke gå tapt mens noe glir ut
-  if (e.target instanceof HTMLElement && e.target.dataset.outside) {
-    if (outside) act(e.target.dataset.outside, []); else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  // Et raskt trykk skal ikke gå tapt mens noe glir ut. Da gjelder det som ligger under.
+  const moved = (early || isLeaving()) && e.detail !== 0; early = false; finishLeaving();
+  const target = moved ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
+  if (!(target instanceof Element) || target.closest('.slot[aria-hidden]')) return;
+  if (target instanceof HTMLElement && target.dataset.outside) {
+    if (outside) act(target.dataset.outside, []); else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     return;
   }
-  const b = /** @type {Element} */ (e.target).closest?.('[data-act]');
+  const b = target.closest('[data-act]');
   if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
   const [name, ...args] = (b.getAttribute('data-act') || '').split(':');
   act(name, args);

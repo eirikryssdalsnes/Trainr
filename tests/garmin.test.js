@@ -77,3 +77,7 @@ test('været hentes for avrundet sted, midt i turen', () => {
   const w = { type: 'lop', garminActivityId: '1', gm: {} };
   assert.equal(needTemp([w, { ...w, gm: { temp: null } }, { ...w, gm: { in: 1 } }, { ...w, deletedAt: 1 }]).length, 1);
 });
+test('skritt, og null når de mangler', () => {
+  const r = dailyRows({ days: [{ calendarDate: '2026-12-01', movement: { steps: { goal: 10000, value: 8476 } } }, { calendarDate: '2026-12-02', heartRate: { restingValue: 50 }, movement: { steps: { goal: 10000 } } }] });
+  assert.deepEqual(r.map((x) => x.steps), [8476, null]);
+});

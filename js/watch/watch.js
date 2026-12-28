@@ -11,7 +11,7 @@ import { fromPolar, fromWhoop, polarDetails, polarId, mergeDays, planBrand } fro
 import { Problem } from './problem.js';
 import { addDays, dateKey } from '../dates.js';
 /** @typedef {'garmin'|'polar'|'whoop'|'apple'|'none'} Brand */
-/** @typedef {{brand:Brand, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
+/** @typedef {{brand:Brand, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
 const AGE = 30 * 60000, SOON = 60000;
 /** Bygget, men ikke åpnet ennå. Fjernes når det er prøvd med en ekte bruker. @type {Brand[]} */
@@ -154,7 +154,7 @@ const workouts = async () => (await db.load()).workouts;
 async function fromGarmin(l) {
   const line = garminLine(() => sync.withToken(async (t) => t));
   try {
-    await pull(await login(line, l.key ?? ''), !l.done, { health: (rows) => saveHealth(rows, 'garmin'), workouts, save: db.saveWorkouts, history: async () => { await patch(l, { done: true }); }, temp: S.weather ? temperature : null });
+    await pull(await login(line, l.key ?? ''), !l.done, { health: (rows) => saveHealth(rows, 'garmin'), workouts, save: db.saveWorkouts, year: !l.steps, history: async () => { await patch(l, { done: true, steps: true }); }, temp: S.weather ? temperature : null });
   } finally { line.close(); }
 }
 /** @param {Link} l @param {any} q @returns {Promise<any>} */

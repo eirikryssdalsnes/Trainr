@@ -38,7 +38,7 @@ function part(t, i) {
   if (i === 1) return { art: log(t), title: 'Logg sett for sett', text: t.done.length ? 'Pausen starter av seg selv. Neste gang er tallene fylt ut for deg.' : 'Juster vekt og reps, og trykk på Sett fullført. Prøv her.', main: next() };
   if (i === 2) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se hva du gjorde. Glemte du å logge, legger du økten inn etterpå.', main: next() };
   if (i === 3) return { art: plan(t), title: 'Planlegg uka', text: ['Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen for å se hva som skjer når den er gjort.', 'Økten får hake av seg selv når du har gjort den.'][t.plan], main: next() };
-  if (i === 4) return { art: graph(), title: 'Følg framgangen', text: 'Bakker, varme og puls er regnet inn, så du ser om det er formen som blir bedre. Dra fingeren over grafen for å lese av.', main: next() };
+  if (i === 4) return { art: graph(), title: 'Følg framgangen', text: 'Tallene regnes ut fra turene dine, med bakker, varme og puls. Derfor kan <span class="nw">VO2-maks</span> og 5 km avvike fra det klokka sier.', main: next() };
   const on = getStatus().signedIn, has = S.server || S.link || S.brand;
   return { art: watch(), title: 'Koble til klokka', text: on ? (has ? 'Du kan bytte klokke når som helst under Bruker.' : 'Da kan øktene og søvnen komme av seg selv.') : 'Med en bruker kan øktene og søvnen komme av seg selv, og alt blir med hvis du bytter telefon.', main: on && has ? '<button class="main b52" data-act="intro-close">Kom i gang</button>' : `<button class="main b52" data-act="${on ? 'intro-watch' : 'intro-signup'}">${on ? 'Velg klokke' : 'Registrer deg'}</button><button class="no-btn" data-act="intro-later">Ikke nå</button>` };
 }

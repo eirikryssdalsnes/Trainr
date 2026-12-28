@@ -35,7 +35,7 @@ export function detail() {
   // Bakkejustert tempo vises bare når det skiller seg fra det vanlige.
   if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stats.push(stat('På flat vei', pace(g.gap), '/KM'));
   if (g.elev && w.type !== 'styrke') stats.push(stat('Høydemeter', num(g.elev), 'M'));
-  if (typeof g.temp === 'number') stats.push(stat('<a href="https://open-meteo.com/" target="_blank" rel="noopener" title="Weather data by Open-Meteo.com">Temperatur</a>', num(g.temp), '°C'));
+  if (typeof g.temp === 'number') stats.push(stat('Temperatur', num(g.temp), '°C'));
   if (g.cad && w.type === 'lop') stats.push(stat('Kadens', g.cad, 'STEG/MIN'));
   if (g.load) stats.push(stat('Belastning', num(g.load)));
   if (g.effect && EFFECT[g.effect]) stats.push(stat('Trente mest', EFFECT[g.effect], '', 'word'));

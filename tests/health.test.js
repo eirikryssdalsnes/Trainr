@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lastDays, latest, mean, stressWord, weekTrend } from '../js/health.js';
+import { lastDays, latest, mean, spans, stressWord, weekTrend } from '../js/health.js';
 const r = (date, v) => ({ date, sleep_s: null, stress: null, resting_hr: null, ...v });
 const R = [r('2026-12-10', { resting_hr: 52 }), r('2026-12-15', { sleep_s: 27000, resting_hr: 50 }), r('2026-12-17', { stress: 30, resting_hr: 48 })];
 test('siste verdi og alder', () => {
@@ -14,3 +14,12 @@ test('trend mot uka før', () => {
   assert.deepEqual(weekTrend(R, 'resting_hr', '2026-12-17'), { v: 49, dir: -1 }); assert.equal(weekTrend(R, 'resting_hr', '2026-12-27'), null);
 });
 test('stressnivå', () => assert.deepEqual([25, 26, 51, 76].map(stressWord), ['HVILE', 'LAV', 'MIDDELS', 'HØY']));
+test('perioder: dager, uker og måneder', () => {
+  const S = [r('2026-11-30', { steps: 4000 }), r('2026-12-15', { steps: 6000 }), r('2026-12-16', { steps: 8000 }), r('2026-12-17', { steps: 100 })], T = '2026-12-17';
+  const d = spans(S, 'steps', T, 28); assert.equal(d.length, 28); assert.deepEqual([d[27], d[26].v, d[0].from, d[0].v], [{ from: T, to: T, v: 100 }, 8000, '2026-11-20', null]);
+  const w = spans(S, 'steps', T, 91); assert.equal(w.length, 13); assert.deepEqual(w[12], { from: '2026-12-14', to: '2026-12-20', v: 7000 }, 'dagen i dag er ikke ferdig og teller ikke'); assert.equal(w[10].v, 4000); assert.equal(w[11].v, null);
+  const y = spans(S, 'steps', T, 365); assert.deepEqual([y.length, y[0].from, y[11].v, y[10], y[9].v], [12, '2026-01-01', 7000, { from: '2026-11-01', to: '2026-11-30', v: 4000 }, null]);
+  assert.equal(spans(R, 'resting_hr', '2026-12-17', 91)[12].v, 49, 'andre målinger tar med i dag'); assert.equal(spans([{ date: T }], 'steps', T, 28)[27].v, null, 'eldre rader mangler feltet');
+});
+test('rader fra før skritt kom, gir ingen verdi', () => assert.equal(latest(R, 'steps', '2026-12-17'), null));
+test('stress i dag er ikke ferdig målt', () => { const S = [r('2026-12-16', { stress: 30 }), r('2026-12-17', { stress: 90 })]; const d = spans(S, 'stress', '2026-12-17', 28); assert.deepEqual([d[26].v, d[27].v, spans(S, 'stress', '2026-12-17', 91)[12].v], [30, null, 30]); });

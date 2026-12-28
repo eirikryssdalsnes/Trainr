@@ -10,24 +10,27 @@
 <style>
 body { margin: 0; background: #141110; color: #fff; font: 17px/1.5 -apple-system, Inter, sans-serif; -webkit-text-size-adjust: 100%; }
 main { max-width: 600px; margin: 0 auto; padding: calc(32px + env(safe-area-inset-top)) 20px 60px; }
-h1 { font-size: 32px; line-height: 1.15; margin: 0 0 16px; } h2 { font-size: 20px; margin: 28px 0 4px; } p { margin: 0 0 10px; color: #cac9c8; }
+h1 { font-size: 32px; line-height: 1.15; margin: 0 0 16px; } h2 { font-size: 20px; margin: 28px 0 4px; } p { margin: 0 0 10px; color: #cac9c8; } a { color: #d9a08b; } .back { display: inline-block; padding: 12px 0; margin-bottom: 8px; text-decoration: none; font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
+<a class="back" href="../">Til Trainr</a>
 <h1>Personvern i Trainr</h1>
 <p>Trainr er en privat treningslogg laget av Eirik Ryssdalsnes for ham selv og noen nære bekjente. Appen har ingen annonser, og ingen data selges eller deles med andre.</p>
 <h2>Det som bare ligger på telefonen din</h2>
-<p>Søvn, stress, HRV, hvilepuls og Body Battery fra klokka di, og nøkkelen eller innloggingen som henter dem. Eirik kan ikke se dette.</p>
+<p>Søvn, stress, skritt, HRV, hvilepuls og Body Battery fra klokka di, og nøkkelen eller innloggingen som henter dem. Eirik kan ikke se dette.</p>
 <p>Data fra Garmin er kryptert hele veien mellom telefonen din og Garmin. Data fra Polar og WHOOP går gjennom serveren til Trainr på vei til telefonen, men lagres ikke der og skrives ikke til logg.</p>
 <h2>Det som lagres i databasen</h2>
 <p>E-post, navn, profilbilde, valgt klokke og øktene dine med det som hører til, som tid, distanse, puls, runder, sett og notat. Nøyaktig sted og rute lagres ikke, men navnet på en økt kan inneholde et stedsnavn. Det gjør at du har øktene med deg hvis du bytter telefon. Databasen ligger hos Supabase i Stockholm. Andre brukere kan ikke se øktene dine. Eirik drifter databasen og har teknisk tilgang til den.</p>
 <h2>Hva som hentes</h2>
-<p>Fra Garmin hentes økter, søvn, stress, HRV, hvilepuls, Body Battery og VO2-maks. Fra Polar hentes økter, søvn, HRV og hvilepuls. Fra WHOOP hentes økter, søvn, HRV og hvilepuls. Ingenting hentes før du selv kobler til klokka.</p>
+<p>Fra Garmin hentes økter, søvn, stress, skritt, HRV, hvilepuls, Body Battery og VO2-maks. Fra Polar hentes økter, søvn, HRV og hvilepuls. Fra WHOOP hentes økter, søvn, HRV og hvilepuls. Ingenting hentes før du selv kobler til klokka.</p>
 <h2>Været under løpeturene</h2>
 <p>Dette skjer bare hvis du sier ja. Da sender telefonen din datoen og omtrentlig startsted, avrundet til rundt 10 km, til værtjenesten Open-Meteo, og får temperaturen tilbake. Temperaturen lagres på økten. Stedet lagres ikke, og Eirik får ikke se det. Open-Meteo kan se IP-adressen din, og sletter loggene sine etter 90 dager. Du kan slå det av under Bruker og Klokke.</p>
 <h2>Koble fra og slette</h2>
 <p>Du kan koble fra klokka i Trainr når du vil, under Bruker og Klokke. Da slettes nøkkelen eller innloggingen og helsedataene fra telefonen, og tilgangen hos Polar eller WHOOP trekkes tilbake. Vil du ha øktene og brukeren din slettet, si fra til Eirik.</p>
+<h2>Kilder</h2>
+<p>Temperaturene i appen kommer fra <a href="https://open-meteo.com/">Open-Meteo</a>, under lisensen <a href="https://creativecommons.org/licenses/by/4.0/deed.no">CC BY 4.0</a>. De er rundet av til hele grader og brukes til å justere løpeformen. Økter og helsedata kommer fra Garmin, Polar eller WHOOP, etter hva du har koblet til.</p>
 </main>
 </body>
 </html>

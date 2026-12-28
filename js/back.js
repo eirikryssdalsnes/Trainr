@@ -8,6 +8,7 @@ export function layers() {
   if (S.tab !== 'idag') l.push('tab:idag');
   if (S.list) l.push('close-list');
   if (S.planWeek) l.push('plan-close');
+  if (S.vital) l.push('close-vital');
   if (S.detail) l.push('close-detail');
   if (S.draft) l.push('close-draft'); else if (S.session && !S.session.min) l.push('minimize');
   if (S.tpl) l.push('tpl-close');
