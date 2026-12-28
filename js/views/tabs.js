@@ -120,7 +120,7 @@ function runningForm() {
   ${P.length ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(xy, P.map((p) => `${pace(p.pace)} /km, ${monthName(p.date)}`))} role="img" aria-label="Løpeform fra ${pace(P[0].pace)} til ${pace(P[P.length - 1].pace)} per km">${GRID}<path d="${band}" fill="var(--run)" fill-opacity="0.14"></path><path d="M${path(xy)}" fill="none" stroke="var(--run)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${end[0]}" cy="${end[1].toFixed(1)}" r="5.5" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('run')}</svg>` : '<div class="chart-empty form">For få turer i perioden</div>'}
   <div class="spread axis"><span>${monthName(names[0])}</span><span>${monthName(names[11])}</span></div>
   <div class="periods two2">${choice('Siste 12 mnd', 'form-year:0', !k)}${choice('Året før', 'form-year:1', !!k)}</div>
-  <div class="spread form-f"><span>Ut fra puls ${f.hr}, ${f.km} km${f.weather ? ', 15 °C' : ''}</span>${S.log.some((w) => typeof w.gm?.temp === 'number') ? '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Vær: Open-Meteo</a>' : ''}</div></div>`;
+  <div class="spread form-f"><span>Ut fra puls ${f.hr}, ${f.km} km${f.weather ? ', 15\u00a0°C' : ''}</span>${S.log.some((w) => typeof w.gm?.temp === 'number') ? '<a href="https://open-meteo.com/" target="_blank" rel="noopener">Vær: Open-Meteo</a>' : ''}</div></div>`;
 }
 /** Polar er bygget, men ikke åpnet ennå. */
 const soon = () => !S.server && !S.link && !!S.brand && CLOSED.includes(S.brand);
