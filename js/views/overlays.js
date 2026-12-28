@@ -145,8 +145,15 @@ function more() {
   return sheet(esc(shortName(e.id)), `Øvelse ${i + 1} av ${b.exercises.length}`, 'close-more', `${S.draft ? '' : `<div class="opt rest-set"><b class="grow">Pause</b><button class="step" data-act="rest:-1" aria-label="Kortere pause">${line(D.minus)}</button><span>${rest ? clock(rest) : 'Ingen'}</span><button class="step" data-act="rest:1" aria-label="Lengre pause">${line(D.plus)}</button></div>`}
   <div class="acts">${btn('warm-add', 'Legg til oppvarmingssett')}${e.sets.some((s) => s.warm) && e.sets.length > 1 ? btn('warm-drop', 'Fjern oppvarmingssett') : ''}${btn('swap', 'Bytt øvelse')}${btn('move:-1', 'Flytt opp', !i)}${btn('move:1', 'Flytt ned', i === b.exercises.length - 1)}</div><button class="danger" data-act="drop-exercise">Fjern øvelse</button>`, 'form');
 }
+/** Kort om målingene i Trender. @type {[string, string, string][]} */
+const ABOUT = [
+  ['Hvilepuls', 'stress', 'Pulsen når kroppen er helt i ro. Den synker gjerne når kondisen blir bedre. Er den høyere enn vanlig i flere dager, kan du være sliten eller i ferd med å bli syk.'],
+  ['HRV', 'sleep', 'Hvor mye tiden mellom hjerteslagene varierer. Høyere enn vanlig tyder på at du er uthvilt. Hard trening, dårlig søvn og stress gir lavere tall.'],
+  ['VO2-maks', '', 'Hvor mye oksygen kroppen klarer å bruke. Jo høyere tall, jo bedre kondis.'],
+];
 export function sheets() {
   if (S.more !== null) return more();
+  if (S.explain) return sheet('Trender', '', 'close-explain', `<div class="about">${ABOUT.map(([t, c, s]) => `<div><b class="${c}">${t}</b><p>${s}</p></div>`).join('')}</div><p class="s14">Hvilepuls og HRV er snitt for siste uke, og måles når du sover minst fem timer med klokka på. Sammenlign med deg selv, ikke med andre.</p>`, 'form');
   if (S.adding) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
     const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}"><span class="disc s42">${pic(I[icon], 34)}</span><span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;

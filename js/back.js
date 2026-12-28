@@ -10,6 +10,7 @@ export function layers() {
   if (S.planWeek) l.push('plan-close');
   if (S.vital) l.push('close-vital');
   if (S.detail) l.push('close-detail');
+  if (S.explain) l.push('close-explain');
   if (S.draft) l.push('close-draft'); else if (S.session && !S.session.min) l.push('minimize');
   if (S.tpl) l.push('tpl-close');
   if (S.picking && (S.tpl || S.draft || (S.session && !S.session.min))) l.push('close-picker');

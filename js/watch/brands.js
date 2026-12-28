@@ -32,7 +32,7 @@ const activity = (id, utc, offset, duration, kind, more) => { const s = sport(ki
 /** @param {(number|null)[]} z sekunder i sone 1 til 5 */
 const zones = (z) => Object.fromEntries(z.map((s, i) => [`hrTimeInZone_${i + 1}`, s]));
 /** @param {string} date @param {Partial<Day>} v @returns {Day} */
-const dayRow = (date, v) => ({ date, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, body_battery: null, vo2max: null, steps: null, ...v });
+const dayRow = (date, v) => ({ date, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, vo2max: null, steps: null, ...v });
 
 /** Hva stigning og fall koster, mot flat vei (Minetti 2002). @param {number} g */
 const slope = (g) => (((((155.4 * g - 30.4) * g - 43.3) * g + 46.3) * g + 19.5) * g + 3.6) / 3.6;
@@ -63,8 +63,8 @@ export function polarDetails(e) {
 }
 /** Id-en økten får i appen. @param {any} id */
 export const polarId = (id) => recordId(idOf('polar:' + id));
-/** @param {{exercises?:Raw[]|null, sleep?:{nights?:Raw[]}|null, recharge?:{recharges?:Raw[]}|null, physical?:any}} d @param {string} today */
-export function fromPolar({ exercises, sleep, recharge, physical }, today) {
+/** @param {{exercises?:Raw[]|null, sleep?:{nights?:Raw[]}|null, recharge?:{recharges?:Raw[]}|null}} d */
+export function fromPolar({ exercises, sleep, recharge }) {
   const activities = (exercises ?? []).flatMap((e) => {
     const local = String(pick(e, 'start_time') ?? ''), offset = Number(pick(e, 'start_time_utc_offset') ?? 0), utc = Date.parse(local.slice(0, 19) + 'Z') - offset * 60000, hr = pick(e, 'heart_rate') ?? {}, pro = pick(e, 'training_load_pro');
     if (!e.id || !Number.isFinite(utc)) return [];
@@ -78,9 +78,7 @@ export function fromPolar({ exercises, sleep, recharge, physical }, today) {
     const deep = pick(n, 'deep_sleep') ?? 0, light = pick(n, 'light_sleep') ?? 0, rem = pick(n, 'rem_sleep') ?? 0, sum = deep + light + rem + (pick(n, 'unrecognized_sleep_stage') ?? 0);
     if (sum > 0) put(n.date, { sleep_s: Math.round(sum), deep_s: Math.round(deep), light_s: Math.round(light), rem_s: Math.round(rem), awake_s: Math.round(pick(n, 'total_interruption_duration') ?? 0), sleep_score: int(pick(n, 'sleep_score')) });
   }
-  for (const r of recharge?.recharges ?? []) put(r.date, { hrv: int(pick(r, 'heart_rate_variability_avg')) });
-  const info = Array.isArray(physical) ? physical[physical.length - 1] : physical, rest = int(pick(info, 'resting_heart_rate'));
-  if (rest) put(today, { resting_hr: rest });
+  for (const r of recharge?.recharges ?? []) put(r.date, { hrv: int(pick(r, 'heart_rate_variability_avg')), resting_hr: int(pick(r, 'heart_rate_avg')) }); // målt de første fire timene av søvnen. Hvilepulsen i profilen er bare et tall man skriver inn
   return { activities, rows: [...rows.values()] };
 }
 const secs = (/** @type {any} */ v) => { const m = /^([\d.]+)s$/.exec(String(v ?? '')); return m ? Math.round(+m[1]) : 0; };
@@ -99,12 +97,11 @@ export function fromPolar4(sessions, sports) {
     return [{ id: polarId(s.id), curve: d.curve, laps, activity: activity('polar:' + s.id, utc, Number(s.offset) || 0, s.ms / 1000, name, { distance: s.m, averageHR: s.hr, maxHR: s.max, activityTrainingLoad: s.load, ...zones(z), ...d.more }) }];
   });
 }
-/** Søvn, HRV og hvilepuls fra v4. @param {{nights:Raw[], recharge:Raw[]|null, account:Raw|null}} d @param {string} today @returns {Day[]} */
-export function polarDays({ nights, recharge, account }, today) {
+/** Søvn, HRV og hvilepuls fra v4. @param {{nights:Raw[], recharge:Raw[]|null}} d @returns {Day[]} */
+export function polarDays({ nights, recharge }) {
   /** @type {Map<string, Day>} */ const rows = new Map(), put = (/** @type {any} */ date, /** @type {Partial<Day>} */ v) => { const k = String(date ?? '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(k)) rows.set(k, { ...(rows.get(k) ?? dayRow(k, {})), ...v }); };
   for (const n of nights) { const p = n.phases ?? {}, deep = secs(p.deep), light = secs(p.light), rem = secs(p.rem), all = secs(n.asleep) || deep + light + rem; if (all) put(n.date, { sleep_s: all, deep_s: deep, light_s: light, rem_s: rem, awake_s: secs(p.wake), sleep_score: int(n.score) }); }
-  for (const r of recharge ?? []) if (r.rmssd >= 5 && r.rmssd <= 300) put(r.date, { hrv: int(r.rmssd) });
-  const rest = int(account?.rest); if (rest) put(today, { resting_hr: rest });
+  for (const r of recharge ?? []) { const hr = 60000 / r.rri; if (r.rmssd >= 5 && r.rmssd <= 300) put(r.date, { hrv: int(r.rmssd) }); if (hr >= 25 && hr <= 120) put(r.date, { resting_hr: int(hr) }); } // rri er tiden mellom slagene i millisekunder
   return [...rows.values()];
 }
 /** @param {any} v «+01:00» i minutter */

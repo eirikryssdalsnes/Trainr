@@ -7,7 +7,7 @@ import { MUSCLES, exercise, shortName } from '../data/program.js';
 import { clock, pace } from '../format.js';
 import { CLOSED } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
-import { lastDays, lastWhole, latest, mean, spans, stressWord, weekTrend } from '../health.js';
+import { lastDays, lastWhole, latest, mean, nightTrend, spans, stressWord, trusted } from '../health.js';
 import { me } from './account.js';
 import { watchHealth } from './watch.js';
 import { D, esc, headline, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
@@ -29,7 +29,8 @@ function bars(v, W, H, w, color, label, base = 0.55) {
 }
 /** @param {number} s */
 const hm = (s) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}<small>T</small> ${m % 60}<small>MIN</small>`; };
-const rows = () => S.health?.rows ?? [];
+/** @type {import('../health.js').Day[]} */ const NONE = [];
+const rows = () => trusted(S.health?.rows ?? NONE);
 /** 'i dag', 'i går', ukedag eller dato. @param {string} d */
 const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
 function tiles() {
@@ -204,6 +205,9 @@ function health() {
   const st = latest(R, 'stress', addDays(S.today, -1));
   let stress = none('Stress', 'stress');
   if (st) { const end = until(st.date, addDays(S.today, -1)); stress = `<button class="card vit" data-act="vital:stress"><div class="spread"><b>Stress ${dayName(st.date)}</b><span class="vit-r dim">${line(D.right, 16)}</span></div><div class="h-big stress">${st.v}<small class="word">${stressWord(st.v)}</small></div>${bars(lastDays(R, 'stress', end, 7), 326, 80, 22, 'str', 'Stress siste 7 dager')}${letters(end)}</button>`; }
+  const hp = latest(R, 'resting_hr', S.today);
+  let rest = none('Hvilepuls', 'stress');
+  if (hp) { const end = until(hp.date, S.today); rest = `<button class="card vit" data-act="vital:resting_hr"><div class="spread"><b>Hvilepuls ${hp.date === S.today ? 'i natt' : `natt til ${dayName(hp.date)}`}</b><span class="vit-r dim">${line(D.right, 16)}</span></div><div class="h-big stress">${hp.v}<small class="word">BPM</small></div>${bars(lastDays(R, 'resting_hr', end, 7), 326, 80, 22, 'str', 'Hvilepuls siste 7 netter', 0.85)}${letters(end)}</button>`; }
   const sk = latest(R, 'steps', S.today); let steps = '';
   if (sk) { const end = until(sk.date, S.today); steps = `<button class="card vit" data-act="vital:steps"><div class="spread"><b>Skritt ${dayName(sk.date)}</b><span class="vit-r dim">${line(D.right, 16)}</span></div><div class="h-big steps">${num(sk.v)}</div>${bars(lastDays(R, 'steps', end, 7), 326, 80, 22, 'oth', 'Skritt siste 7 dager', 0)}${letters(end)}</button>`; }
   // Vårt eget tall, ikke klokkas. Det er for usikkert til å vises med desimal.
@@ -213,30 +217,30 @@ function health() {
     const c = V.length ? chart(V, 80, 14, 66, 5) : null;
     vo2 = `<div class="card"><div class="spread"><b>VO2-maks</b><span class="dim">Beregnet fra løpeturene</span></div><div class="h-big">${num(vo.v, 0)}</div>${c ? `<svg class="bars" width="100%" viewBox="0 0 326 80" role="img" aria-label="VO2-maks fra ${num(V[0].v, 0)} til ${num(vo.v, 0)}"><path d="${c.s}" stroke="var(--fg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--fg)" stroke="var(--s1)" stroke-width="2.5"></circle></svg><div class="spread axis"><span>${V.length > 1 ? `${shortDate(V[0].date)}, ${num(V[0].v, 0)}` : ''}</span><span>${shortDate(V[V.length - 1].date)}, ${num(V[V.length - 1].v, 0)}</span></div>` : ''}</div>`;
   }
-  const rhr = weekTrend(R, 'resting_hr', S.today), hrv = weekTrend(R, 'hrv', S.today), bb = weekTrend(R, 'body_battery', S.today);
+  const rhr = nightTrend(R, 'resting_hr', S.today), hrv = nightTrend(R, 'hrv', S.today);
   const before = vo && vo2Now(addDays(S.today, -56));
   const left = G?.expires ? daysBetween(S.today, G.expires) : null;
   const foot = !G ? 'Garmin er ikke koblet til' : G.error === 'key' ? 'Garmin-nøkkelen virker ikke. Lag en ny, og legg den inn i Supabase.' : left !== null && left <= 14 ? `Garmin-nøkkelen går ut ${left <= 0 ? 'nå' : 'om ' + left + (left === 1 ? ' dag' : ' dager')}. Lag en ny, og legg den inn i Supabase.` : '';
   const got = G?.syncedAt ? `Hentet fra Garmin ${dateKey(G.syncedAt) === S.today ? '' : shortDate(dateKey(G.syncedAt)) + ' '}kl. ${timeOf(G.syncedAt)}` : '';
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   const mine = S.server === false ? watchHealth() : null;
-  return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${stress}${steps}${vo2}
-  <h2 class="h-trend">Trender</h2><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Body Battery', bb && String(Math.round(bb.v)), '', 'sleep', bb?.dir ?? 0)}${trend('Løping', num(km(mon), 1), 'KM/UKE', 'run', km(mon) - km(prev))}${trend('Styrke', String(n(mon)), n(mon) === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', n(mon) - n(prev))}</div>
+  return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${stress}${rest}${steps}${vo2}
+  <div class="h-trend spread"><h2>Trender</h2><button class="info" data-act="explain" aria-label="Forklaring">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 2)}</button></div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Løping', num(km(mon), 1), 'KM/UKE', 'run', km(mon) - km(prev))}${trend('Styrke', String(n(mon)), n(mon) === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', n(mon) - n(prev))}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 /** Én måling over tid, åpnet fra Helse. */
 export function vital() {
   const k = S.vital; if (!k) return '';
-  const R = rows(), until = lastWhole(k, S.today), last = latest(R, k, k === 'stress' ? until : S.today), [title, color, cls] = /** @type {Record<string, string[]>} */ ({ steps: ['Skritt', 'oth', 'steps'], sleep_s: ['Søvn', 'rec', 'sleep'], stress: ['Stress', 'str', 'stress'] })[k];
+  const R = rows(), until = lastWhole(k, S.today), last = latest(R, k, k === 'stress' ? until : S.today), [title, color, cls] = /** @type {Record<string, string[]>} */ ({ steps: ['Skritt', 'oth', 'steps'], sleep_s: ['Søvn', 'rec', 'sleep'], stress: ['Stress', 'str', 'stress'], resting_hr: ['Hvilepuls', 'str', 'stress'] })[k], night = k === 'sleep_s' || k === 'resting_hr';
   const age = last ? daysBetween(last.date, S.today) : 0, small = (/** @type {number|null} */ v) => (v === null ? '–' : k === 'sleep_s' ? hm(v) : num(v, 0)), plain = (/** @type {number} */ v) => (k === 'sleep_s' ? small(v).replace(/<small>/g, ' ').replace(/<\/small>/g, '').toLowerCase() : num(v, 0));
-  const P = spans(R, k, S.today, S.vitalPeriod), day = S.vitalPeriod === 28, year = S.vitalPeriod === 365, nums = P.flatMap((p) => p.v ?? []), hi = Math.max(...nums), lo = k === 'steps' ? 0 : Math.min(...nums) * 0.55;
+  const P = spans(R, k, S.today, S.vitalPeriod), day = S.vitalPeriod === 28, year = S.vitalPeriod === 365, nums = P.flatMap((p) => p.v ?? []), hi = Math.max(...nums), lo = k === 'steps' ? 0 : Math.min(...nums) * (k === 'resting_hr' ? 0.85 : 0.55);
   // Snittet regnes av dagene, ikke av ukene eller månedene.
   const avg = (/** @type {number} */ n) => mean(lastDays(R, k, until, n)), whole = avg(day ? 28 : daysBetween(P[0].from, until) + 1);
   const step = 326 / P.length, w = Math.min(14, step * 0.62), y = (/** @type {number} */ v) => 136 - w / 2 - Math.max(0.02, (v - lo) / (hi - lo || 1)) * (122 - w), on = P.flatMap((p, i) => (p.v === null ? [] : [{ x: step * (i + 0.5), y: y(p.v), t: `${plain(p.v)}, ${day ? shortDate(p.from) : year ? monthName(p.from) : weekName(p)}` }]));
   const stat = (/** @type {string} */ l, /** @type {string} */ v, /** @type {string} */ s, c = '') => `<div><span>${l}</span><b class="${c}">${v}</b><em>${s}</em></div>`;
   return `<div class="full detail page" data-key="vital-${k}" data-back="close-vital"><div class="bar84">${round('close-vital', 'Tilbake', D.left)}<span class="mid t17">${title}</span></div>
-  <div class="stats3 vits">${stat(!last || age > 1 || (age && k === 'sleep_s') ? 'Sist' : age ? 'I går' : k === 'sleep_s' ? 'I natt' : 'I dag', small(last && last.v), last && (age > 1 || (age && k === 'sleep_s')) ? shortDate(last.date) : '', cls)}${stat('Snitt', small(avg(7)), 'siste 7 dager')}${stat('Snitt', small(avg(28)), 'siste 4 uker')}</div>
-  <div class="card ${cls}"><div class="spread"><b class="at">${day ? 'Per dag' : 'Snitt per dag'}</b><span class="delta">${whole === null ? '' : `Snitt ${plain(whole)}`}</span></div>
+  <div class="stats3 vits">${stat(!last || age > 1 || (age && night) ? 'Sist' : age ? 'I går' : night ? 'I natt' : 'I dag', small(last && last.v), last && (age > 1 || (age && night)) ? shortDate(last.date) : '', cls)}${stat('Snitt', small(avg(7)), night ? 'siste 7 netter' : 'siste 7 dager')}${stat('Snitt', small(avg(28)), 'siste 4 uker')}</div>
+  <div class="card ${cls}"><div class="spread"><b class="at">${night ? (day ? 'Per natt' : 'Snitt per natt') : day ? 'Per dag' : 'Snitt per dag'}</b><span class="delta">${whole === null ? '' : `Snitt ${plain(whole)}`}</span></div>
   ${on.length ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(on.map((p) => [p.x, p.y]), on.map((p) => p.t))} role="img" aria-label="${title}, mest ${plain(hi)}">${GRID}<path d="${on.map((p) => `M${p.x.toFixed(1)} ${(136 - w / 2).toFixed(1)}V${p.y.toFixed(1)}`).join('')}" stroke="var(--${color})" stroke-width="${w.toFixed(1)}" stroke-linecap="round"></path>${cursor(color)}</svg>` : '<div class="chart-empty">Ingen data i perioden</div>'}
   <div class="spread axis"><span>${year ? monthName(P[0].from) : shortDate(P[0].from)}</span><span>${on.length ? `Mest ${plain(hi)}` : ''}</span><span>${day ? 'I dag' : year ? 'Denne måneden' : 'Denne uka'}</span></div>
   <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([n, l]) => choice(String(l), 'vital-period:' + n, S.vitalPeriod === n)).join('')}</div></div></div>`;

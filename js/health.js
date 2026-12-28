@@ -1,6 +1,6 @@
 // Utvalg og snitt av helsedata. Alt her er dekket av tester. Mangler data, er svaret null.
 import { addDays, addMonths, daysBetween, daysInMonth, parts, weekStart } from './dates.js';
-/** @typedef {'sleep_s'|'deep_s'|'light_s'|'rem_s'|'awake_s'|'sleep_score'|'stress'|'resting_hr'|'hrv'|'body_battery'|'vo2max'|'steps'} Key */
+/** @typedef {'sleep_s'|'deep_s'|'light_s'|'rem_s'|'awake_s'|'sleep_score'|'stress'|'resting_hr'|'hrv'|'vo2max'|'steps'} Key */
 /** @typedef {{date:string} & Record<Key, number|null>} Day */
 
 /** Siste dag med en verdi, ikke eldre enn maxAge dager. @param {Day[]} rows @param {Key} key @param {string} today @param {number} [maxAge] */
@@ -12,10 +12,21 @@ export function latest(rows, key, today, maxAge = Infinity) {
 export function lastDays(rows, key, end, n) { const m = new Map(rows.map((r) => [r.date, r[key]])); return Array.from({ length: n }, (_, i) => m.get(addDays(end, i - n + 1)) ?? null); }
 /** @param {(number|null)[]} list */
 export function mean(list) { const v = list.filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
-/** Snitt siste 7 dager, og retning mot de 7 før. @param {Day[]} rows @param {Key} key @param {string} today */
-export function weekTrend(rows, key, today) {
-  const v = mean(lastDays(rows, key, today, 7)), p = mean(lastDays(rows, key, addDays(today, -7), 7));
-  return v === null ? null : { v, dir: p === null ? 0 : Math.sign(Math.round(v) - Math.round(p)) };
+/** Så mye søvn med klokka på må til for at hvilepuls og HRV skal være til å stole på. */
+export const NIGHT = 5 * 3600;
+/** @type {{of:Day[], rows:Day[]}|null} */ let clean = null;
+/** Dagene uten usikre målinger. Er klokka ikke på om natten, oppgir den laveste puls på dagen som hvilepuls, og det er ofte 10–30 slag for høyt. @param {Day[]} rows @returns {Day[]} */
+export function trusted(rows) {
+  if (clean?.of !== rows) clean = { of: rows, rows: rows.map((r) => ((r.sleep_s ?? 0) >= NIGHT || (r.resting_hr === null && r.hrv === null) ? r : { ...r, resting_hr: null, hrv: null })) };
+  return clean.rows;
+}
+const MARGIN = { resting_hr: () => 2, hrv: (/** @type {number} */ v) => v * 0.08 };
+/** Snitt for de siste sju nettene, og om det er høyere eller lavere enn de fire ukene før. Pilen kommer bare når forskjellen er større enn det som er vanlig fra uke til uke. Trenger tre netter, og sju å sammenligne med.
+ * @param {Day[]} rows @param {'resting_hr'|'hrv'} key @param {string} today */
+export function nightTrend(rows, key, today) {
+  const some = (/** @type {string} */ end, /** @type {number} */ n, /** @type {number} */ least) => { const l = lastDays(rows, key, end, n); return l.filter((x) => x !== null).length >= least ? mean(l) : null; };
+  const v = some(today, 7, 3), p = some(addDays(today, -7), 28, 7);
+  return v === null ? null : { v, dir: p === null || Math.abs(v - p) < MARGIN[key](p) ? 0 : Math.sign(v - p) };
 }
 /** Siste dag som er ferdig målt. @param {Key} key @param {string} today */
 export const lastWhole = (key, today) => (key === 'steps' || key === 'stress' ? addDays(today, -1) : today);

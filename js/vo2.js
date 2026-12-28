@@ -20,8 +20,8 @@ const allOut = (t) => 0.935 - 0.0005 * t;
 export const TUNE = { start: 45, spread: 8, bias: 2, drift: 0.02, hard: 1, loose: 2.5, easy: 3.2 };
 /** Makspuls: tredje høyeste måling, så én feilmåling ikke bestemmer. @param {Workout[]} log */
 export function topPulse(log) { const l = log.flatMap((w) => (w.type === 'lop' && w.maxHr && w.maxHr < 225 ? [w.maxHr] : [])).sort((a, b) => b - a); return l.length >= 20 ? l[2] : l.length >= 8 ? l[1] : l[0] ?? null; }
-/** Hvilepuls: lav, men vanlig verdi. Dager uten klokka på om natta gir for høye tall. @param {{resting_hr:number|null}[]} rows */
-export function restPulse(rows) { const l = rows.flatMap((r) => (r.resting_hr ? [r.resting_hr] : [])).sort((a, b) => a - b); return l.length >= 14 ? l[Math.floor(l.length * 0.2)] : 58; }
+/** Vanlig hvilepuls, ut fra nettene med klokka på. @param {{resting_hr:number|null}[]} rows */
+export function restPulse(rows) { const l = rows.flatMap((r) => (r.resting_hr ? [r.resting_hr] : [])).sort((a, b) => a - b); return l.length >= 14 ? l[l.length >> 1] : 58; }
 /** Det én tur sier om VO2-maks, eller null. En hard tur måler farten rett fram. En vanlig tur regnes om til den tenkte turen, og måler farten mot pulsen der.
  * @param {Workout} w @param {number} max @param {number} rest @param {Form} form @returns {{v:number, sd:number, hard:boolean}|null} */
 export function reading(w, max, rest, form) {

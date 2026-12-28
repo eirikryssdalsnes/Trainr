@@ -10,8 +10,8 @@ const phase = (v) => (typeof v === 'number' && v >= 0 ? Math.round(v) : null);
 /** Slår sammen svarene til én rad per dato. */
 export function dailyRows({ days = [], sleep = [], hrv = [], vo2 = [] }) {
   const rows = new Map();
-  const put = (date, v) => { if (!/^\d{4}-\d\d-\d\d/.test(date ?? '')) return; const k = date.slice(0, 10); rows.set(k, { ...(rows.get(k) ?? { date: k, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, body_battery: null, vo2max: null, steps: null }), ...v }); };
-  for (const d of days) put(d.calendarDate, { stress: int(d.stress?.avgLevel), resting_hr: int(d.heartRate?.restingValue), body_battery: int(d.bodyBattery?.maxValue), steps: int(d.movement?.steps?.value) });
+  const put = (date, v) => { if (!/^\d{4}-\d\d-\d\d/.test(date ?? '')) return; const k = date.slice(0, 10); rows.set(k, { ...(rows.get(k) ?? { date: k, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, vo2max: null, steps: null }), ...v }); };
+  for (const d of days) put(d.calendarDate, { stress: int(d.stress?.avgLevel), resting_hr: int(d.heartRate?.restingValue), steps: int(d.movement?.steps?.value) });
   for (const s of sleep) if (pos(s.sleepTimeSeconds)) put(s.calendarDate, { sleep_s: int(s.sleepTimeSeconds), deep_s: phase(s.deepSleepSeconds), light_s: phase(s.lightSleepSeconds), rem_s: phase(s.remSleepSeconds), awake_s: phase(s.awakeSleepSeconds), sleep_score: int(s.sleepScores?.overall?.value) });
   for (const h of hrv) put(h.calendarDate, { hrv: int(h.lastNightAvg) });
   for (const v of vo2) { const g = v.generic; if (g) put(g.calendarDate, { vo2max: pos(g.vo2MaxPreciseValue) ?? pos(g.vo2MaxValue) }); }

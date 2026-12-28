@@ -17,9 +17,8 @@ const V4: Record<string, { path: string; features?: string[]; dates?: boolean; s
   sessions: { path: '/training-sessions/list', dates: true, slim: (d) => (d?.trainingSessions ?? []).map(session) },
   day: { path: '/training-sessions/list', dates: true, features: ['samples', 'zones', 'laps', 'statistics', 'training-load-report'], slim: (d) => (d?.trainingSessions ?? []).map(session) },
   night: { path: '/sleeps', dates: true, features: ['sleep-evaluation', 'sleep-score'], slim: (d) => (d?.nightSleeps ?? []).map((n: Any) => ({ date: n.sleepDate, asleep: n.sleepEvaluation?.asleepDuration, phases: n.sleepEvaluation?.phaseDurations, score: n.sleepScore?.sleepScore })) },
-  recharge: { path: '/nightly-recharge-results', dates: true, slim: (d) => (d?.nightlyRechargeResults?.nightlyRechargeResults ?? []).map((r: Any) => ({ date: r.sleepResultDate, rmssd: r.meanNightlyRecoveryRmssd })) },
+  recharge: { path: '/nightly-recharge-results', dates: true, slim: (d) => (d?.nightlyRechargeResults?.nightlyRechargeResults ?? []).map((r: Any) => ({ date: r.sleepResultDate, rmssd: r.meanNightlyRecoveryRmssd, rri: r.meanNightlyRecoveryRri })) },
   sports: { path: '/sports/list', slim: (d) => Object.fromEntries((d?.sports ?? []).map((s: Any) => [String(s.id?.id ?? s.id), s.name])) },
-  account: { path: '/user/account-data', slim: (d) => ({ rest: (d?.accountData ?? d)?.physicalInformation?.restingHeartRate ?? null }) },
 };
 const tenth = (v: number) => Math.round(v * 10) / 10;
 /** Bare det appen bruker. Ruten, notatet og nøyaktig sted stopper her. Telefonen får omtrentlig startsted, til været. */

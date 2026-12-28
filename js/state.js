@@ -4,6 +4,7 @@ import { byTime, previous, trimPlan, working } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
+import { trusted } from './health.js';
 import { clashes, heavyLegs, insight, legText } from './insight.js';
 import { exercise } from './data/program.js';
 import * as db from './db.js';
@@ -36,7 +37,7 @@ export const S = {
   /** @type {string|null} */ lift: null,
   metric: 'rm', period: 91, runMetric: 'km', runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
-  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'stress'|null} */ vital: null, vitalPeriod: 28,
+  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'stress'|'resting_hr'|null} */ vital: null, vitalPeriod: 28, /** Forklaringen ved Trender. */ explain: false,
   /** Hvilken vei kalenderen bladde sist. */ monthDir: 0,
   /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
   /** Øvelsen som skal byttes ut. @type {number|null} */ swap: null,
@@ -432,7 +433,7 @@ export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = nu
 export const formOf = () => { if (cached?.log !== S.log) cached = { log: S.log, form: runForm(S.log) }; return cached.form; };
 /** @type {{log:Workout[], health:typeof S.health, list:import('./vo2.js').Estimate[]}|null} */ let vo2 = null;
 /** Vårt eget estimat på VO2-maks etter hver tur. */
-export const vo2Of = () => { if (vo2?.log !== S.log || vo2.health !== S.health) vo2 = { log: S.log, health: S.health, list: estimates(S.log, S.health?.rows ?? [], formOf()) }; return vo2.list; };
+export const vo2Of = () => { if (vo2?.log !== S.log || vo2.health !== S.health) vo2 = { log: S.log, health: S.health, list: estimates(S.log, trusted(S.health?.rows ?? []), formOf()) }; return vo2.list; };
 export const vo2Now = (/** @type {string} */ date) => capacityAt(vo2Of(), date);
 export const fiveNow = () => fiveK(vo2Of(), S.today);
 /** @param {Workout} w */

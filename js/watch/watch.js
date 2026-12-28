@@ -111,7 +111,7 @@ async function connected(v) {
   if (!ask) fetchNow();
 }
 const back = () => new URL('./', location.href.split(/[?#]/)[0]).href;
-const AUTH = { polar: ['https://auth.polar.com/oauth/authorize', 'training_sessions:read sleep:read nightly_recharge:read sports:read profile:read'], whoop: ['https://api.prod.whoop.com/oauth/oauth2/auth', 'offline read:workout read:sleep read:recovery'] };
+const AUTH = { polar: ['https://auth.polar.com/oauth/authorize', 'training_sessions:read sleep:read nightly_recharge:read sports:read'], whoop: ['https://api.prod.whoop.com/oauth/oauth2/auth', 'offline read:workout read:sleep read:recovery'] };
 /** Sender brukeren til Polar eller WHOOP for å logge inn der. */
 export async function authorize() {
   const u = S.watchUi, b = u?.brand; if (!u || u.busy || (b !== 'polar' && b !== 'whoop')) return;
@@ -196,7 +196,7 @@ async function polar4(l) {
 
   /** @type {any[]} */ const nights = [];
   for (let i = 0; i < (first ? NIGHTS : 4); i++) { const d = addDays(today, -i), got = await soft('night', { from: d, to: addDays(d, 1) }); if (got === null && i === 0 && first) { const again = await soft('night', { from: addDays(d, -1), to: d }); if (again === null) break; nights.push(...again); continue; } nights.push(...(got ?? [])); }
-  await saveHealth(polarDays({ nights, recharge: await soft('recharge', { from: addDays(today, first ? -26 : -9), to: next }), account: await soft('account') }, today), 'polar');
+  await saveHealth(polarDays({ nights, recharge: await soft('recharge', { from: addDays(today, first ? -26 : -9), to: next }) }), 'polar');
   if (S.weather) await temps(all.map((x) => x.activity), (await workouts()).filter((w) => w.source === 'polar'), temperature, db.saveWorkouts, Date.now());
 }
 /** Den gamle løsningen, til den som koblet til før v4. Gir bare økter synket etter tilkoblingen. @param {Link} l */
@@ -205,7 +205,7 @@ async function polar(l) {
   // Målingene gjennom økten hentes bare for nye økter.
   /** @type {any[]} */ const list = (await get(l, { what: 'exercises' })) ?? [], have = new Set((await workouts()).map((w) => w.id)), full = [];
   for (const e of list) full.push(e.id && !have.has(polarId(e.id)) ? { ...e, ...((await soft('exercise', { id: String(e.id) })) ?? {}) } : e);
-  const d = fromPolar({ exercises: full, sleep: await soft('sleep'), recharge: await soft('recharge'), physical: await soft('physical') }, dateKey()), curves = new Map(full.map((e) => [polarId(e.id), e.samples ? polarDetails(e).curve : []]));
+  const d = fromPolar({ exercises: full, sleep: await soft('sleep'), recharge: await soft('recharge') }), curves = new Map(full.map((e) => [polarId(e.id), e.samples ? polarDetails(e).curve : []]));
   await saveHealth(d.rows, 'polar');
   await db.saveWorkouts(planBrand(d.activities, await workouts(), 'polar', Date.now()).map((w) => { const hr = curves.get(w.id); return hr && hr.length > 2 && !w.deletedAt ? { ...w, hr } : w; }));
   if (S.weather) await temps(d.activities, (await workouts()).filter((w) => w.source === 'polar'), temperature, db.saveWorkouts, Date.now());
