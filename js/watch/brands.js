@@ -1,5 +1,5 @@
 // Oversetter svarene fra Polar og WHOOP til samme form som Garmin bruker, så resten av appen er lik for alle klokker. Rene funksjoner, dekket av tests/watch.test.js.
-import { planWorkouts } from '../../supabase/functions/garmin/map.js';
+import { planWorkouts, recordId } from '../../supabase/functions/garmin/map.js';
 /** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {import('../health.js').Day} Day */
 /** @typedef {Record<string, any>} Raw */
@@ -34,6 +34,35 @@ const zones = (z) => Object.fromEntries(z.map((s, i) => [`hrTimeInZone_${i + 1}`
 /** @param {string} date @param {Partial<Day>} v @returns {Day} */
 const dayRow = (date, v) => ({ date, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, stress: null, resting_hr: null, hrv: null, body_battery: null, vo2max: null, ...v });
 
+/** Hva stigning og fall koster, mot flat vei (Minetti 2002). @param {number} g */
+const slope = (g) => (((((155.4 * g - 30.4) * g - 43.3) * g + 46.3) * g + 19.5) * g + 3.6) / 3.6;
+/** Glatter ut høyden, så småfeil i målingen ikke blir til bakker. @param {number[]} v @param {number} r */
+const smooth = (v, r) => v.map((_, i) => { const p = v.slice(Math.max(0, i - r), i + r + 1); return p.reduce((a, b) => a + b, 0) / p.length; });
+/** Det målingene gjennom en Polar-økt gir: puls, høydemeter, bakkejustert fart og kadens, med Garmins navn på feltene. @param {Raw} e */
+export function polarDetails(e) {
+  const read = (/** @type {number} */ type) => { const s = (e.samples ?? []).find((/** @type {Raw} */ x) => Number(pick(x, 'sample_type')) === type), rate = Number(pick(s, 'recording_rate')) || 1; return s?.data ? { rate, v: String(s.data).split(',').map((x) => (x.trim() === '' || x.trim().toUpperCase() === 'NULL' ? NaN : Number(x))) } : null; };
+  const hr = read(0), alt = read(3), dist = read(10), cad = read(8), run = /RUN|JOG/i.test(String(pick(e, 'detailed_sport_info') ?? e.sport)); 
+  /** @type {Raw} */
+  const more = {};
+  /** @type {[number, number][]} */
+  let curve = [];
+  if (hr) { const step = Math.max(1, Math.floor(hr.v.length / 60)); curve = hr.v.flatMap((b, i) => (i % step || !(b > 0) ? [] : [/** @type {[number, number]} */ ([i * hr.rate, Math.round(b)])])); }
+  const steps = cad?.v.filter((x) => x > 0) ?? []; if (steps.length) more.averageRunningCadenceInStepsPerMinute = steps.reduce((a, b) => a + b, 0) / steps.length;
+  if (alt && alt.v.every(Number.isFinite) && alt.v.length > 10) {
+    const h = smooth(alt.v, Math.ceil(15 / alt.rate)); let up = 0, low = h[0], top = h[0];
+    for (const x of h) { if (x > top) top = x; if (top - low >= 2 && (x < top - 1 || x === h[h.length - 1])) { up += top - low; low = x; top = x; } if (x < low) { low = x; top = x; } }
+    more.elevationGain = up;
+    if (run && dist && dist.rate === alt.rate && dist.v.length === alt.v.length && dist.v.every(Number.isFinite)) {
+      const n = Math.max(1, Math.round(30 / alt.rate)); let even = 0, sec = 0;
+      for (let i = 0; i + n < h.length; i += n) { const d = dist.v[i + n] - dist.v[i]; if (d < 5) continue; even += d * slope(Math.max(-0.3, Math.min(0.3, (h[i + n] - h[i]) / d))); sec += n * alt.rate; }
+      if (sec > 300) more.avgGradeAdjustedSpeed = even / sec;
+    }
+  }
+  if (Array.isArray(e.place)) [more.startLatitude, more.startLongitude] = e.place;
+  return { more, curve };
+}
+/** Id-en økten får i appen. @param {any} id */
+export const polarId = (id) => recordId(idOf('polar:' + id));
 /** @param {{exercises?:Raw[]|null, sleep?:{nights?:Raw[]}|null, recharge?:{recharges?:Raw[]}|null, physical?:any}} d @param {string} today */
 export function fromPolar({ exercises, sleep, recharge, physical }, today) {
   const activities = (exercises ?? []).flatMap((e) => {
@@ -41,7 +70,7 @@ export function fromPolar({ exercises, sleep, recharge, physical }, today) {
     if (!e.id || !Number.isFinite(utc)) return [];
     const list = pick(e, 'heart_rate_zones'), z = [1, 2, 3, 4, 5].map((n) => { const x = Array.isArray(list) ? list.find((/** @type {Raw} */ q) => q.index === n) : null; return x ? seconds(pick(x, 'in_zone')) : null; });
     const detailed = pick(e, 'detailed_sport_info');
-    return [activity('polar:' + e.id, utc, offset, seconds(e.duration), detailed && detailed !== 'OTHER' ? detailed : e.sport, { distance: e.distance, averageHR: hr.average, maxHR: hr.maximum, activityTrainingLoad: pick(pro, 'cardio_load'), ...zones(z) })];
+    return [activity('polar:' + e.id, utc, offset, seconds(e.duration), detailed && detailed !== 'OTHER' ? detailed : e.sport, { distance: e.distance, averageHR: hr.average, maxHR: hr.maximum, activityTrainingLoad: pick(pro, 'cardio_load'), ...zones(z), ...(e.samples || e.place ? polarDetails(e).more : {}) })];
   });
   /** @type {Map<string, Day>} */ const rows = new Map();
   const put = (/** @type {any} */ date, /** @type {Partial<Day>} */ v) => { if (/^\d{4}-\d\d-\d\d$/.test(date)) rows.set(date, { ...(rows.get(date) ?? dayRow(date, {})), ...v }); };
@@ -50,8 +79,8 @@ export function fromPolar({ exercises, sleep, recharge, physical }, today) {
     if (sum > 0) put(n.date, { sleep_s: Math.round(sum), deep_s: Math.round(deep), light_s: Math.round(light), rem_s: Math.round(rem), awake_s: Math.round(pick(n, 'total_interruption_duration') ?? 0), sleep_score: int(pick(n, 'sleep_score')) });
   }
   for (const r of recharge?.recharges ?? []) put(r.date, { hrv: int(pick(r, 'heart_rate_variability_avg')) });
-  const info = Array.isArray(physical) ? physical[physical.length - 1] : physical, vo2 = num(pick(info, 'vo2_max'));
-  if (vo2) put(String(info.created ?? today).slice(0, 10), { vo2max: vo2 });
+  const info = Array.isArray(physical) ? physical[physical.length - 1] : physical, rest = int(pick(info, 'resting_heart_rate'));
+  if (rest) put(today, { resting_hr: rest });
   return { activities, rows: [...rows.values()] };
 }
 /** @param {any} v «+01:00» i minutter */

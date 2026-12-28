@@ -1,10 +1,8 @@
 // Løpeform: tempo ved samme puls, justert for bakker, varme og distanse. Rene funksjoner, dekket av tests/form.test.js.
-import { parts } from './dates.js';
+import { addDays, parts } from './dates.js';
 /** @typedef {import('./calc.js').Workout} Workout */
 
 export const WARM = 15; // grader. Under dette påvirker ikke varmen tempoet merkbart
-/** Så mange ganger usikkerheten må en forskjell være. Prøvd mot 300 tilfeldige sett med turer, der fasiten lå innenfor i 95 % av dem. */
-export const SURE = 2.15;
 export const MIN_RUNS = 6; // så mange turer må en periode ha for å vises
 /** Sekunder per km for hver høydemeter per km, for turer der klokka ikke har regnet ut bakkejustert tempo. */
 const CLIMB = 0.7;
@@ -37,12 +35,13 @@ function invert(A) {
  */
 const PRIOR = /** @type {[number, number][]} */ ([[-0.007, 0.003], [0.03, 0.03], [0, 0.01]]);
 
-/** @typedef {{key:string, n:number, pace:number, se:number}} Period */
-/** Formen per kvartal. null når det er for få turer. @param {Workout[]} log */
+/** Ett punkt i formgrafen: tempoet på den tenkte turen, og usikkerheten. @typedef {{date:string, n:number, pace:number, se:number}} Point */
+const WINDOW = 90; // dager med turer bak hvert punkt
+/** Formen ut fra alle turene. null når det er for få. @param {Workout[]} log */
 export function runForm(log) {
   const runs = log.filter(comparable); if (runs.length < MIN_RUNS) return null;
   const mid = (/** @type {number[]} */ l) => [...l].sort((a, b) => a - b)[l.length >> 1];
-  const hr = Math.round(mid(runs.map((w) => Number(w.avgHr))) / 5) * 5, km = Math.max(2, Math.round(mid(runs.map((w) => Number(w.km)))));
+  const hr = Math.round(mid(runs.map((w) => Number(w.avgHr))) / 10) * 10, km = runs.reduce((a, w) => a + Number(w.km), 0) / runs.length >= 9 ? 10 : 8;
   const keys = [...new Set(runs.map((w) => quarter(w.date)))].sort(), K = keys.length, N = K + PRIOR.length;
   /** @param {Workout} w */
   const x = (w) => [Number(w.avgHr) - hr, Math.log(Number(w.km) / km), Math.max(0, (w.gm?.temp ?? WARM) - WARM)];
@@ -63,13 +62,21 @@ export function runForm(log) {
     const sum = rows.reduce((a, r) => { const e = r.y - b[r.k] - r.x.reduce((c, q, i) => c + q * b[K + i], 0); return a + Math.min(e * e, 6.25 * sigma * sigma); }, 0);
     sigma = Math.min(0.2, Math.max(0.03, Math.sqrt(sum / Math.max(4, rows.length - K - 2))));
   }
-  const periods = keys.map((key, i) => ({ key, i, n: rows.filter((r) => r.k === i).length, pace: Math.exp(b[i]), se: Math.exp(b[i]) * Math.sqrt(cov[i][i]) })).filter((p) => p.n >= MIN_RUNS);
+  /** Logaritmen av tempoet, regnet om til den tenkte turen. @param {Workout} w */
+  const even = (w) => Math.log(flatPace(w).v) - x(w).reduce((a, q, i) => a + q * b[K + i], 0);
   const share = (/** @type {(w:Workout) => boolean} */ f) => runs.filter(f).length / runs.length;
   return {
-    hr, km, sigma, periods, heat: b[K + 2],
+    hr, km, sigma, heat: b[K + 2], even,
     /** Om bakker og vær er kjent for nesten alle turene. */ flat: share((w) => flatPace(w).flat) > 0.8, weather: share((w) => typeof w.gm?.temp === 'number') > 0.8,
-    /** Sekunder per km fra a til b, der minus er raskere. sure er sann når forskjellen er større enn usikkerheten. @param {typeof periods[number]} from @param {typeof periods[number]} to */
-    change(from, to) { const d = to.pace - from.pace, se = to.pace * Math.sqrt(Math.max(0, cov[from.i][from.i] + cov[to.i][to.i] - 2 * cov[from.i][to.i])); return { d, se, sure: Math.abs(d) > SURE * se }; },
+    /** Formen på en dato, ut fra de siste tre månedene. null når det er for få turer. @param {string} date @returns {Point|null} */
+    at(date) {
+      const from = addDays(date, -WINDOW), near = runs.filter((w) => w.date > from && w.date <= date), n = near.length; if (n < MIN_RUNS) return null;
+      const v = near.map(even), m = mid(v), lim = 2.5 * sigma, y = v.reduce((a, q) => a + m + Math.max(-lim, Math.min(lim, q - m)), 0) / n;
+      // Usikkerheten i selve justeringen kommer i tillegg når turene skiller seg fra den tenkte turen.
+      const c = near.map(x).reduce((a, r) => a.map((q, i) => q + r[i] / n), [0, 0, 0]); let extra = 0;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) extra += c[i] * c[j] * cov[K + i][K + j];
+      return { date, n, pace: Math.exp(y), se: Math.exp(y) * Math.sqrt(sigma ** 2 / n + Math.max(0, extra)) };
+    },
     /** Én tur mot det som er vanlig for perioden: sekunder bakker og varme kostet, og hvor langt den lå fra det ventede. @param {Workout} w */
     look(w) {
       const at = keys.indexOf(quarter(w.date)), raw = w.durationSec / Number(w.km), flat = flatPace(w).v, f = x(w), warm = flat * (1 - Math.exp(-Math.max(0, b[K + 2]) * f[2]));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromPolar, fromWhoop, idOf, mergeDays, planBrand, seconds } from '../js/watch/brands.js';
-import { cleanKey, login, pull, setPause } from '../js/watch/garmin.js';
+import { fromPolar, fromWhoop, idOf, mergeDays, planBrand, polarDetails, polarId, seconds } from '../js/watch/brands.js';
+import { cleanKey, login, pull, setPause, temps } from '../js/watch/garmin.js';
 // Oppdiktede tall i samme form som svarene fra tjenestene.
 setPause(0);
 const polar = (more = {}) => ({ id: 'aQlC83', start_time: '2026-12-01T00:30:00', start_time_utc_offset: 60, duration: 'PT1H0M30.5S', distance: 10049, heart_rate: { average: 150, maximum: 171 }, sport: 'RUNNING', detailed_sport_info: 'RUNNING_ROAD', heart_rate_zones: [{ index: 1, 'in-zone': 'PT10M' }, { index: 5, 'in-zone': 'PT4S' }], ...more });
@@ -26,9 +26,9 @@ test('styrke fra klokka slås sammen med den fra appen', () => {
   const out = planBrand(fromPolar({ exercises: [polar({ detailed_sport_info: 'STRENGTH_TRAINING' })] }, 'x').activities, [m], 'polar', NOW);
   assert.equal(out.length, 2); assert.equal(out[0].source, 'manual'); assert.equal(out[0].exercises[0].sets[0].kg, 80); assert.equal(out[0].avgHr, 150); assert.equal(out[1].mergedInto, 'm');
 });
-test('søvn, HRV og VO2-maks fra Polar', () => {
-  const { rows } = fromPolar({ sleep: { nights: [{ date: '2026-12-01', light_sleep: 13000, deep_sleep: 6000, rem_sleep: 5000, unrecognized_sleep_stage: 0, total_interruption_duration: 900, sleep_score: 81 }, { date: '2026-12-02' }] }, recharge: { recharges: [{ date: '2026-12-01', heart_rate_variability_avg: 44.6 }] }, physical: { created: '2026-12-01T10:00:00Z', 'vo2-max': 51 } }, '2026-12-02');
-  assert.equal(rows.length, 1); const [r] = rows; assert.deepEqual([r.sleep_s, r.deep_s, r.awake_s, r.sleep_score, r.hrv, r.vo2max, r.stress], [24000, 6000, 900, 81, 45, 51, null]);
+test('søvn, HRV og hvilepuls fra Polar, men ikke Polars eget VO2-tall', () => {
+  const { rows } = fromPolar({ sleep: { nights: [{ date: '2026-12-01', light_sleep: 13000, deep_sleep: 6000, rem_sleep: 5000, unrecognized_sleep_stage: 0, total_interruption_duration: 900, sleep_score: 81 }, { date: '2026-12-02' }] }, recharge: { recharges: [{ date: '2026-12-01', heart_rate_variability_avg: 44.6 }] }, physical: { created: '2026-12-01T10:00:00Z', vo2_max: 51, resting_heart_rate: 48 } }, '2026-12-02');
+  assert.deepEqual(rows.map((x) => [x.date, x.resting_hr, x.vo2max]), [['2026-12-01', null, null], ['2026-12-02', 48, null]]); const [r] = rows; assert.deepEqual([r.sleep_s, r.deep_s, r.awake_s, r.sleep_score, r.hrv, r.stress], [24000, 6000, 900, 81, 45, null]);
   assert.deepEqual(fromPolar({ exercises: null, sleep: null, recharge: null, physical: null }, 'x'), { activities: [], rows: [] });
 });
 test('WHOOP: lokal dato, soner, ferske økter venter, og blund teller ikke', () => {
@@ -62,4 +62,29 @@ test('feil nøkkel, for mange kall og feil hos Garmin skilles', async () => {
   await assert.rejects(login(fake(), 'feil'), { code: 'key' });
   await assert.rejects(login(fake({ '/personalapitoken-service/personal-api/personal-api-key/token': 500 }), 'riktig'), { code: 'service' });
   await assert.rejects(pull(await login(fake({ '/usersummary-service/v2/dailysummaries': 429 }), 'riktig'), false, memory(), NOW), { code: 'rate' });
+});
+
+/** En Polar-økt med målinger hvert femte sekund: 3 m/s, opp bakken først og så flatt. */
+const measured = (climb = 60) => { const n = 361, t = (type, f) => ({ 'recording-rate': 5, 'sample-type': String(type), data: Array.from({ length: n }, (_, i) => f(i)).join(',') }); return polar({ samples: [t(0, (i) => (i === 3 ? 0 : 120 + Math.min(40, i))), t(3, (i) => (100 + Math.min(1, i / 180) * climb + (i % 2) * 0.3).toFixed(1)), t(8, () => 164), t(10, (i) => i * 15)], place: [60.4, 5.3] }); };
+test('målingene gjennom en Polar-økt gir høydemeter, bakkejustert tempo, kadens, puls og sted', () => {
+  const { more, curve } = polarDetails(measured());
+  assert.ok(Math.abs(more.elevationGain - 60) < 4, String(more.elevationGain)); assert.equal(more.averageRunningCadenceInStepsPerMinute, 164); assert.deepEqual([more.startLatitude, more.startLongitude], [60.4, 5.3]);
+  assert.ok(Math.abs(more.avgGradeAdjustedSpeed - 3.19) < 0.03, String(more.avgGradeAdjustedSpeed)); // 2,2 % stigning halve turen
+  assert.ok(curve.length > 50 && curve.length < 80); assert.ok(curve.every(([, b]) => b > 0));
+  const flat = polarDetails(measured(0)).more; assert.equal(flat.elevationGain, 0); assert.ok(Math.abs(flat.avgGradeAdjustedSpeed - 3) < 0.05);
+  assert.deepEqual(polarDetails(polar()), { more: {}, curve: [] }); assert.deepEqual(polarDetails(polar({ samples: [{ 'recording-rate': 5, 'sample-type': '3', data: 'NULL,NULL' }], place: null })), { more: {}, curve: [] });
+  const [w] = planBrand(fromPolar({ exercises: [measured()] }, 'x').activities, [], 'polar', NOW); assert.equal(w.id, polarId('aQlC83')); assert.ok(Math.abs(w.gm.gap - 313) < 4); assert.ok(!JSON.stringify(w).includes('60.4'), 'stedet lagres ikke på økten');
+});
+test('været hentes bare for turer med sted, fire om gangen, og stopper ved feil', async () => {
+  const mk = (i, more = {}) => ({ id: 'w' + i, type: 'lop', garminActivityId: String(i), start: i, gm: { gap: 300 }, updatedAt: 1, ...more }), acts = [1, 2, 3, 4, 5, 6].map((i) => ({ activityId: i, startTimeGMT: '2026-11-01 10:00:00', duration: 1800, ...(i === 6 ? {} : { startLatitude: 60.44, startLongitude: 5.31 }) }));
+  const saved = new Map(), save = async (l) => { for (const w of l) saved.set(w.id, w); }; let now = 0, most = 0; const urls = [];
+  await temps(acts, [1, 2, 3, 4, 5, 6].map((i) => mk(i)), async ({ url }) => { urls.push(url); most = Math.max(most, ++now); await new Promise((ok) => setTimeout(ok, 1)); now--; return 21; }, save, NOW);
+  assert.equal(saved.size, 6); assert.equal(saved.get('w1').gm.temp, 21); assert.equal(saved.get('w1').gm.gap, 300); assert.equal(saved.get('w6').gm.temp, null); assert.ok(most <= 4); assert.ok(urls.every((u) => u.includes('latitude=60.4&longitude=5.3&') && !u.includes('60.44')));
+  saved.clear(); let calls = 0; await temps(acts, [1, 2, 3, 4, 5].map((i) => mk(i)), async () => { calls++; throw new Error('nede'); }, save, NOW); assert.equal(saved.size, 0); assert.equal(calls, 4);
+});
+test('uten samtykke spørres det ikke om været, og med samtykke hentes eldre turer én gang', async () => {
+  const over = { '/activitylist-service/activities/search/activities': [{ ...RUN, startLatitude: 60.44, startLongitude: 5.31, avgGradeAdjustedSpeed: 3 }] }, st = memory(); let asked = 0;
+  await pull(await login(fake(over), 'riktig'), true, st, NOW); assert.equal([...st.m.values()][0].gm.temp, undefined);
+  await pull(await login(fake(over), 'riktig'), false, { ...st, temp: async () => { asked++; return 7; } }, NOW); assert.equal(asked, 1); assert.equal([...st.m.values()][0].gm.temp, 7);
+  await pull(await login(fake(over), 'riktig'), false, { ...st, temp: async () => { asked++; return 7; } }, NOW); assert.equal(asked, 1);
 });

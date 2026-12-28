@@ -9,7 +9,7 @@ type Any = any;
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
 /** Bare disse adressene kan hentes. */
 const PATHS: Record<string, Record<string, string>> = {
-  polar: { exercises: `${POLAR}/exercises?zones=true`, sleep: `${POLAR}/users/sleep`, recharge: `${POLAR}/users/nightly-recharge`, physical: `${POLAR}/users/physical-information` },
+  polar: { exercises: `${POLAR}/exercises?zones=true`, sleep: `${POLAR}/users/sleep`, recharge: `${POLAR}/users/nightly-recharge`, physical: `${POLAR}/users/physical-info`, exercise: `${POLAR}/exercises/` },
   whoop: { workouts: `${WHOOP}/developer/v2/activity/workout`, sleep: `${WHOOP}/developer/v2/activity/sleep`, recovery: `${WHOOP}/developer/v2/recovery` },
 };
 const text = (v: unknown, max = 4000) => (typeof v === 'string' && v.length > 0 && v.length <= max && !/[\r\n]/.test(v) ? v : null);
@@ -51,9 +51,13 @@ async function handle(user: string, q: Any): Promise<{ status: number; body: Any
   const headers = { Authorization: `Bearer ${access}`, Accept: 'application/json' };
   if (q.action === 'get') {
     const path = PATHS[brand][q.what]; if (!path) return { status: 400, body: { error: 'ukjent' } };
-    const url = new URL(path);
+    const id = brand === 'polar' && q.what === 'exercise' ? text(q.id, 40) : ''; if (id === null || (id && !/^[A-Za-z0-9_-]+$/.test(id)) || (q.what === 'exercise' && !id)) return { status: 400, body: { error: 'ugyldig' } };
+    const url = new URL(path + (id ? `${id}?samples=true&zones=true&route=true` : ''));
     if (brand === 'whoop') { url.searchParams.set('limit', '25'); for (const k of ['start', 'nextToken']) { const v = text(q[k], 500); if (v) url.searchParams.set(k, v); } }
-    const r = await call(url.href, { headers }); return { status: 200, body: { status: r.status, data: r.data } };
+    const r = await call(url.href, { headers });
+    // Ruten stopper her. Telefonen får bare omtrentlig startsted, til været.
+    if (id && r.data) { const p = r.data.route?.[0], ok = typeof p?.latitude === 'number' && typeof p?.longitude === 'number'; r.data = { ...r.data, route: undefined, place: ok ? [Math.round(p.latitude * 10) / 10, Math.round(p.longitude * 10) / 10] : null }; }
+    return { status: 200, body: { status: r.status, data: r.data } };
   }
   if (q.action === 'leave') {
     const id = String(q.user ?? ''); if (brand === 'polar' && !/^\d{1,20}$/.test(id)) return { status: 400, body: { error: 'ugyldig' } };

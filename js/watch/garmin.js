@@ -1,12 +1,12 @@
 // Henter fra Garmin med brukerens egen nøkkel. Kjøres på telefonen. Samme oversettelse som serveren bruker for Eirik.
-import { addMetrics, dailyRows, heartRate, lacksMetrics, lapsOf, needLaps, planWorkouts } from '../../supabase/functions/garmin/map.js';
+import { addMetrics, dailyRows, heartRate, lacksMetrics, lapsOf, needLaps, needTemp, planWorkouts, weatherUrl } from '../../supabase/functions/garmin/map.js';
 import { fitLaps, unzip } from '../../supabase/functions/garmin/fit.js';
 import { Problem } from './problem.js';
 /** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {import('../health.js').Day} Day */
 /** @typedef {{request:(o:{method?:string, path:string, headers:Record<string,string>}) => Promise<{status:number, body:Uint8Array<ArrayBuffer>}>}} Line */
 
-const DAY = 864e5, HR_DAYS = 30, HR_MAX = 20, LAPS_MAX = 10, LAPS_DAYS = 365;
+const DAY = 864e5, HR_DAYS = 30, HR_MAX = 20, LAPS_MAX = 10, LAPS_DAYS = 365, TEMP_MAX = 120, TEMP_AT_ONCE = 4;
 let pause = 350;
 /** Bare for tester. @param {number} ms */
 export const setPause = (ms) => { pause = ms; };
@@ -36,9 +36,23 @@ export async function login(line, key) {
     }
   };
 }
+/** Temperaturen til turene som mangler den. Feiler det, prøves det igjen neste gang.
+ * @param {any[]} activities @param {Workout[]} mine @param {(q:{url:string, at:number}) => Promise<number|null>} ask @param {(list:Workout[]) => Promise<void>} save @param {number} now */
+export async function temps(activities, mine, ask, save, now) {
+  const by = new Map(activities.map((a) => [String(a.activityId), a])), list = /** @type {Workout[]} */ (needTemp(mine)).filter((w) => by.has(String(w.garminActivityId))).slice(0, TEMP_MAX);
+  for (let i = 0; i < list.length; i += TEMP_AT_ONCE) {
+    /** @type {Workout[]} */ const done = []; let stop = false;
+    await Promise.all(list.slice(i, i + TEMP_AT_ONCE).map(async (w) => {
+      const q = weatherUrl(by.get(String(w.garminActivityId)), now); let temp = null;
+      if (q) { try { temp = await ask(q); } catch { stop = true; return; } if (temp === null && now - q.at < 14 * DAY) return; }
+      done.push({ ...w, gm: { ...w.gm, temp }, updatedAt: w.updatedAt + 1 });
+    }));
+    await save(done); if (stop) return;
+  }
+}
 /** Første gang hentes ett år med helsedata og alle økter, siden de ti siste dagene.
  * @param {(path:string, file?:boolean) => Promise<any>} get @param {boolean} first
- * @param {{health:(rows:Day[]) => Promise<void>, workouts:() => Promise<Workout[]>, save:(list:Workout[]) => Promise<void>, history:() => Promise<void>}} store @param {number} [now] */
+ * @param {{health:(rows:Day[]) => Promise<void>, workouts:() => Promise<Workout[]>, save:(list:Workout[]) => Promise<void>, history:() => Promise<void>, temp?:((q:{url:string, at:number}) => Promise<number|null>)|null}} store @param {number} [now] */
 export async function pull(get, first, store, now = Date.now()) {
   const from = day(now - (first ? 363 : 10) * DAY), today = day(now), to = day(now + DAY);
   const days = (await get(`/usersummary-service/v2/dailysummaries?startDate=${from}&endDate=${today}`))?.data ?? [];
@@ -50,7 +64,7 @@ export async function pull(get, first, store, now = Date.now()) {
   await store.health(/** @type {Day[]} */ (/** @type {any} */ (dailyRows)({ days, sleep, hrv, vo2 })));
 
   // Mangler eldre turer bakkejustert tempo, hentes hele lista én gang til.
-  const whole = first || (await store.workouts()).some((w) => own(w) && lacksMetrics(w));
+  const before = (await store.workouts()).filter(own), whole = first || before.some(lacksMetrics) || (!!store.temp && needTemp(before).some((/** @type {Workout} */ w) => Number(w.start) < now - 10 * DAY));
   /** @type {any[]} */ const activities = [];
   for (let start = 0; ; start += 100) {
     const page = (await get(`/activitylist-service/activities/search/activities?start=${start}&limit=100${whole ? '' : `&startDate=${from}&endDate=${to}`}`)) ?? [];
@@ -63,6 +77,8 @@ export async function pull(get, first, store, now = Date.now()) {
     // Turer som ikke lenger finnes hos Garmin, merkes, så det ikke letes igjen hver gang.
     await store.save([...next, ...had.filter((w) => own(w) && lacksMetrics(w) && !got.has(w.id)).map((w) => ({ ...w, gm: { ...w.gm, gap: null }, updatedAt: w.updatedAt + 1 }))]);
   }
+
+  if (store.temp) await temps(activities, (await store.workouts()).filter(own), store.temp, store.save, now);
 
   // Puls gjennom økten og runder tar flere kall, så de hentes for noen økter om gangen, nyeste først.
   const mine = (await store.workouts()).filter((w) => own(w) && !w.deletedAt && w.garminActivityId && w.start).sort((a, b) => Number(b.start) - Number(a.start));

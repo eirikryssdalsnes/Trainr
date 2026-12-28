@@ -10,23 +10,21 @@ const run = (date, base, { hr = 150, temp = 10, climb = 0, km = 8, noise = 0 } =
 const quarter = (y, m, base, more = {}) => Array.from({ length: 10 }, (_, i) => run(`${y}-${m}-${String(i * 2 + 1).padStart(2, '0')}`, base, { hr: 140 + (i * 7) % 21, temp: 5 + (i * 11) % 23, ...more }));
 
 test('finner formen når puls, bakker og varme er ulike', () => {
-  const f = runForm([...quarter(2025, '02', 330), ...quarter(2025, '08', 310, { temp: 25, climb: 20 }), ...quarter(2026, '02', 300)]);
-  assert.deepEqual(f.periods.map((p) => p.key), ['2025-1', '2025-3', '2026-1']);
-  [330, 310, 300].map((v) => v * Math.exp(-0.007 * (f.hr - 150))).forEach((v, i) => assert.ok(Math.abs(f.periods[i].pace - v) < 2, `${f.periods[i].pace} ≠ ${v}`));
-  const c = f.change(f.periods[0], f.periods[2]); assert.ok(c.d < -20 && c.sure);
-  assert.ok(f.flat && f.weather); assert.equal(f.km, 8);
+  const f = runForm([...quarter(2025, '02', 330), ...quarter(2025, '08', 310, { temp: 25, climb: 20 }), ...quarter(2026, '02', 300)]), k = Math.exp(-0.007 * (f.hr - 150));
+  [['2025-02-28', 330], ['2025-08-31', 310], ['2026-02-28', 300]].forEach(([d, v]) => assert.ok(Math.abs(f.at(d).pace - v * k) < 2.5, `${f.at(d).pace} ≠ ${v * k}`));
+  assert.ok(f.flat && f.weather); assert.equal(f.km, 8); assert.ok(f.at('2025-08-31').se > 0);
 });
-test('liten forskjell er ikke en tydelig endring', () => {
-  const f = runForm([...quarter(2025, '02', 330), ...quarter(2025, '05', 329)]);
-  assert.equal(f.change(f.periods[0], f.periods[1]).sure, false);
+test('distansen er 8 km, og 10 km for dem som løper langt', () => {
+  assert.equal(runForm(quarter(2025, '02', 330, { km: 5 })).km, 8); assert.equal(runForm(quarter(2025, '02', 330, { km: 12 })).km, 10);
 });
-test('få turer: ingen form, og perioder med under seks turer vises ikke', () => {
+test('et punkt bygger på de siste tre månedene, og trenger seks turer', () => {
+  const f = runForm([...quarter(2025, '02', 330), ...quarter(2025, '08', 310).slice(0, 5)]);
+  assert.equal(f.at('2025-02-28').n, 10); assert.equal(f.at('2025-06-30'), null); assert.equal(f.at('2025-08-31'), null);
   assert.equal(runForm([]), null); assert.equal(runForm(quarter(2025, '02', 330).slice(0, 5)), null);
-  assert.deepEqual(runForm([...quarter(2025, '02', 330), ...quarter(2025, '05', 320).slice(0, 5)]).periods.map((p) => p.key), ['2025-1']);
 });
 test('uten vær og bakker regnes det likevel, men det sies ikke at det er justert', () => {
   const f = runForm(quarter(2025, '02', 330).map((w) => ({ ...w, gm: undefined })));
-  assert.equal(f.flat, false); assert.equal(f.weather, false); assert.equal(f.periods.length, 1);
+  assert.equal(f.flat, false); assert.equal(f.weather, false); assert.ok(f.at('2025-02-28'));
 });
 test('mølle, korte turer og turer uten puls er ikke med', () => {
   const w = run('2025-02-01', 330);

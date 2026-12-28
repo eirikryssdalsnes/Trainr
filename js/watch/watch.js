@@ -4,15 +4,18 @@ import { S, redraw, reload, set } from '../state.js';
 import * as db from '../db.js';
 import * as sync from '../sync/sync.js';
 import * as api from '../sync/api.js';
-import { cleanKey, login, pull } from './garmin.js';
+import { cleanKey, login, pull, temps } from './garmin.js';
+import { temperature } from './weather.js';
 import { garminLine } from './tunnel.js';
-import { fromPolar, fromWhoop, mergeDays, planBrand } from './brands.js';
+import { fromPolar, fromWhoop, polarDetails, polarId, mergeDays, planBrand } from './brands.js';
 import { Problem } from './problem.js';
 import { addDays, dateKey } from '../dates.js';
 /** @typedef {'garmin'|'polar'|'whoop'|'apple'|'none'} Brand */
 /** @typedef {{brand:Brand, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
 const AGE = 30 * 60000, SOON = 60000;
+/** Bygget, men ikke åpnet ennå. Fjernes når det er prøvd med en ekte bruker. @type {Brand[]} */
+export const CLOSED = ['polar'];
 /** Hvor mange steg veiledningen har. @type {Record<Brand, number>} */
 export const STEPS = { garmin: 6, polar: 2, whoop: 2, apple: 3, none: 0 };
 /** @type {Record<Brand, string>} */
@@ -36,21 +39,23 @@ let offered = false;
 export const later = () => { offered = true; };
 /** Spør om klokke én gang når den mangler, og aldri mens noe annet er åpent. */
 export function offer() {
-  if (offered || S.server !== false || S.brand || S.watchAsked || S.watchUi || !sync.getStatus().signedIn) return;
-  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.picking || S.intro || S.install) return;
-  offered = true; set({ watchUi: { view: 'pick', brand: null, step: 0, busy: false, error: '', config: null } });
+  // De som koblet til Garmin før spørsmålet om været fantes, får det én gang.
+  const weather = (S.link?.brand === 'garmin' || S.link?.brand === 'polar') && S.weather === null && !!S.link.syncedAt;
+  if (offered || S.server !== false || (!weather && (S.brand || S.watchAsked)) || S.watchUi || !sync.getStatus().signedIn) return;
+  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.picking || S.intro || S.install || S.told) return;
+  offered = true; set({ watchUi: { view: weather ? 'weather' : 'pick', brand: weather ? S.link?.brand ?? null : null, step: 0, busy: false, error: '', config: null } });
 }
 export function open() {
   const b = S.server ? 'garmin' : S.link?.brand;
   S.account = null; set({ watchUi: { view: b ? 'status' : 'pick', brand: b ?? null, step: 0, busy: false, error: '', config: null } });
 }
-export function close() { const first = !S.brand && !S.server; set({ watchUi: null, watchAsked: S.watchAsked || first }); db.saveKv('guide', null); if (first) db.saveKv('watchAsked', true); }
+export function close() { if (S.watchUi?.view === 'weather') return answerWeather(false); const first = !S.brand && !S.server; set({ watchUi: null, watchAsked: S.watchAsked || first }); db.saveKv('guide', null); if (first) db.saveKv('watchAsked', true); }
 export const choose = () => set({ watchUi: { view: 'pick', brand: null, step: 0, busy: false, error: '', config: null } });
 /** @param {Brand} brand */
 export function pick(brand) {
   // Uten synk skal ikke nøkkelen til den gamle klokka bli liggende.
   if (S.link && (brand === 'apple' || brand === 'none')) return leave(() => pick(brand));
-  if (!S.server) { S.brand = brand; db.saveDoc('watch', { brand }).then(() => reload()).catch(() => {}); }
+  if (!S.server) { S.brand = brand; saveChoice(brand).then(() => reload()).catch(() => {}); }
   if (brand === 'none') return close();
   set({ watchUi: { view: 'guide', brand, step: 0, dir: 1, busy: false, error: '', config: null } }); remember();
   if (brand === 'polar' || brand === 'whoop') loadConfig();
@@ -83,14 +88,25 @@ export async function submitKey(f) {
     await connected({ brand: 'garmin', key, expires: addDays(dateKey(), 365) });
   } catch (e) { u.busy = false; u.error = codeOf(e) === 'key' ? 'Garmin godtok ikke nøkkelen. Kontroller at hele er med.' : say(codeOf(e)); redraw(); } finally { line.close(); }
 }
+/** @param {Brand} brand @param {boolean|null} [weather] */
+const saveChoice = (brand, weather = S.weather) => db.saveDoc('watch', { brand, ...(weather === null ? {} : { weather }) });
+/** Svaret på om været kan hentes. Det kan endres under Klokke. @param {boolean} yes */
+export async function answerWeather(yes) {
+  const u = S.watchUi, asked = u?.view === 'weather'; S.weather = yes;
+  set({ watchUi: asked && !S.link?.syncedAt && u ? { ...u, view: 'status' } : asked ? null : u });
+  await saveChoice(S.brand ?? 'garmin', yes); await reload();
+  if (yes || !S.link?.syncedAt) fetchNow();
+}
 /** @param {Partial<Link> & {brand:Brand}} v */
 async function connected(v) {
   // Helsedata fra en annen klokke blandes ikke inn.
   if (S.health?.brand !== v.brand) await db.saveKv('health', null);
   await db.saveKv('watch', { connectedAt: Date.now(), syncedAt: null, triedAt: 0, error: null, done: false, ...v });
-  await db.saveKv('guide', null); if (S.brand !== v.brand) await db.saveDoc('watch', { brand: v.brand });
-  await reload(); set({ watchUi: { view: 'status', brand: v.brand, step: 0, busy: false, error: '', config: null } });
-  fetchNow();
+  await db.saveKv('guide', null); if (S.brand !== v.brand) await saveChoice(v.brand);
+  // Været spørres det om før første henting, så turene slipper å hentes to ganger.
+  const ask = (v.brand === 'garmin' || v.brand === 'polar') && S.weather === null;
+  await reload(); set({ watchUi: { view: ask ? 'weather' : 'status', brand: v.brand, step: 0, busy: false, error: '', config: null } });
+  if (!ask) fetchNow();
 }
 const back = () => new URL('./', location.href.split(/[?#]/)[0]).href;
 const AUTH = { polar: ['https://flow.polar.com/oauth2/authorization', 'accesslink.read_all'], whoop: ['https://api.prod.whoop.com/oauth/oauth2/auth', 'offline read:workout read:sleep read:recovery'] };
@@ -138,7 +154,7 @@ const workouts = async () => (await db.load()).workouts;
 async function fromGarmin(l) {
   const line = garminLine(() => sync.withToken(async (t) => t));
   try {
-    await pull(await login(line, l.key ?? ''), !l.done, { health: (rows) => saveHealth(rows, 'garmin'), workouts, save: db.saveWorkouts, history: async () => { await patch(l, { done: true }); } });
+    await pull(await login(line, l.key ?? ''), !l.done, { health: (rows) => saveHealth(rows, 'garmin'), workouts, save: db.saveWorkouts, history: async () => { await patch(l, { done: true }); }, temp: S.weather ? temperature : null });
   } finally { line.close(); }
 }
 /** @param {Link} l @param {any} q @returns {Promise<any>} */
@@ -149,9 +165,14 @@ async function get(l, q) {
 }
 /** @param {Link} l */
 async function polar(l) {
-  const soft = (/** @type {string} */ what) => get(l, { what }).catch((e) => { if (codeOf(e) !== 'service') throw e; return null; }); // ikke alle klokker måler søvn og restitusjon
-  const d = fromPolar({ exercises: await get(l, { what: 'exercises' }), sleep: await soft('sleep'), recharge: await soft('recharge'), physical: await soft('physical') }, dateKey());
-  await saveHealth(d.rows, 'polar'); await db.saveWorkouts(planBrand(d.activities, await workouts(), 'polar', Date.now()));
+  const soft = (/** @type {string} */ what, /** @type {any} */ more = {}) => get(l, { what, ...more }).catch((e) => { if (codeOf(e) !== 'service') throw e; return null; }); // ikke alle klokker måler søvn og restitusjon
+  // Målingene gjennom økten hentes bare for nye økter.
+  /** @type {any[]} */ const list = (await get(l, { what: 'exercises' })) ?? [], have = new Set((await workouts()).map((w) => w.id)), full = [];
+  for (const e of list) full.push(e.id && !have.has(polarId(e.id)) ? { ...e, ...((await soft('exercise', { id: String(e.id) })) ?? {}) } : e);
+  const d = fromPolar({ exercises: full, sleep: await soft('sleep'), recharge: await soft('recharge'), physical: await soft('physical') }, dateKey()), curves = new Map(full.map((e) => [polarId(e.id), e.samples ? polarDetails(e).curve : []]));
+  await saveHealth(d.rows, 'polar');
+  await db.saveWorkouts(planBrand(d.activities, await workouts(), 'polar', Date.now()).map((w) => { const hr = curves.get(w.id); return hr && hr.length > 2 && !w.deletedAt ? { ...w, hr } : w; }));
+  if (S.weather) await temps(d.activities, (await workouts()).filter((w) => w.source === 'polar'), temperature, db.saveWorkouts, Date.now());
 }
 /** @param {Link} l */
 async function whoop(l) {

@@ -1,6 +1,6 @@
 // Klokkevalg, veiledning per klokke og status.
 import { S } from '../state.js';
-import { NAMES, STEPS, isBusy } from '../watch/watch.js';
+import { NAMES, CLOSED, STEPS, isBusy } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
 import { ANDROID } from '../platform.js';
 import { dateKey, daysBetween, shortDate, timeOf } from '../dates.js';
@@ -33,7 +33,7 @@ const next = (label = 'Neste') => `<button class="main b52" data-act="watch-step
 /** @param {'polar'|'whoop'} b @returns {string} */
 function join(b) {
   const u = S.watchUi, c = u?.config; if (!u) return '';
-  return c && !c[b] ? '<button class="main b52" disabled>Kommer snart</button>' : `<button class="main b52" data-act="watch-join"${u.busy || !c ? ' disabled' : ''}>${u.busy ? 'Kobler til …' : `Koble til ${NAMES[b]}`}</button>`;
+  return CLOSED.includes(b) || (c && !c[b]) ? '<button class="main b52" disabled>Kommer snart</button>' : `<button class="main b52" data-act="watch-join"${u.busy || !c ? ' disabled' : ''}>${u.busy ? 'Kobler til …' : `Koble til ${NAMES[b]}`}</button>`;
 }
 /** @param {Brand} b @returns {Step[]} */
 function steps(b) {
@@ -44,11 +44,11 @@ function steps(b) {
     { art: web(`<b>Expiration</b><div class="m-pills"><span>30 days</span><span>90 days</span><span>180 days</span>${hot('1 year')}</div>${bones}`), title: 'Velg ett år', text: 'Da trenger du bare å gjøre dette én gang i året. Trykk så på Create.', main: next() },
     { art: web(`<b>Your key</b>${field('k7Qx2…9fRt')}${hot('Copy')}`), title: 'Kopier nøkkelen', text: 'Garmin viser den bare én gang, så kopier hele før du lukker siden.', main: next() },
     { art: web(`<b>Garmin Connect</b>${field('E-post')}${field('Passord')}<div class="m-hot fake">Logg inn</div>`), title: 'Nå er det din tur', text: 'Åpne Garmin og logg inn med samme bruker som i Garmin-appen. Lag nøkkelen, kopier den og kom tilbake hit.', more: `<div class="opt g-tip"><span class="w-ic">${line('M4 7h16M4 12h16M4 17h16', 26, 2.2)}</span><span class="grow"><b>Kommer du til forsiden?</b><span class="s14">Åpne menyen, velg Innstillinger og så Personal API Key.</span></span></div>`, main: `<a class="main b52" href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener noreferrer">Åpne Garmin</a><button class="no-btn" data-act="watch-step:1">Jeg har kopiert nøkkelen</button>` },
-    { art: '', title: 'Lim inn nøkkelen', text: '', more: `<form data-watch data-key="key" novalidate><label class="name">Garmin-nøkkel<input data-free name="key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"${busy ? ' disabled' : ''}></label><p class="form-error" role="alert">${esc(u?.error)}</p><button class="main b52" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Kobler til …' : 'Koble til'}</button></form>${secret('Eirik kan ikke se nøkkelen din eller helsedata som søvn, stress og VO2-maks. De lagres bare på telefonen din.')}`, main: '' },
+    { art: '', title: 'Lim inn nøkkelen', text: '', more: `<form data-watch data-key="key" novalidate><label class="name">Garmin-nøkkel<input data-free name="key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"${busy ? ' disabled' : ''}></label><p class="form-error" role="alert">${esc(u?.error)}</p><button class="main b52" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Kobler til …' : 'Koble til'}</button></form>${secret('Eirik kan ikke se nøkkelen din eller helsedata som søvn og stress. De lagres bare på telefonen din.')}`, main: '' },
   ];
   if (b === 'polar') return [
     { art: flow('Polar Flow'), title: 'Synk klokka først', text: 'Åpne Polar Flow og synk klokka, slik du pleier.', main: next() },
-    { art: consent('flow.polar.com'), title: 'Koble til Polar', text: 'Logg inn hos Polar og godkjenn. Trainr henter økter, søvn, HRV og VO2-maks. Du får med øktene du gjør fra nå av.', more: secret('Eirik kan ikke se innloggingen din eller helsedata som søvn, HRV og VO2-maks. De lagres bare på telefonen din.'), main: join('polar') },
+    { art: consent('flow.polar.com'), title: 'Koble til Polar', text: 'Logg inn hos Polar og godkjenn. Trainr henter økter, puls og søvn. Du får med øktene du gjør fra nå av.', more: secret('Eirik kan ikke se innloggingen din eller helsedata som søvn og HRV. De lagres bare på telefonen din.'), main: join('polar') },
   ];
   if (b === 'whoop') return [
     { art: flow('WHOOP'), title: 'Synk WHOOP først', text: 'Åpne WHOOP-appen og vent til den er oppdatert.', main: next() },
@@ -74,9 +74,13 @@ function status() {
   const at = own ? S.health?.syncedAt : l?.syncedAt, busy = own ? getStatus().garmin === 'busy' : isBusy(), bad = own ? S.health?.error : l?.error;
   const text = busy ? (l && !l.syncedAt ? 'Henter for første gang. La appen være åpen i et par minutter.' : 'Henter …') : bad === 'key' ? 'Tilgangen virker ikke lenger. Koble til på nytt.' : bad ? 'Siste henting feilet.' : at ? `Hentet ${clockOf(at)}` : '';
   return `<div class="shade" data-outside="watch-close"><div class="sheet" data-close="watch-close" role="dialog" aria-modal="true" aria-label="${NAMES[b]}"><div class="bar44 p0">${round('watch-close', 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${NAMES[b]}</div><div class="s14" role="status">${S.watchUi?.note ?? text}</div></div></div>
-  ${bad === 'key' && !own ? `<button class="main b52" data-act="watch-pick:${b}">Koble til på nytt</button>` : `<button class="main b52" data-act="fetch-watch"${busy ? ' disabled' : ''}>Hent nå</button>`}<button class="no-btn" data-act="watch-choose">${own ? 'Velg klokke' : 'Bytt klokke'}</button>${own ? '' : '<button class="danger" data-act="watch-leave">Koble fra</button>'}</div></div>`;
+  ${bad === 'key' && !own ? `<button class="main b52" data-act="watch-pick:${b}">Koble til på nytt</button>` : `<button class="main b52" data-act="fetch-watch"${busy ? ' disabled' : ''}>Hent nå</button>`}<button class="no-btn" data-act="watch-choose">${own ? 'Velg klokke' : 'Bytt klokke'}</button>${own || b === 'whoop' ? '' : `<button class="opt" data-act="weather:${S.weather ? 0 : 1}" role="switch" aria-checked="${!!S.weather}"><span class="grow"><b>Regn med været</b><span class="s14">Sender dato og omtrentlig sted</span></span><i class="switch${S.weather ? ' on' : ''}"></i></button>`}${own ? '' : '<button class="danger" data-act="watch-leave">Koble fra</button>'}</div></div>`;
 }
-export const watch = () => { const v = S.watchUi?.view; return v === 'pick' ? pick() : v === 'guide' ? guide() : v === 'status' ? status() : ''; };
+/** Spørsmålet om været. Lukkes det, er svaret nei. */
+const weather = () => `<div class="shade" data-outside="watch-close"><div class="sheet form" data-close="watch-close" role="dialog" aria-modal="true" aria-label="Regne med været?"><div class="bar44 p0">${round('watch-close', 'Lukk', D.close, 's3')}<span class="mid t17">Regne med været?</span></div>
+  <p>Varme gjør deg tregere. Vet Trainr temperaturen under løpeturene, ser du bedre om det er formen som endrer seg.</p>${secret('Telefonen sender dato og omtrentlig sted, rundt 10 km, til værtjenesten Open-Meteo. Eirik får ikke se stedet. ')}
+  <button class="main b52" data-act="weather:1">Ja, bruk været</button><button class="no-btn" data-act="weather:0">Nei takk</button></div></div>`;
+export const watch = () => { const v = S.watchUi?.view; return v === 'pick' ? pick() : v === 'guide' ? guide() : v === 'status' ? status() : v === 'weather' ? weather() : ''; };
 /** Linjen på profilen. */
 export const watchRow = () => { const b = S.server ? 'garmin' : S.link?.brand ?? S.brand, on = S.server || !!S.link; return `<button class="opt" type="button" data-act="watch"><span class="grow"><b>Klokke</b><span class="s14">${b && b !== 'none' ? NAMES[b] + (on || b === 'apple' ? '' : ', ikke koblet til') : 'Ikke valgt'}</span></span>${line(D.right, 18)}</button>`; };
 /** Varsel og fot på helsesiden når klokka hentes av telefonen. */

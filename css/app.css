@@ -198,7 +198,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 }
 @media (prefers-reduced-motion: reduce) { .rest i { transition: none; } }
 .no.warm { font-size: 13px; }
-.runs .metric { gap: 10px; } .runs .metric button { min-width: 44px; text-align: left; }
+.runs .metric { gap: 18px; } .runs .metric button { position: relative; } .runs .metric button::after { content: ''; position: absolute; inset: 0 -9px; }
 
 /* Følelse, reps igjen, notat og ukeplan */
 textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; appearance: none; -webkit-appearance: none; -webkit-user-select: text; user-select: text; caret-color: var(--ac); field-sizing: content; } textarea:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--ac); }
@@ -253,10 +253,16 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 /* Form, setning etter økten og kollisjoner */
 .said { margin: 0; background: var(--s1); border-radius: 18px; padding: 14px 16px; line-height: 1.4; color: var(--fg); overflow-wrap: anywhere; } .sheet .said { background: var(--s2); color: var(--fg); }
 .clash { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 14px; color: var(--ac); } .clash svg { border: 2px solid; border-radius: 50%; }
-.since { margin-top: 8px; } .since .spread { gap: 12px; padding: 12px 0; border-top: 1px solid var(--s2); } .since span:last-child { font-weight: 500; text-align: right; } .credit { display: grid; align-items: center; min-height: 44px; margin-bottom: -12px; border-top: 1px solid var(--s2); font-size: 13px; color: var(--fg3); text-decoration: none; }
-.reading .at { display: none; } .effort { gap: 12px; margin-right: 4px; align-items: baseline; } .effort b { font-size: 15px; color: var(--ac); text-align: right; }
+.effort { gap: 12px; margin-right: 4px; align-items: baseline; } .effort b { font-size: 15px; color: var(--ac); text-align: right; }
 
 /* Lett å tegne: utstyret i ikonene har en ferdig blandet farge i stedet for en gjennomsiktig gruppe, som er tungt for Safari. --ib er flaten ikonet står på. */
 .gear { stroke: color-mix(in srgb, currentColor 62%, var(--ib, var(--s1))); }
 .detail { --ib: var(--bg); } .card, .row, .ex, .sheet, .pick-in, .wk { --ib: var(--s1); } .opt { --ib: var(--s2); } .tpl { --ib: var(--card); } .disc, .wk.has { --ib: var(--t); }
 .l-rows .row, .f-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
+
+/* Løpeform og bryteren for været */
+.form-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .form-top span { font-size: 14px; } .form-top b { display: block; font-size: 28px; font-weight: 500; } .form-top small { font-size: 14px; margin-left: 2px; } .form-top em { font-style: normal; font-size: 13px; color: var(--fg3); }
+.form-l { margin-top: 14px; min-height: 40px; } .form-l .delta:empty { display: none; } .reading .at { display: none; } .chart-empty.form { height: 156px; } .periods.two2 { grid-template-columns: 1fr 1fr; }
+.form-f { margin: 8px 0 -10px; min-height: 44px; font-size: 13px; color: var(--fg3); } .form-f a { color: inherit; text-decoration: none; min-height: 44px; display: grid; align-items: center; } .health em { font-style: normal; font-size: 15px; }
+.switch { width: 46px; height: 28px; flex: none; border-radius: 14px; background: var(--s3); position: relative; transition: background 0.15s; } .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--fg); transition: transform 0.15s; } .switch.on { background: var(--ac); } .switch.on::after { transform: translateX(18px); }
+.sheet .secret { background: var(--s2); }
