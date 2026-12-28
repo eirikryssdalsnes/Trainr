@@ -28,7 +28,7 @@ test('styrke fra klokka slås sammen med den fra appen', () => {
 });
 test('søvn, HRV og målt hvilepuls fra Polar', () => {
   const { rows } = fromPolar({ sleep: { nights: [{ date: '2026-12-01', light_sleep: 13000, deep_sleep: 6000, rem_sleep: 5000, unrecognized_sleep_stage: 0, total_interruption_duration: 900, sleep_score: 81 }, { date: '2026-12-02' }] }, recharge: { recharges: [{ date: '2026-12-01', heart_rate_variability_avg: 44.6, heart_rate_avg: 48.4 }] } });
-  assert.equal(rows.length, 1); const [r] = rows; assert.deepEqual([r.date, r.sleep_s, r.deep_s, r.awake_s, r.sleep_score, r.hrv, r.resting_hr, r.stress, r.vo2max], ['2026-12-01', 24000, 6000, 900, 81, 45, 48, null, null]);
+  assert.equal(rows.length, 1); const [r] = rows; assert.deepEqual([r.date, r.sleep_s, r.deep_s, r.awake_s, r.sleep_score, r.hrv, r.resting_hr, r.vo2max], ['2026-12-01', 24000, 6000, 900, 81, 45, 48, null]);
   assert.deepEqual(fromPolar({ exercises: null, sleep: null, recharge: null }), { activities: [], rows: [] });
 });
 test('WHOOP: lokal dato, soner, ferske økter venter, og blund teller ikke', () => {
@@ -53,9 +53,9 @@ const fake = (over = {}) => { const log = [], enc = (s) => new TextEncoder().enc
 const memory = (list = []) => { const m = new Map(list.map((w) => [w.id, w])), s = { rows: [], done: false }; return { s, m, health: async (r) => { s.rows = r; }, workouts: async () => [...m.values()], save: async (l) => { for (const w of l) if (!m.has(w.id) || m.get(w.id).updatedAt < w.updatedAt) m.set(w.id, w); }, history: async () => { s.done = true; } }; };
 const RUN = { activityId: 77, activityName: 'Test', startTimeGMT: '2026-12-09 10:00:00', startTimeLocal: '2026-12-09 11:00:00', duration: 1800, distance: 5000, averageHR: 150, activityType: { typeKey: 'running' } };
 test('henter helse, økter og puls fra Garmin, også når klokka mangler HRV', async () => {
-  const t0 = Date.parse('2026-12-09T10:00:00Z'), g = fake({ '/usersummary-service/v2/dailysummaries': { data: [{ calendarDate: '2026-12-09', stress: { avgLevel: 30 } }] }, '/activitylist-service/activities/search/activities': [RUN], '/hrv-service/hrv/daily/2026-11-30/2026-12-10': 404, '/wellness-service/wellness/dailyHeartRate': { heartRateValues: [[t0, 100], [t0 + 6e5, 150], [t0 + 12e5, 160]] }, '/download-service/files/activity/77': 404 }), st = memory();
+  const t0 = Date.parse('2026-12-09T10:00:00Z'), g = fake({ '/usersummary-service/v2/dailysummaries': { data: [{ calendarDate: '2026-12-09', movement: { steps: { value: 30 } } }] }, '/activitylist-service/activities/search/activities': [RUN], '/hrv-service/hrv/daily/2026-11-30/2026-12-10': 404, '/wellness-service/wellness/dailyHeartRate': { heartRateValues: [[t0, 100], [t0 + 6e5, 150], [t0 + 12e5, 160]] }, '/download-service/files/activity/77': 404 }), st = memory();
   await pull(await login(g, 'riktig'), false, st, NOW);
-  const [w] = st.m.values(); assert.equal(st.s.rows[0].stress, 30); assert.equal(st.s.done, true); assert.equal(st.m.size, 1); assert.equal(w.km, 5); assert.deepEqual(w.hr, [[0, 100], [600, 150], [1200, 160]]); assert.deepEqual(w.laps, []);
+  const [w] = st.m.values(); assert.equal(st.s.rows[0].steps, 30); assert.equal(st.s.done, true); assert.equal(st.m.size, 1); assert.equal(w.km, 5); assert.deepEqual(w.hr, [[0, 100], [600, 150], [1200, 160]]); assert.deepEqual(w.laps, []);
   const n = g.log.length; await pull(await login(g, 'riktig'), false, st, NOW); assert.equal(st.m.size, 1); assert.ok(!g.log.slice(n).some((p) => /dailyHeartRate|download/.test(p)), 'puls og runder hentes bare én gang');
   await pull(await login(g, 'riktig'), false, { ...st, year: true }, NOW); assert.ok(g.log.some((p) => /dailysummaries\?startDate=2025-12-1/.test(p)), 'eldre skritt hentes én gang');
 });

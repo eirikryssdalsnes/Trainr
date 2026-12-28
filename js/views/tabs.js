@@ -7,7 +7,7 @@ import { MUSCLES, exercise, shortName } from '../data/program.js';
 import { clock, pace } from '../format.js';
 import { CLOSED } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
-import { lastDays, lastWhole, latest, mean, nightTrend, spans, stressWord, trusted } from '../health.js';
+import { lastDays, lastWhole, latest, mean, nightTrend, spans, trusted } from '../health.js';
 import { me } from './account.js';
 import { watchHealth } from './watch.js';
 import { D, esc, headline, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
@@ -34,11 +34,13 @@ const rows = () => trusted(S.health?.rows ?? NONE);
 /** 'i dag', 'i går', ukedag eller dato. @param {string} d */
 const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
 function tiles() {
-  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), st = latest(R, 'stress', addDays(S.today, -1), 5);
+  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), sk = latest(R, 'steps', S.today, 6), hp = latest(R, 'resting_hr', S.today, 6);
   /** @param {string} title @param {string} color @param {ReturnType<typeof latest>} old */
   const none = (title, color, old) => `<button class="card tile" data-act="health"><b>${title}</b>${old ? `<span class="tile-s">Sist ${longDate(old.date, S.today)}</span>` : ''}<span class="tile-v ${color}${old ? ' near' : ''}">–</span></button>`;
   return (sl ? `<button class="card tile" data-act="health"><b>Søvn</b><span class="tile-s">${sl.date === S.today ? (sl.row.sleep_score ? 'Score ' + sl.row.sleep_score : 'I natt') : 'Natt til ' + dayName(sl.date)}</span><span class="tile-v near sleep">${hm(sl.v)}</span>${bars(lastDays(R, 'sleep_s', S.today, 7), 146, 56, 9, 'rec', 'Søvn siste 7 netter')}<span class="tile-f">Siste 7 netter</span></button>` : none('Søvn', 'sleep', latest(R, 'sleep_s', S.today)))
-    + (st ? `<button class="card tile" data-act="health"><b>Stress</b><span class="tile-s">Snitt ${dayName(st.date)}</span><span class="tile-v near stress">${st.v}<small class="word">${stressWord(st.v)}</small></span>${bars(lastDays(R, 'stress', addDays(S.today, -1), 7), 146, 56, 9, 'str', 'Stress siste 7 dager')}<span class="tile-f">Siste 7 dager</span></button>` : none('Stress', 'stress', latest(R, 'stress', S.today)));
+    // Klokker uten skritt, som Polar og WHOOP her, får hvilepuls i stedet.
+    + (!latest(R, 'steps', S.today) && hp ? `<button class="card tile" data-act="health"><b>Hvilepuls</b><span class="tile-s">${hp.date === S.today ? 'I natt' : 'Natt til ' + dayName(hp.date)}</span><span class="tile-v near stress">${hp.v}<small class="word">BPM</small></span>${bars(lastDays(R, 'resting_hr', S.today, 7), 146, 56, 9, 'str', 'Hvilepuls siste 7 netter', 0.85)}<span class="tile-f">Siste 7 netter</span></button>`
+      : sk ? `<button class="card tile" data-act="health"><b>Skritt</b><span class="tile-s">${dayName(sk.date).replace(/^./, (c) => c.toUpperCase())}</span><span class="tile-v near steps">${num(sk.v)}</span>${bars(lastDays(R, 'steps', S.today, 7), 146, 56, 9, 'oth', 'Skritt siste 7 dager', 0)}<span class="tile-f">Siste 7 dager</span></button>` : none('Skritt', 'steps', latest(R, 'steps', S.today)));
 }
 export function today() {
   const mon = weekStart(S.today);
@@ -202,9 +204,6 @@ function health() {
     ${ph.length ? `<div class="phases">${ph.filter((p) => p[1]).map((p) => `<i class="${p[2]}" style="flex:${p[1]}"></i>`).join('')}</div><div class="phase-l">${ph.map((p) => `<span><span class="${p[2]}">${p[0]}</span>${t(Number(p[1]))}</span>`).join('')}</div>` : ''}
     ${bars(lastDays(R, 'sleep_s', end, 7), 326, 80, 22, 'rec', 'Søvn siste 7 netter')}${letters(end)}${avg ? `<div class="h-foot">Snitt 7 netter: ${t(avg)}</div>` : ''}</button>`;
   }
-  const st = latest(R, 'stress', addDays(S.today, -1));
-  let stress = none('Stress', 'stress');
-  if (st) { const end = until(st.date, addDays(S.today, -1)); stress = `<button class="card vit" data-act="vital:stress"><div class="spread"><b>Stress ${dayName(st.date)}</b><span class="vit-r dim">${line(D.right, 16)}</span></div><div class="h-big stress">${st.v}<small class="word">${stressWord(st.v)}</small></div>${bars(lastDays(R, 'stress', end, 7), 326, 80, 22, 'str', 'Stress siste 7 dager')}${letters(end)}</button>`; }
   const hp = latest(R, 'resting_hr', S.today);
   let rest = none('Hvilepuls', 'stress');
   if (hp) { const end = until(hp.date, S.today); rest = `<button class="card vit" data-act="vital:resting_hr"><div class="spread"><b>Hvilepuls ${hp.date === S.today ? 'i natt' : `natt til ${dayName(hp.date)}`}</b><span class="vit-r dim">${line(D.right, 16)}</span></div><div class="h-big stress">${hp.v}<small class="word">BPM</small></div>${bars(lastDays(R, 'resting_hr', end, 7), 326, 80, 22, 'str', 'Hvilepuls siste 7 netter', 0.85)}${letters(end)}</button>`; }
@@ -224,14 +223,14 @@ function health() {
   const got = G?.syncedAt ? `Hentet fra Garmin ${dateKey(G.syncedAt) === S.today ? '' : shortDate(dateKey(G.syncedAt)) + ' '}kl. ${timeOf(G.syncedAt)}` : '';
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   const mine = S.server === false ? watchHealth() : null;
-  return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${stress}${rest}${steps}${vo2}
+  return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${rest}${steps}${vo2}
   <div class="h-trend spread"><h2>Trender</h2><button class="info" data-act="explain" aria-label="Forklaring">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 2)}</button></div><div class="card trends">${trend('Hvilepuls', rhr && String(Math.round(rhr.v)), 'BPM', 'stress', rhr?.dir ?? 0)}${trend('HRV', hrv && String(Math.round(hrv.v)), 'MS', 'sleep', hrv?.dir ?? 0)}${trend('VO2-maks', vo && num(vo.v, 0), '', '', vo && before && Math.abs(vo.v - before.v) >= 1 ? Math.sign(vo.v - before.v) : 0)}${trend('Løping', num(km(mon), 1), 'KM/UKE', 'run', km(mon) - km(prev))}${trend('Styrke', String(n(mon)), n(mon) === 1 ? 'ØKT/UKE' : 'ØKTER/UKE', '', n(mon) - n(prev))}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 /** Én måling over tid, åpnet fra Helse. */
 export function vital() {
   const k = S.vital; if (!k) return '';
-  const R = rows(), until = lastWhole(k, S.today), last = latest(R, k, k === 'stress' ? until : S.today), [title, color, cls] = /** @type {Record<string, string[]>} */ ({ steps: ['Skritt', 'oth', 'steps'], sleep_s: ['Søvn', 'rec', 'sleep'], stress: ['Stress', 'str', 'stress'], resting_hr: ['Hvilepuls', 'str', 'stress'] })[k], night = k === 'sleep_s' || k === 'resting_hr';
+  const R = rows(), until = lastWhole(k, S.today), last = latest(R, k, S.today), [title, color, cls] = /** @type {Record<string, string[]>} */ ({ steps: ['Skritt', 'oth', 'steps'], sleep_s: ['Søvn', 'rec', 'sleep'], resting_hr: ['Hvilepuls', 'str', 'stress'] })[k], night = k === 'sleep_s' || k === 'resting_hr';
   const age = last ? daysBetween(last.date, S.today) : 0, small = (/** @type {number|null} */ v) => (v === null ? '–' : k === 'sleep_s' ? hm(v) : num(v, 0)), plain = (/** @type {number} */ v) => (k === 'sleep_s' ? small(v).replace(/<small>/g, ' ').replace(/<\/small>/g, '').toLowerCase() : num(v, 0));
   const P = spans(R, k, S.today, S.vitalPeriod), day = S.vitalPeriod === 28, year = S.vitalPeriod === 365, nums = P.flatMap((p) => p.v ?? []), hi = Math.max(...nums), lo = k === 'steps' ? 0 : Math.min(...nums) * (k === 'resting_hr' ? 0.85 : 0.55);
   // Snittet regnes av dagene, ikke av ukene eller månedene.

@@ -8,7 +8,7 @@ const man = (id, more) => ({ id, date: '2026-12-01', start: null, durationSec: 3
 
 test('manglende verdier blir null, aldri 0', () => {
   const r = dailyRows({ days: [{ calendarDate: '2026-12-01', stress: { avgLevel: -1 }, heartRate: { restingValue: 50 }, bodyBattery: {} }, { calendarDate: '2026-12-02', stress: { avgLevel: -2 }, heartRate: {} }], sleep: [{ calendarDate: null, sleepTimeSeconds: null }] });
-  assert.equal(r.length, 1); assert.equal(r[0].stress, null); assert.equal(r[0].resting_hr, 50); assert.equal(r[0].sleep_s, null);
+  assert.equal(r.length, 1); assert.equal(r[0].resting_hr, 50); assert.equal(r[0].sleep_s, null);
 });
 test('søvn, HRV og VO2 legges på riktig dato', () => {
   const [r] = dailyRows({ sleep: [{ calendarDate: '2026-12-01', sleepTimeSeconds: 27000, deepSleepSeconds: 5400, lightSleepSeconds: 16200, remSleepSeconds: 5400, awakeSleepSeconds: 0, sleepScores: { overall: { value: 82 } } }], hrv: [{ calendarDate: '2026-12-01', lastNightAvg: 61 }], vo2: [{ generic: { calendarDate: '2026-12-01', vo2MaxPreciseValue: 51.6, vo2MaxValue: 52 } }, { generic: null }] });
