@@ -73,7 +73,7 @@ function status() {
   const at = own ? S.health?.syncedAt : l?.syncedAt, busy = own ? getStatus().garmin === 'busy' : isBusy(), bad = own ? S.health?.error : l?.error;
   const text = busy ? (l && !l.syncedAt ? 'Henter for første gang. La appen være åpen i et par minutter.' : 'Henter …') : bad === 'key' ? 'Tilgangen virker ikke lenger. Koble til på nytt.' : bad ? 'Siste henting feilet.' : at ? `Hentet ${clockOf(at)}` : '';
   return `<div class="shade" data-outside="watch-close"><div class="sheet" data-close="watch-close" role="dialog" aria-modal="true" aria-label="${NAMES[b]}"><div class="bar44 p0">${round('watch-close', 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${NAMES[b]}</div><div class="s14" role="status">${S.watchUi?.note ?? text}</div></div></div>
-  ${bad === 'key' && !own ? `<button class="main b52" data-act="watch-pick:${b}">Koble til på nytt</button>` : `<button class="main b52" data-act="fetch-watch"${busy ? ' disabled' : ''}>Hent nå</button>`}<button class="no-btn" data-act="watch-choose">${own ? 'Se veiledningene' : 'Bytt klokke'}</button>${own ? '' : '<button class="danger" data-act="watch-leave">Koble fra</button>'}</div></div>`;
+  ${bad === 'key' && !own ? `<button class="main b52" data-act="watch-pick:${b}">Koble til på nytt</button>` : `<button class="main b52" data-act="fetch-watch"${busy ? ' disabled' : ''}>Hent nå</button>`}<button class="no-btn" data-act="watch-choose">${own ? 'Velg klokke' : 'Bytt klokke'}</button>${own ? '' : '<button class="danger" data-act="watch-leave">Koble fra</button>'}</div></div>`;
 }
 export const watch = () => { const v = S.watchUi?.view; return v === 'pick' ? pick() : v === 'guide' ? guide() : v === 'status' ? status() : ''; };
 /** Linjen på profilen. */
