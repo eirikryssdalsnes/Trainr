@@ -43,7 +43,7 @@ Filer:
 - `js/gestures.js`: dra ned ark, sveip mellom måneder, lese av grafer. `js/device.js`: lyd og skjerm som holder seg på
 - `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
 - `js/watch/`: klokkene til andre brukere. `watch.js`: valg, tilkobling og henting. `tls.js` og `tunnel.js`: den krypterte veien til Garmin. `garmin.js` og `brands.js`: oversettelse. `js/views/watch.js`: klokkevalg og veiledninger
-- `js/platform.js`: iPhone, Android eller PC, og om appen er installert. `js/back.js`: tilbakeknappen på Android. `js/intro.js` og `js/views/intro.js`: introen. `js/views/install.js`: hjemskjerm
+- `js/platform.js`: iPhone, Android eller PC, og om appen er installert. `js/back.js`: tilbakeknappen på Android. `js/intro.js` og `js/views/intro.js`: introen. `js/views/install.js`: velkomst i nettleseren
 - `personvern/`: personvernsiden, som Polar krever
 - `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
 
@@ -115,7 +115,7 @@ Bestemt av Eirik 28. desember 2026. Samme utseende, men tilpasset. `<html>` får
 
 Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
-**Hjemskjerm:** veiledningen for å legge appen på hjemskjermen er slått av inntil videre (bestemt av Eirik 28. desember 2026). Han sender stegene i en melding i stedet. Koden er beholdt i `js/views/install.js`, og slås på med `INSTALL_GUIDE` i `js/platform.js`. På iPhone må appen legges på hjemskjermen før man lager bruker, fordi hjemskjermen har egen lagring.
+**Hjemskjerm:** nye som åpner appen i nettleseren på telefon, møter bare en velkomst som ber dem følge meldingen fra Eirik og åpne Trainr fra hjemskjermen (bestemt av Eirik 28. desember 2026). Stegene står i meldingen, ikke i appen. «Fortsett i nettleseren» slipper dem videre, og da kommer introen. Vises ikke fra hjemskjermen, på PC, eller for dem som er logget inn eller har data i nettleseren (`init` i `js/state.js`). På iPhone har hjemskjermen egen lagring, så man må logge inn på nytt der.
 
 **Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, graf, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 

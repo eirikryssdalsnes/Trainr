@@ -6,9 +6,8 @@ import * as W from './watch/watch.js';
 import { account } from './views/account.js';
 import { watch } from './views/watch.js';
 import * as N from './intro.js';
-import * as db from './db.js';
 import * as back from './back.js';
-import * as platform from './platform.js';
+import './platform.js';
 import { install } from './views/install.js';
 import { intro } from './views/intro.js';
 import { S } from './state.js';
@@ -53,7 +52,7 @@ const ACT = {
   rir: (i, j, n) => A.setRir(+i, +j, +n), rate: (f) => A.rate(/** @type {import('./calc.js').Feel} */ (f)), 'rate-skip': A.skipRating, feel: (id, f) => A.setFeel(id, /** @type {import('./calc.js').Feel} */ (f) || undefined),
   plan: A.openPlan, 'plan-close': () => A.set({ planWeek: null }), 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
   watch: W.open, 'watch-close': W.close, 'watch-choose': W.choose, 'watch-pick': (b) => W.pick(/** @type {W.Brand} */ (b)), 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
-  install: () => { platform.install(); }, 'install-skip': () => { db.saveKv('installSkipped', true).catch(() => {}); A.set({ install: false }); W.check(); },
+  'install-skip': () => { A.skipInstall().then(W.check); },
   intro: N.open, 'intro-close': () => { N.close(); W.check(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
   yes: () => A.answer(true), no: () => A.answer(false),
 };
@@ -125,7 +124,7 @@ setInterval(() => {
   resting = r;
 }, 250);
 
-A.onChange(draw); platform.onInstall(draw);
+A.onChange(draw);
 back.start((key) => { const [name, ...args] = key.split(':'); act(name, args); });
 A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') W.check(); }, data: A.reload }); }).catch(() => {});
 

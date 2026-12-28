@@ -4,7 +4,7 @@ import { byTime, previous, toRate, trimPlan, working } from './calc.js';
 import { parse } from './format.js';
 import { exercise } from './data/program.js';
 import * as db from './db.js';
-import { ANDROID, INSTALL_GUIDE, INSTALLED, IOS } from './platform.js';
+import { ANDROID, INSTALLED, IOS } from './platform.js';
 
 /** @typedef {import('./calc.js').Workout} Workout */
 /** @typedef {import('./data/program.js').Template} Template */
@@ -44,7 +44,7 @@ export const S = {
   /** Klokka brukeren har valgt. @type {import('./watch/watch.js').Brand|null} */ brand: null,
   /** Klokka som er koblet til på denne telefonen. Nøkkelen ligger ikke her. @type {{brand:import('./watch/watch.js').Brand, syncedAt:number|null, triedAt:number, error:string|null, expires:string|null}|null} */ link: null,
   /** Henter serveren fra Garmin for denne brukeren? null til det er sjekket. @type {boolean|null} */ server: null,
-  /** Viser hvordan appen legges på hjemskjermen. */ install: false,
+  /** Velkomsten i nettleseren, som ber nye åpne appen fra hjemskjermen. */ install: false,
   /** Introen. done er settene man har prøvd å fullføre. @type {{step:number, dir:number, kg:number, reps:number, done:string[], day:number, plan:number}|null} */ intro: null,
   /** Spørsmålet om klokke er lukket før. */ watchAsked: false,
   /** @type {{view:'pick'|'guide'|'status', brand:import('./watch/watch.js').Brand|null, step:number, dir?:number, busy:boolean, error:string, note?:string, config:{polar:string|null, whoop:string|null}|null}|null} */ watchUi: null,
@@ -75,13 +75,21 @@ const guard = (p) => p.then(() => { if (S.error) { S.error = null; draw(); } }, 
 const keep = (/** @type {'session'|'draft'} */ key) => guard(db.saveKv(key, S[key]));
 const refreshLog = () => { S.log = S.all.filter((w) => !w.deletedAt).sort(byTime); };
 
+/** Introen vises én gang per telefon. */
+const firstIntro = () => ({ step: 0, dir: 0, kg: 60, reps: 8, done: [], day: 1, plan: 0 });
+/** Fortsetter i nettleseren, og da kommer introen. */
+export async function skipInstall() { db.saveKv('installSkipped', true).catch(() => {}); const seen = await db.getKv('introSeen').catch(() => true); S.install = false; if (!seen) S.intro = firstIntro(); draw(); }
+
 export async function init() {
   try {
     const d = await db.load();
     S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.unrated = d.unrated; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); checkForgotten();
-    if (INSTALL_GUIDE && !d.installSkipped && !INSTALLED && (IOS || ANDROID) && !S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) S.install = true;
-    // Vises én gang for alle, men aldri midt i en økt eller når man kommer tilbake fra Polar eller WHOOP.
-    if (!d.introSeen && !S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) S.intro = { step: 0, dir: 0, kg: 60, reps: 8, done: [], day: 1, plan: 0 };
+    // Aldri midt i en økt, eller når man kommer tilbake fra Polar eller WHOOP.
+    if (!S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) {
+      // Den som alt har brukt appen i nettleseren, slipper rett inn til øktene sine.
+      const known = d.installSkipped || d.workouts.length || d.profile || d.templates || d.plan.length || await db.getKv('auth');
+      if (!known && !INSTALLED && (IOS || ANDROID)) S.install = true; else if (!d.introSeen) S.intro = firstIntro();
+    }
     navigator.storage?.persist?.().catch(() => {});
   } catch { S.error = 'Får ikke åpnet lagringen på telefonen'; }
   S.ready = true; draw();
