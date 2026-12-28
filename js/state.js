@@ -4,7 +4,7 @@ import { byTime, previous, toRate, trimPlan, working } from './calc.js';
 import { parse } from './format.js';
 import { exercise } from './data/program.js';
 import * as db from './db.js';
-import { ANDROID, INSTALLED, IOS } from './platform.js';
+import { ANDROID, INSTALL_GUIDE, INSTALLED, IOS } from './platform.js';
 
 /** @typedef {import('./calc.js').Workout} Workout */
 /** @typedef {import('./data/program.js').Template} Template */
@@ -79,7 +79,7 @@ export async function init() {
   try {
     const d = await db.load();
     S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; S.plan = d.plan; S.unrated = d.unrated; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; refreshLog(); checkForgotten();
-    if (!d.installSkipped && !INSTALLED && (IOS || ANDROID) && !S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) S.install = true;
+    if (INSTALL_GUIDE && !d.installSkipped && !INSTALLED && (IOS || ANDROID) && !S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) S.install = true;
     // Vises én gang for alle, men aldri midt i en økt eller når man kommer tilbake fra Polar eller WHOOP.
     if (!d.introSeen && !S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) S.intro = { step: 0, dir: 0, kg: 60, reps: 8, done: [], day: 1, plan: 0 };
     navigator.storage?.persist?.().catch(() => {});

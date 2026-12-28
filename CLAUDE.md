@@ -107,15 +107,15 @@ Bare der de forklarer noe eller sparer trykk: ark glir opp og kan dras ned, side
 
 Bestemt av Eirik 28. desember 2026. Samme utseende, men tilpasset. `<html>` får klassen `ios`, `android` eller `desktop`, og `installed` eller `browser`.
 
-- Android: tilbakeknappen lukker ett lag om gangen, og går til I dag før appen lukkes. Nye lag må inn i `layers()` i `js/back.js`. Ikke eget kantsveip, siden Android har sitt. Apple Watch vises ikke i klokkevalget. «Installer»-knapp når Chrome tilbyr det. Mindre luft øverst, siden statuslinja ligger utenfor appen. Tastaturet skyver arkene opp (`interactive-widget`).
-- iPhone: kantsveip, og veiledning for «Legg til på Hjem-skjerm».
+- Android: tilbakeknappen lukker ett lag om gangen, og går til I dag før appen lukkes. Nye lag må inn i `layers()` i `js/back.js`. Ikke eget kantsveip, siden Android har sitt. Apple Watch vises ikke i klokkevalget. Chrome viser sitt eget tilbud om å installere. Mindre luft øverst, siden statuslinja ligger utenfor appen. Tastaturet skyver arkene opp (`interactive-widget`).
+- iPhone: kantsveip.
 - Vibrasjon på Android er vurdert og valgt bort.
 
 ## Skjermer og funksjon
 
 Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
 
-**Hjemskjerm:** åpnes appen i nettleseren på telefon, vises først hvordan den legges på hjemskjermen. Vises til man trykker «Fortsett i nettleseren». På iPhone må det gjøres før man lager bruker, fordi hjemskjermen har egen lagring.
+**Hjemskjerm:** veiledningen for å legge appen på hjemskjermen er slått av inntil videre (bestemt av Eirik 28. desember 2026). Han sender stegene i en melding i stedet. Koden er beholdt i `js/views/install.js`, og slås på med `INSTALL_GUIDE` i `js/platform.js`. På iPhone må appen legges på hjemskjermen før man lager bruker, fordi hjemskjermen har egen lagring.
 
 **Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, graf, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 
