@@ -37,7 +37,7 @@ export function detail() {
   if (g.effect && EFFECT[g.effect]) stats.push(stat('Trente mest', EFFECT[g.effect], '', 'word'));
   const from = w.localStart || (w.start ? timeOf(w.start) : ''), to = from && timeOf(Date.UTC(2026, 0, 1, +from.slice(0, 2) - 1, +from.slice(3)) + w.durationSec * 1000);
   const time = from ? ` ${from}–${to}` : ', logget manuelt', origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
-  return `<div class="full detail t-${w.type}" data-key="${w.id}">
+  return `<div class="full detail page t-${w.type}" data-key="${w.id}" data-back="close-detail">
   <div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span class="mid">${longDate(w.date, S.today)}</span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
   <div class="d-head"><span class="disc big">${pic(workoutIcon(w), 48)}</span><div class="grow"><h1>${esc(w.name)}</h1><div class="dim15">${DAYS[weekday(w.date)]}${time}${origin}</div></div></div>
   <div class="d-stats line">${stats.join('')}</div>
@@ -54,7 +54,7 @@ export function list() {
     const { y, m } = parts(w.date), key = w.date.slice(0, 7), head = key === month ? '' : `<h2 class="l-month">${MONTHS[m - 1][0].toUpperCase() + MONTHS[m - 1].slice(1)} <span class="dim">${y}</span></h2>`;
     month = key; return head + row(w, when(w.date, S.today));
   }).join('');
-  return `<div class="full detail list" data-key="list"><div class="bar84">${round('close-list', 'Tilbake', D.left)}<span class="mid t17">Alle økter</span></div>
+  return `<div class="full detail page list" data-key="list" data-back="close-list"><div class="bar84">${round('close-list', 'Tilbake', D.left)}<span class="mid t17">Alle økter</span></div>
   <div class="chips bleed">${TYPES.map(([k, t]) => `<button class="chip${k === l.type ? ' on' : ''}" data-act="list:${k}" aria-pressed="${k === l.type}">${t}</button>`).join('')}</div>
   <div class="l-rows" data-key="${l.type}">${rows || '<div class="empty">Ingen økter</div>'}${all.length > l.n ? '<button class="wide" data-act="list-more">Vis flere</button>' : ''}</div></div>`;
 }
@@ -69,7 +69,7 @@ export function weekPlan() {
     return `<div class="pl-day"><div class="spread"><span class="${d === S.today ? 'pl-now' : ''}"><b>${DAYS[weekday(d)]}</b> <span class="dim">${shortDate(d)}</span></span>${d >= S.today ? `<button class="round" data-act="plan-add:${d}" aria-label="Planlegg ${DAYS[weekday(d)].toLowerCase()}">${line(D.plus)}</button>` : ''}</div>
     ${items.map((p) => { const ok = done.has(p.id), name = activeTemplates().find((t) => t.id === p.templateId)?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p)), go = !ok && d === S.today && p.type === 'styrke' && !S.session; return `<div class="pl-row t-${p.type}"><button class="pl-item" data-act="plan-edit:${p.id}" aria-label="${esc(name)}${ok ? ', gjort' : ''}"><span class="disc s42">${pic(workoutIcon(w), 34)}</span><span class="grow"><b>${esc(name)}</b>${p.detail ? `<span class="s14">${esc(p.detail)}</span>` : ''}</span></button>${go ? `<button class="play" data-act="begin:${activeTemplates().some((t) => t.id === p.templateId) ? p.templateId : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ok ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`; }).join('')}</div>`;
   }).join('');
-  return `<div class="full detail" data-key="plan"><div class="bar84">${round('plan-close', 'Tilbake', D.left)}<span class="mid t17">Ukeplan</span></div>
+  return `<div class="full detail page" data-key="plan" data-back="plan-close"><div class="bar84">${round('plan-close', 'Tilbake', D.left)}<span class="mid t17">Ukeplan</span></div>
   <div class="spread pl-top"><div><h1>${title}</h1><div class="dim15">${title === range ? '' : range + (mine.length ? ', ' : '')}${mine.length ? `${done.size} av ${mine.length} gjort` : ''}</div></div><div class="gap8"><button class="round" data-act="plan-week:-1" aria-label="Forrige uke"${planMoves(-1) ? '' : ' disabled'}>${line(D.left)}</button><button class="round" data-act="plan-week:1" aria-label="Neste uke"${planMoves(1) ? '' : ' disabled'}>${line(D.right)}</button></div></div>
   <div class="card pl" data-key="${mon}">${days}</div>${off >= 0 && !mine.length && planOfWeek(addDays(mon, -7)).length ? '<button class="wide" data-act="plan-copy">Kopier uka før</button>' : ''}</div>`;
 }
@@ -93,7 +93,7 @@ export function logging() {
     ${open ? `<div class="sets"><div class="set-h"><span>Sett</span><span>Forrige</span><span>Nå</span></div>${sets}<div class="two6 three"><button class="txt" data-act="add-set:${i}">Legg til sett</button><button class="txt dim2" data-act="rem-set:${i}">${e.sets.length > 1 ? 'Fjern sett' : 'Fjern øvelse'}</button><button class="txt dim2" data-act="more:${i}" aria-label="Mer om ${esc(x.name)}">Mer</button></div></div>` : ''}</div>`;
   }).join('');
   const until = S.session && !d && !S.picking ? S.session.restUntil : 0, rest = until > Date.now();
-  return `<div class="full log" data-key="${d ? 'draft' : 'session'}">
+  return `<div class="full log rise" data-key="${d ? 'draft' : 'session'}"${d ? (d.dirty ? '' : ' data-exit="close-draft"') : ' data-exit="minimize"'}>
   <div class="bar44">${d ? round('close-draft', 'Lukk', D.close, 's2') : round('minimize', 'Minimer økten', D.down, 's2')}<div class="mid"><div class="s-name">${esc(b.name)}</div><div class="s-time"${d ? '' : ' data-clock'}>${d ? longDate(b.date, S.today) : clock((Date.now() - (S.session?.start ?? 0)) / 1000)}</div></div><button class="round ac" data-act="finish" aria-label="${d ? 'Lagre økten' : 'Fullfør økten'}">${line(D.check, 22, 3)}</button></div>
   <div class="prog"><div style="width:${tot ? done / tot * 100 : 0}%"></div></div>
   <div class="log-body">${d ? `<div class="two"><label class="name">Navn<input data-input="draft:name" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(d.name)}"></label><label class="name">Dato<input type="date" data-input="draft:date" max="${S.today}" value="${d.date}"></label></div><div class="card mins"><b>Varighet <span class="dim">min</span></b>${stepper('min', 'minutes', d.minutes, 'Varighet i minutter', 'Kortere', 'Lengre', 'numeric')}</div>` : ''}${cards}
@@ -111,7 +111,7 @@ function plan(t, id, i) {
 }
 export function template() {
   const t = S.tpl; if (!t) return '';
-  return `<div class="full log" data-key="tpl"><div class="bar44">${round('tpl-close', 'Lukk', D.close, 's2')}<div class="mid t17">${t.id ? 'Rediger fast økt' : 'Ny fast økt'}</div><button class="round ac" data-act="tpl-save" aria-label="Lagre"${validTemplate() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
+  return `<div class="full log rise" data-key="tpl"${t.dirty ? '' : ' data-exit="tpl-close"'}><div class="bar44">${round('tpl-close', 'Lukk', D.close, 's2')}<div class="mid t17">${t.id ? 'Rediger fast økt' : 'Ny fast økt'}</div><button class="round ac" data-act="tpl-save" aria-label="Lagre"${validTemplate() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
   <div class="log-body"><label class="name">Navn<input data-input="tpl-name" maxlength="30" autocomplete="off" enterkeyhint="done" value="${esc(t.name)}"></label>
   ${t.exercises.length ? `<div class="ex tpl-ex">${t.exercises.map((id, i) => `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(exercise(id).name)}</span><button class="step" data-act="tpl-up:${i}" aria-label="Flytt ${esc(exercise(id).name)} opp"${i ? '' : ' disabled'}>${line('M5 15l7-7 7 7')}</button><button class="step" data-act="tpl-drop:${i}" aria-label="Fjern ${esc(exercise(id).name)}">${line(D.close)}</button></div>${plan(t, id, i)}`).join('')}</div>` : ''}
   <button class="add-ex" data-act="picker">Legg til øvelse</button>${t.id ? '<button class="danger" data-act="tpl-delete">Slett fast økt</button>' : ''}</div></div>`;

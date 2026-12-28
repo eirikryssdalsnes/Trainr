@@ -43,4 +43,10 @@ export function zoneBars(z) {
 export const rirText = (n) => (n >= 4 ? '4+' : String(n));
 /** @param {string} field @param {string|undefined} v */
 export const noteField = (field, v) => `<label class="name">Notat<textarea data-input="${field}" rows="2" maxlength="500">\n${esc(v)}</textarea></label>`;
+/** Steg oppå hverandre: det forrige ligger under, så man ser det når man sveiper tilbake.
+ * @param {{key:string, step:number, count:number, dir:number, back:string, close:string, first:boolean}} o first: om det første steget kan gå tilbake @param {(i:number) => string} body */
+export function stack(o, body) {
+  const one = (/** @type {number} */ i, /** @type {string} */ attrs, /** @type {string} */ cls) => `<div class="full detail guide${cls}" data-key="${o.key}-${i}"${attrs}><div class="bar44">${i || o.first ? round(o.back, 'Tilbake', D.left) : '<span></span>'}<div class="dots" role="img" aria-label="Steg ${i + 1} av ${o.count}">${Array.from({ length: o.count }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>${round(o.close, 'Lukk', D.close)}</div>${body(i)}</div>`;
+  return (o.step ? one(o.step - 1, ' inert', ' under') : '') + one(o.step, `${o.step || o.first ? ` data-back="${o.back}"` : ''} data-exit="${o.close}"`, o.dir > 0 ? ' page' : '');
+}
 export { esc, num, setsText };

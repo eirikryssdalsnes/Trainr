@@ -32,10 +32,12 @@ const ask = (body) => sync.withToken((t) => api.watch(t, body));
 
 // ---------- skjermene ----------
 let offered = false;
+/** Venter med spørsmålet til neste gang appen åpnes. */
+export const later = () => { offered = true; };
 /** Spør om klokke én gang når den mangler, og aldri mens noe annet er åpent. */
 export function offer() {
   if (offered || S.server !== false || S.brand || S.watchAsked || S.watchUi || !sync.getStatus().signedIn) return;
-  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.picking) return;
+  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.picking || S.intro || S.install) return;
   offered = true; set({ watchUi: { view: 'pick', brand: null, step: 0, busy: false, error: '', config: null } });
 }
 export function open() {
@@ -50,7 +52,7 @@ export function pick(brand) {
   if (S.link && (brand === 'apple' || brand === 'none')) return leave(() => pick(brand));
   if (!S.server) { S.brand = brand; db.saveDoc('watch', { brand }).then(() => reload()).catch(() => {}); }
   if (brand === 'none') return close();
-  set({ watchUi: { view: 'guide', brand, step: 0, busy: false, error: '', config: null } }); remember();
+  set({ watchUi: { view: 'guide', brand, step: 0, dir: 1, busy: false, error: '', config: null } }); remember();
   if (brand === 'polar' || brand === 'whoop') loadConfig();
 }
 async function loadConfig() {
@@ -64,7 +66,7 @@ const remember = () => { const u = S.watchUi; if (u?.view === 'guide') db.saveKv
 export function step(n) {
   const u = S.watchUi; if (!u?.brand || u.busy) return;
   const to = u.step + n; if (to < 0) return choose(); if (to >= STEPS[u.brand]) return close();
-  u.step = to; u.error = ''; remember(); redraw();
+  u.step = to; u.dir = n; u.error = ''; remember(); redraw();
 }
 
 // ---------- koble til ----------

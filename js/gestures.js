@@ -1,4 +1,5 @@
-// Bevegelser: ark som dras ned, sveip mellom måneder og avlesing av grafer.
+// Bevegelser: ark som dras ned, sveip tilbake fra venstre kant, sveip mellom måneder og avlesing av grafer.
+import { ANDROID } from './platform.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let leaving = false, block = false;
 /** Et ark er på vei ut. */
@@ -15,13 +16,27 @@ export function dismiss(el, done, from = 0) {
   const a = el.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${h}px)` }], o), b = /** @type {HTMLElement} */ (el.closest('[data-outside]')).animate([{}, { backgroundColor: 'transparent' }], o);
   a.finished.catch(() => {}).then(() => { leaving = false; done(); a.cancel(); b.cancel(); });
 }
-/** @typedef {{kind:'sheet'|'month'|'graph', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
-/** @param {HTMLElement} root @param {{close:(name:string) => void, month:(n:number) => void}} on */
+/** Lar en side gli ut før den lukkes, mot høyre eller ned. all: hele veiledningen lukkes, så steget under skal ikke vises.
+ * @param {HTMLElement} el @param {() => void} done @param {{from?:number, down?:boolean, all?:boolean}} [o] */
+export function leave(el, done, { from = 0, down = false, all = false } = {}) {
+  if (leaving) return;
+  if (still.matches) { el.style.transform = ''; return done(); }
+  leaving = true;
+  const under = /** @type {HTMLElement|null} */ (all ? el.parentElement?.querySelector(':scope > .under') : null); if (under) under.style.display = 'none';
+  const size = down ? el.offsetHeight : el.offsetWidth, at = (/** @type {number} */ n) => `translate${down ? 'Y' : 'X'}(${n}px)`;
+  const a = el.animate([{ transform: at(from) }, { transform: at(size) }], { duration: Math.max(120, 240 * (1 - from / size)), easing: from ? 'ease-out' : 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+  a.finished.catch(() => {}).then(() => { leaving = false; done(); a.cancel(); el.style.transform = ''; if (under) under.style.display = ''; });
+}
+const EDGE = 28; // så langt inn fra venstre kant kan sveipet starte. Android har sin egen tilbakebevegelse, se back.js
+/** @typedef {{kind:'sheet'|'month'|'graph'|'page', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
+/** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, month:(n:number) => void}} on */
 export function listen(root, on) {
   /** @type {Move|null} */ let g = null;
   root.addEventListener('pointerdown', (e) => {
     block = false;
     if (g || leaving || !e.isPrimary || !(e.target instanceof Element)) return;
+    const page = !ANDROID && e.clientX - root.getBoundingClientRect().left <= EDGE ? /** @type {HTMLElement|null} */ (e.target.closest('[data-back]')) : null;
+    if (page) { g = { kind: 'page', el: page, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 }; return; }
     const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), cal = e.target.closest('.cal');
     const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || cal?.querySelector('.cells'));
     if (!el) return;
@@ -34,11 +49,11 @@ export function listen(root, on) {
     const dx = e.clientX - g.x, dy = e.clientY - g.y, sheet = g.kind === 'sheet', d = sheet ? dy : dx;
     if (!g.on) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-      if (sheet ? dy < Math.abs(dx) : Math.abs(dx) < Math.abs(dy)) { g = null; return; }
+      if (sheet ? dy < Math.abs(dx) : g.kind === 'page' ? dx < Math.abs(dy) : Math.abs(dx) < Math.abs(dy)) { g = null; return; }
       g.on = true; try { root.setPointerCapture(g.id); } catch { /* fingeren er alt løftet */ }
     }
     g.speed = (d - g.d) / Math.max(1, e.timeStamp - g.at); g.at = e.timeStamp; g.d = d;
-    if (!still.matches) g.el.style.transform = sheet ? `translateY(${Math.max(0, d)}px)` : `translateX(${d * 0.5}px)`;
+    if (!still.matches) g.el.style.transform = sheet ? `translateY(${Math.max(0, d)}px)` : `translateX(${g.kind === 'page' ? Math.max(0, d) : d * 0.5}px)`;
   });
   /** @param {PointerEvent} e */
   const end = (e) => {
@@ -48,7 +63,10 @@ export function listen(root, on) {
     if (!moved) return;
     block = !cancel; el.style.transform = '';
     const fast = Math.abs(speed) > 0.4 && Math.sign(speed) === Math.sign(d) && Math.abs(d) > 24 && e.timeStamp - 80 < performance.now();
-    if (kind === 'sheet') {
+    if (kind === 'page') {
+      if (!cancel && d > 0 && (d > el.offsetWidth / 3 || fast)) return leave(el, () => on.back(el.dataset.back || ''), { from: d });
+      if (!still.matches) el.animate([{ transform: `translateX(${Math.max(0, d)}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+    } else if (kind === 'sheet') {
       if (!cancel && d > 0 && (d > 110 || fast)) return dismiss(el, () => on.close(el.dataset.close || ''), d);
       if (!still.matches) el.animate([{ transform: `translateY(${Math.max(0, d)}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
     } else {

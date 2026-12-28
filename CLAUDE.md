@@ -2,7 +2,7 @@ Les denne før du svarer eller koder i prosjektet. Appen heter Trainr.
 
 ## Mål
 
-En treningslogg for Eirik og noen få i familien og nære bekjente, på iPhone (utvidet 28. desember 2026). Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, stress, VO2-maks, puls og aktiviteter fra Garmin.
+En treningslogg for Eirik og noen få i familien og nære bekjente, på iPhone og Android (utvidet 28. desember 2026). Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, stress, VO2-maks, puls og aktiviteter fra Garmin.
 
 Utenfor omfanget: måltider, merker, streaks og deling av økter mellom brukere. Ikke foreslå dette uten at Eirik spør.
 
@@ -43,6 +43,7 @@ Filer:
 - `js/gestures.js`: dra ned ark, sveip mellom måneder, lese av grafer. `js/device.js`: lyd og skjerm som holder seg på
 - `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
 - `js/watch/`: klokkene til andre brukere. `watch.js`: valg, tilkobling og henting. `tls.js` og `tunnel.js`: den krypterte veien til Garmin. `garmin.js` og `brands.js`: oversettelse. `js/views/watch.js`: klokkevalg og veiledninger
+- `js/platform.js`: iPhone, Android eller PC, og om appen er installert. `js/back.js`: tilbakeknappen på Android. `js/intro.js` og `js/views/intro.js`: introen. `js/views/install.js`: hjemskjerm
 - `personvern/`: personvernsiden, som Polar krever
 - `sw.js`: lages av `tools/build-sw.mjs` og gjør at appen virker uten nett
 
@@ -100,11 +101,23 @@ Hver øvelse har sin egen figur. Utstyret har samme farge som figuren med 62 % d
 
 ### Bevegelser
 
-Bare der de forklarer noe eller sparer trykk: ark glir opp og kan dras ned, månedene sveipes, pausen tømmes, haken fylles, og grafer leses av med fingeren. Ikke konfetti, tall som teller opp eller animasjon mellom fanene. Alt slås av når iPhone er satt til redusert bevegelse.
+Bare der de forklarer noe eller sparer trykk: ark glir opp og kan dras ned, sider glir inn fra høyre og ut igjen, sveip fra venstre kant går tilbake (øktdetaljer, øktliste, ukeplan, veiledninger og intro), månedene sveipes, pausen tømmes, haken fylles, og grafer leses av med fingeren. Ikke konfetti, tall som teller opp eller animasjon mellom fanene. Alt slås av når iPhone er satt til redusert bevegelse.
+
+### iPhone og Android
+
+Bestemt av Eirik 28. desember 2026. Samme utseende, men tilpasset. `<html>` får klassen `ios`, `android` eller `desktop`, og `installed` eller `browser`.
+
+- Android: tilbakeknappen lukker ett lag om gangen, og går til I dag før appen lukkes. Nye lag må inn i `layers()` i `js/back.js`. Ikke eget kantsveip, siden Android har sitt. Apple Watch vises ikke i klokkevalget. «Installer»-knapp når Chrome tilbyr det. Mindre luft øverst, siden statuslinja ligger utenfor appen. Tastaturet skyver arkene opp (`interactive-widget`).
+- iPhone: kantsveip, og veiledning for «Legg til på Hjem-skjerm».
+- Vibrasjon på Android er vurdert og valgt bort.
 
 ## Skjermer og funksjon
 
 Fire faner i en flytende bunnmeny: I dag, Kalender, Trening, Utvikling.
+
+**Hjemskjerm:** åpnes appen i nettleseren på telefon, vises først hvordan den legges på hjemskjermen. Vises til man trykker «Fortsett i nettleseren». På iPhone må det gjøres før man lager bruker, fordi hjemskjermen har egen lagring.
+
+**Intro:** fem steg man prøver selv (sett, kalender, ukeplan, graf, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker. Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 
 **I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
 
@@ -185,7 +198,7 @@ Bestemt av Eirik 28. desember 2026. Garmin tillater ikke kall fra nettlesere, og
 - Øktene lagres i `records` som vanlig, med `source` garmin, polar eller whoop. `garminActivityId` er da et fast tall laget av id-en hos Polar eller WHOOP.
 - Klokkevalget (`watch`) synkes. Nøkkel, tilgang og helsedata gjør det ikke, og slettes når en annen bruker logger inn på telefonen.
 
-Ikke testet per 28. desember 2026: ekte innlogging hos Polar og WHOOP, og Garmin-nøkkel på iPhone.
+Ikke testet per 28. desember 2026: ekte innlogging hos Polar og WHOOP, Garmin-nøkkel på iPhone, og appen på en ekte Android-telefon.
 
 ## Garmin Personal API
 

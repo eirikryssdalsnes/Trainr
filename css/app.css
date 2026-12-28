@@ -9,7 +9,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; overscroll-behavior: none; }
-body { color: var(--fg); font: 16px/1.3 -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
+body { color: var(--fg); font: 16px/1.3 -apple-system, 'SF Pro Text', Inter, Roboto, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
 #app { position: fixed; inset: 0; max-width: 480px; margin: 0 auto; overflow: hidden; }
 button { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 button:active { opacity: 0.7; }
@@ -235,3 +235,16 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .m-row { display: flex; justify-content: space-between; align-items: center; min-height: 26px; } .m-row > svg { color: var(--ac); } .m-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .m-pills span { min-height: 44px; border-radius: 22px; background: var(--s2); color: var(--fg2); display: grid; place-items: center; font-size: 14px; }
 .m-sync { display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--ac); padding-bottom: 4px; } .m-dev { width: 34px; height: 58px; border-radius: 9px; border: 3px solid var(--ac); } .m-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .m-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 13px; color: var(--fg3); } .m-days span { height: 28px; display: grid; place-items: center; } .m-days .on { border-radius: 14px; background: var(--ac); color: var(--on); font-weight: 700; }
 @keyframes hot { 50% { box-shadow: 0 0 0 9px rgba(217, 160, 139, 0.14); } } @media (prefers-reduced-motion: no-preference) { .m-hot:not(.fake) { animation: hot 1.8s ease-in-out infinite; } }
+
+/* Sider som glir, og introen */
+.detail { touch-action: pan-y; } @keyframes page { from { transform: translateX(100%); } } .page { box-shadow: -10px 0 30px rgba(0, 0, 0, 0.35); }
+@media (prefers-reduced-motion: no-preference) { .page { animation: page 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); } .rise { animation: up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); } }
+.i-art { display: flex; flex-direction: column; gap: 12px; } .i-num { font-size: 24px; text-align: center; } .i-art .set { cursor: default; } .i-art .round { background: none; color: var(--ac); }
+.i-art .wk.i-sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ac); } .i-art .round.i-hot { background: var(--ac); color: var(--on); margin-right: 0; } .i-art .pl-day { min-height: 60px; }
+.i-watch .card { display: flex; flex-direction: column; gap: 12px; padding: 24px 16px; align-items: center; text-align: center; color: var(--run); } .i-watch .sleep { color: var(--rec); } .i-watch b { color: var(--fg); } .i-watch .disc { background: var(--s2); color: inherit; width: 60px; height: 60px; }
+
+/* Hjemskjerm, og topp og bunn der iPhones statuslinje ikke ligger over appen */
+.i-app { display: grid; place-items: center; padding-top: 24px; } .i-app span { width: 96px; height: 96px; border-radius: 24px; background: var(--card); color: var(--ac); display: grid; place-items: center; } .i-steps { display: flex; flex-direction: column; gap: 8px; } .i-steps .opt { background: var(--s1); min-height: 64px; }
+.android, .browser { --bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 4px)); }
+:is(.android, .browser) .screen { padding-top: calc(var(--top) + 20px); } :is(.android, .browser) .detail { padding-top: calc(var(--top) + 12px); } :is(.android, .browser) .log > .bar44 { padding-top: calc(var(--top) + 12px); } :is(.android, .browser) .pick { padding-top: calc(var(--top) + 12px); }
+.android .i-app span { border-radius: 50%; }

@@ -5,10 +5,16 @@ import * as sync from './sync/sync.js';
 import * as W from './watch/watch.js';
 import { account } from './views/account.js';
 import { watch } from './views/watch.js';
+import * as N from './intro.js';
+import * as db from './db.js';
+import * as back from './back.js';
+import * as platform from './platform.js';
+import { install } from './views/install.js';
+import { intro } from './views/intro.js';
 import { S } from './state.js';
 import { render } from './morph.js';
 import { armSound, chime, keepAwake } from './device.js';
-import { dismiss, isLeaving, listen, swallow } from './gestures.js';
+import { dismiss, isLeaving, leave, listen, swallow } from './gestures.js';
 import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training } from './views/tabs.js';
@@ -21,13 +27,14 @@ const TABS = [['idag', 'I dag'], ['kalender', 'Kalender'], ['trening', 'Trening'
 
 function draw() {
   if (!S.ready) return;
-  const m = mini(), layers = [list(), weekPlan(), detail(), logging(), template(), picker(), sheets(), account(), watch(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), weekPlan(), detail(), logging(), template(), picker(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   /** @param {string} html @param {boolean} covered */
   const slot = (html, covered) => `<div class="slot"${covered ? ' inert' : ''}>${html}</div>`;
   render(root, slot(`${VIEWS[/** @type {keyof typeof VIEWS} */ (S.tab)]()}<div class="fade"></div>
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}`, top >= 0)
     + layers.map((l, i) => slot(l, i < top)).join('') + `<div class="slot" role="alert">${S.error ? `<div class="error">${S.error}</div>` : ''}</div>`);
   root.classList.toggle('has-mini', !!m);
+  back.follow();
 }
 
 /** @type {Record<string, (...a: string[]) => void>} */
@@ -46,14 +53,19 @@ const ACT = {
   rir: (i, j, n) => A.setRir(+i, +j, +n), rate: (f) => A.rate(/** @type {import('./calc.js').Feel} */ (f)), 'rate-skip': A.skipRating, feel: (id, f) => A.setFeel(id, /** @type {import('./calc.js').Feel} */ (f) || undefined),
   plan: A.openPlan, 'plan-close': () => A.set({ planWeek: null }), 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
   watch: W.open, 'watch-close': W.close, 'watch-choose': W.choose, 'watch-pick': (b) => W.pick(/** @type {W.Brand} */ (b)), 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
+  install: () => { platform.install(); }, 'install-skip': () => { db.saveKv('installSkipped', true).catch(() => {}); A.set({ install: false }); W.check(); },
+  intro: N.open, 'intro-close': () => { N.close(); W.check(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
   yes: () => A.answer(true), no: () => A.answer(false),
 };
-/** Ark glir ut før de lukkes. @param {string} name @param {string[]} args */
+/** Ark og sider glir ut før de lukkes. @param {string} name @param {string[]} args */
 function act(name, args) {
   const sheet = /** @type {HTMLElement|null} */ (root.querySelector(`[data-close="${CSS.escape(name)}"]`));
-  if (sheet) dismiss(sheet, () => ACT[name]()); else ACT[name]?.(...args);
+  const page = /** @type {HTMLElement|null} */ (root.querySelector(`[data-back="${CSS.escape([name, ...args].join(':'))}"]`) ?? root.querySelector(`[data-exit="${CSS.escape(name)}"]`));
+  if (sheet) dismiss(sheet, () => ACT[name]());
+  else if (page) leave(page, () => ACT[name](...args), { down: page.classList.contains('log'), all: page.dataset.exit === name });
+  else ACT[name]?.(...args);
 }
-listen(root, { close: (name) => ACT[name]?.(), month: (n) => A.moveMonth(n) });
+listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => A.moveMonth(n) });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
 let outside = false;
 root.addEventListener('pointerdown', (e) => { outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
@@ -113,7 +125,8 @@ setInterval(() => {
   resting = r;
 }, 250);
 
-A.onChange(draw);
+A.onChange(draw); platform.onInstall(draw);
+back.start((key) => { const [name, ...args] = key.split(':'); act(name, args); });
 A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') W.check(); }, data: A.reload }); }).catch(() => {});
 
 // Ny versjon tas i bruk når appen ligger i bakgrunnen, aldri mens den er i bruk.
@@ -122,7 +135,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.intro && !S.install) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

@@ -2,8 +2,9 @@
 import { S } from '../state.js';
 import { NAMES, STEPS, isBusy } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
+import { ANDROID } from '../platform.js';
 import { dateKey, daysBetween, shortDate, timeOf } from '../dates.js';
-import { D, esc, line, round } from './ui.js';
+import { D, esc, line, round, stack } from './ui.js';
 /** @typedef {import('../watch/watch.js').Brand} Brand */
 
 const WATCH = 'M8 7.500a5.500 5.500 0 0 1 8 0a6.500 6.500 0 0 1 0 9a5.500 5.500 0 0 1-8 0a6.500 6.500 0 0 1 0-9ZM8.800 6.500L9.500 2.500h5l.7 4M8.800 17.500l.7 4h5l.7-4M12 9.500V12l1.700 1.200', SQUARE = 'M8 6.500h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8.500 6.500l.7-4h5.600l.7 4M8.500 17.500l.7 4h5.600l.7-4M18.500 10.500v2.500', BAND = 'M8.500 8h7v8h-7ZM8.500 8V2.500h7V8M8.500 16v5.500h7V16M8.500 12h7', NONE = 'M5 19L19 5M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16Z', LOCK = 'M6.500 11h11v8.500h-11ZM8.500 11V8a3.500 3.500 0 0 1 7 0v3';
@@ -12,7 +13,7 @@ const BRANDS = [['garmin', WATCH], ['apple', SQUARE], ['polar', WATCH], ['whoop'
 
 function pick() {
   return `<div class="shade" data-outside="watch-close"><div class="sheet" data-close="watch-close" role="dialog" aria-modal="true" aria-label="Hvilken klokke har du?"><div class="bar44 p0">${round('watch-close', 'Lukk', D.close, 's3')}<span class="mid t17">Hvilken klokke har du?</span></div>
-  ${BRANDS.map(([b, d]) => `<button class="opt" data-act="watch-pick:${b}"><span class="w-ic">${line(d, 28, 1.9)}</span><b class="grow">${b === 'none' ? 'Ingen av disse' : NAMES[b]}</b>${S.brand === b && !S.server ? line(D.check, 20, 2.8) : ''}</button>`).join('')}</div></div>`;
+  ${BRANDS.filter(([b]) => b !== 'apple' || !ANDROID).map(([b, d]) => `<button class="opt" data-act="watch-pick:${b}"><span class="w-ic">${line(d, 28, 1.9)}</span><b class="grow">${b === 'none' ? 'Ingen av disse' : NAMES[b]}</b>${S.brand === b && !S.server ? line(D.check, 20, 2.8) : ''}</button>`).join('')}</div></div>`;
 }
 
 // Tegningene. Knappen som lyser, er den man skal trykke på, og fører videre i veiledningen.
@@ -59,10 +60,11 @@ function steps(b) {
   ];
 }
 function guide() {
-  const u = S.watchUi; if (!u?.brand) return '';
-  const all = steps(u.brand), s = all[Math.min(u.step, all.length - 1)], error = u.error && !(u.brand === 'garmin' && u.step === 4);
-  return `<div class="full detail guide" data-key="guide-${u.brand}-${u.step}"><div class="bar44">${round('watch-step:-1', 'Tilbake', D.left)}<div class="dots" role="img" aria-label="Steg ${u.step + 1} av ${STEPS[u.brand]}">${all.map((_, i) => `<i class="${i <= u.step ? 'on' : ''}"></i>`).join('')}</div>${round('watch-close', 'Lukk', D.close)}</div>
-  ${s.art}<div class="g-text"><h1>${s.title}</h1>${s.text ? `<p>${s.text}</p>` : ''}</div>${s.more ?? ''}${error ? `<p class="form-error" role="alert">${esc(u.error)}</p>` : ''}<div class="g-end">${s.main}</div></div>`;
+  const u = S.watchUi, b = u?.brand; if (!u || !b) return '';
+  return stack({ key: 'guide-' + b, step: u.step, count: STEPS[b], dir: u.dir ?? 0, back: 'watch-step:-1', close: 'watch-close', first: true }, (i) => {
+    const s = steps(b)[i], error = i === u.step && u.error && !(b === 'garmin' && i === 4);
+    return `${s.art}<div class="g-text"><h1>${s.title}</h1>${s.text ? `<p>${s.text}</p>` : ''}</div>${s.more ?? ''}${error ? `<p class="form-error" role="alert">${esc(u.error)}</p>` : ''}<div class="g-end">${s.main}</div>`;
+  });
 }
 /** @param {number} ms */
 const clockOf = (ms) => { const d = dateKey(ms); return `${d === S.today ? '' : shortDate(d) + ' '}kl. ${timeOf(ms)}`; };
