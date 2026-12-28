@@ -15,8 +15,6 @@ function heart(w) {
   const d = w.hr.map(([s, b]) => `M${(4 + s / end * 350).toFixed(1)} ${(90 - (b - lo) / (hi - lo || 1) * 84).toFixed(1)}h.01`).join('');
   return `<div class="line"><div class="spread"><span>Puls</span><span class="s14">${lo}–${hi}</span></div><svg class="hr" width="100%" viewBox="0 0 358 96" role="img" aria-label="Puls gjennom økten, fra ${lo} til ${hi}"><path d="M.5 0V96M119 0V96M238 0V96M357 0V96" stroke="var(--s2)"></path><path d="${d}" stroke="var(--str)" stroke-width="4.2" stroke-linecap="round"></path></svg></div>`;
 }
-/** Garmins navn på hva økten trente mest. @type {Record<string, string>} */
-const EFFECT = { RECOVERY: 'Restitusjon', AEROBIC_BASE: 'Grunntrening', TEMPO: 'Tempo', LACTATE_THRESHOLD: 'Terskel', VO2MAX: 'VO2-maks', ANAEROBIC_CAPACITY: 'Anaerob', SPEED: 'Sprint' };
 /** @param {import('../calc.js').Workout} w */
 function laps(w) {
   if (!w.laps?.length) return '';
@@ -37,8 +35,6 @@ export function detail() {
   if (g.elev && w.type !== 'styrke') stats.push(stat('Høydemeter', num(g.elev), 'M'));
   if (typeof g.temp === 'number') stats.push(stat('Temperatur', num(g.temp), '°C'));
   if (g.cad && w.type === 'lop') stats.push(stat('Kadens', g.cad, 'STEG/MIN'));
-  if (g.load) stats.push(stat('Belastning', num(g.load)));
-  if (g.effect && EFFECT[g.effect]) stats.push(stat('Trente mest', EFFECT[g.effect], '', 'word'));
   const from = w.localStart || (w.start ? timeOf(w.start) : ''), to = from && timeOf(Date.UTC(2026, 0, 1, +from.slice(0, 2) - 1, +from.slice(3)) + w.durationSec * 1000);
   const time = from ? ` ${from}–${to}` : ', logget manuelt', origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
   const said = insightOf(w);
