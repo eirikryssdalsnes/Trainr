@@ -13,7 +13,7 @@ import { intro } from './views/intro.js';
 import { S } from './state.js';
 import { renderSlots } from './morph.js';
 import { armSound, chime, keepAwake } from './device.js';
-import { dismiss, finishLeaving, isLeaving, leave, listen, swallow } from './gestures.js';
+import { boxOf, closeBar, dismiss, finishLeaving, grow, holdStill, isLeaving, leave, listen, openBar, swallow } from './gestures.js';
 import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training, vital } from './views/tabs.js';
@@ -38,6 +38,7 @@ function draw(all) {
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
   root.classList.toggle('has-mini', !!m);
   if (shown !== S.tab) { shown = S.tab; const s = root.querySelector('.slot:not([hidden]) > .screen'); if (s?.scrollTop) s.scrollTop = 0; }
+  holdStill(root.querySelector('.wk-v'));
   back.follow();
 }
 
@@ -50,8 +51,8 @@ const ACT = {
   open: (detail) => A.set({ detail, muscleOn: null }), 'close-detail': () => A.set({ detail: null, muscleOn: null }), 'muscle-on': (m) => A.set({ muscleOn: S.muscleOn === m ? null : m }), 'muscle-week': (m) => A.set({ muscleWeek: S.muscleWeek === m ? null : m }), keep: A.openKeep,
   page: (page) => A.set({ page, more: null, allHistory: false }), 'page-close': () => A.set({ page: null, allHistory: false }), rename: (what, id) => A.openRename(/** @type {'workout'|'exercise'} */ (what), id), 'rename-close': () => A.set({ rename: null }), 'rename-save': A.saveRename,
   make: (id) => A.openMake(id || null, S.query), 'make-close': A.closeMake, 'make-save': A.saveMake, 'make-delete': A.deleteMake, 'make-muscle': A.makeMuscle, 'make-kind': (k) => A.editMake((m) => { m.kind = /** @type {typeof m.kind} */ (k); }), 'make-role': (role) => { if (S.make) A.set({ make: { ...S.make, role: /** @type {'main'|'help'} */ (role) } }); }, edit: A.editWorkout, delete: A.remove,
-  begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, 'rest-more': () => A.moreRest(30000), peek: () => A.set({ peek: !S.peek }), over: () => A.set({ over: true }), 'over-close': () => A.set({ over: false }), go: (i) => A.goExercise(+i), finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
-  exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); A.completeSet(+i, +j); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: () => { A.swapExercise(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
+  begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, 'rest-more': () => A.moreRest(30000), peek: () => A.set({ peek: !S.peek, exDir: 0 }), over: () => A.set({ over: true }), 'over-close': () => A.set({ over: false }), go: (i) => A.goExercise(+i), finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
+  exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); const b = root.querySelector('.slot:not([aria-hidden]) .fx .main.big'), from = b && boxOf(b); A.completeSet(+i, +j); if (from) grow(root, from); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: () => { A.swapExercise(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
   'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-up': (i) => A.raiseExercise(+i), 'tpl-drop': (i) => A.dropExercise(+i), 'tpl-plan': (i, f, d) => A.stepPlan(+i, /** @type {'sets'|'reps'} */ (f), +d),
@@ -64,15 +65,23 @@ const ACT = {
   intro: N.open, 'intro-close': () => { N.close(); W.check(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
   yes: () => A.answer(true), no: () => A.answer(false),
 };
-/** Ark og sider glir ut før de lukkes. @param {string} name @param {string[]} args */
-function act(name, args) {
+/** Økten som ble åpnet fra en søyle på Oversikt. */ let fromBar = '';
+/** @param {string} id */
+const barOf = (id) => /** @type {HTMLElement|null} */ (id ? root.querySelector(`.slot:not([hidden]) .w7-b[data-act="open:${CSS.escape(id)}"]`) : null);
+/** Ark og sider glir ut før de lukkes. @param {string} name @param {string[]} args @param {Element} [b] det som ble trykket på */
+function act(name, args, b) {
+  if (name === 'open') {
+    const bar = b instanceof HTMLElement && b.classList.contains('w7-b') ? b : null, from = bar && boxOf(bar), fig = bar?.querySelector('svg')?.getBoundingClientRect();
+    fromBar = bar ? args[0] : ''; ACT.open(...args); if (bar && from) openBar(root, bar, from, fig); return;
+  }
   const sheet = /** @type {HTMLElement|null} */ (root.querySelector(`[data-close="${CSS.escape(name)}"]`));
   const page = /** @type {HTMLElement|null} */ (root.querySelector(`[data-back="${CSS.escape([name, ...args].join(':'))}"]`) ?? root.querySelector(`[data-exit="${CSS.escape(name)}"]`));
+  if (page && name === 'close-detail' && !S.list && closeBar(root, page, barOf(S.detail === fromBar ? fromBar : ''), () => ACT[name](...args))) return;
   if (sheet) dismiss(sheet, () => ACT[name]());
   else if (page) leave(page, () => ACT[name](...args), { down: page.classList.contains('log') });
   else ACT[name]?.(...args);
 }
-listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => (S.planWeek ? A.movePlan(n) : A.moveMonth(n)) });
+listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => (S.planWeek ? A.movePlan(n) : A.moveMonth(n)), step: A.stepExercise, repeat: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, move: A.shiftPlan });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
 let outside = false, early = false; // early: fingeren kom ned mens noe var på vei ut
 root.addEventListener('pointerdown', (e) => { early = isLeaving(); outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
@@ -89,7 +98,7 @@ root.addEventListener('click', (e) => {
   const b = target.closest('[data-act]');
   if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
   const [name, ...args] = (b.getAttribute('data-act') || '').split(':');
-  act(name, args);
+  act(name, args, b);
 });
 root.addEventListener('input', (e) => {
   const t = /** @type {HTMLInputElement} */ (e.target);

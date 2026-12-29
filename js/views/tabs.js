@@ -72,10 +72,10 @@ export function today() {
 }
 
 const CHECK = `<span class="mark">${line(D.check, 22, 3)}</span>`, CHEVRON = `<span class="mark">${line(D.right)}</span>`;
-/** En planlagt økt som ikke er gjort. @param {import('../calc.js').Planned} p @param {Set<string>} clash */
-function planned(p, clash) {
+/** En planlagt økt som ikke er gjort. I uka kan den dras til en annen dag. @param {import('../calc.js').Planned} p @param {Set<string>} clash @param {boolean} [drag] */
+function planned(p, clash, drag) {
   const t = activeTemplates().find((x) => x.id === p.templateId), name = t?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p)), go = p.date === S.today && p.type === 'styrke' && !S.session;
-  return `<div class="block todo t-${p.type}${p.date < S.today ? ' gone' : ''}"><button class="todo-b" data-act="plan-edit:${p.id}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(name)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ''}${p.date >= S.today && clash.has(p.id) ? CLASH : ''}</span></button>${go ? `<button class="play" data-act="begin:${t ? t.id : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ''}</div>`;
+  return `<div class="block todo t-${p.type}${p.date < S.today ? ' gone' : ''}"${drag ? ` data-plan="${p.id}" data-key="p${p.id}"` : ''}><button class="todo-b" data-act="plan-edit:${p.id}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(name)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ''}${p.date >= S.today && clash.has(p.id) ? CLASH : ''}</span></button>${go ? `<button class="play" data-act="begin:${t ? t.id : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ''}</div>`;
 }
 /** @param {boolean} wk @param {string} act @param {boolean} back @param {boolean} on */
 const head = (wk, act, back, on) => `<div class="spread cal-top">${words([['Måned', 'calendar:maned', !wk], ['Uke', 'calendar:uke', wk]])}<div class="gap8"><button class="round" data-act="${act}:-1" aria-label="Forrige ${wk ? 'uke' : 'måned'}"${back ? '' : ' disabled'}>${line(D.left)}</button><button class="round" data-act="${act}:1" aria-label="Neste ${wk ? 'uke' : 'måned'}"${on ? '' : ' disabled'}>${line(D.right)}</button></div></div>`;
@@ -103,7 +103,7 @@ function weekView(mon) {
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = addDays(mon, i), ws = S.log.filter((w) => w.date === d), left = mine.filter((p) => p.date === d && !done.has(p.id)), past = d < S.today, act = `${past ? 'add-on' : 'plan-add'}:${d}`, label = `${past ? 'Legg til økt' : 'Planlegg'} ${DAYS[weekday(d)].toLowerCase()}`, full = ws.length + left.length;
     const date = `<b>${parts(d).d}</b><span>${d === S.today ? 'i dag' : DAYS[weekday(d)].slice(0, 3).toLowerCase()}</span>`;
-    return `<div class="wd${d === S.today ? ' now' : ''}">${full ? `<button class="wd-d" data-act="${act}" aria-label="${label}">${date}${line(D.plus, 16, 3)}</button>` : `<div class="wd-d">${date}</div>`}<div class="wd-l">${ws.map((w) => block(w, CHECK)).join('')}${left.map((p) => planned(p, clash)).join('')}${full ? '' : `<button class="wd-0" data-act="${act}" aria-label="${label}">${line(D.plus, 18)}</button>`}</div></div>`;
+    return `<div class="wd${d === S.today ? ' now' : ''}" data-day="${past ? '' : d}">${full ? `<button class="wd-d" data-act="${act}" aria-label="${label}">${date}${line(D.plus, 16, 3)}</button>` : `<div class="wd-d">${date}</div>`}<div class="wd-l">${ws.map((w) => block(w, CHECK)).join('')}${left.map((p) => planned(p, clash, true)).join('')}${full ? '' : `<button class="wd-0" data-act="${act}" aria-label="${label}">${line(D.plus, 18)}</button>`}</div></div>`;
   }).join('');
   return `${head(true, 'plan-week', planMoves(-1), planMoves(1))}
   <div class="cal-h"><h2>${range}</h2>${mine.length ? `<div>${done.size} av ${mine.length} gjort</div>` : ''}</div>

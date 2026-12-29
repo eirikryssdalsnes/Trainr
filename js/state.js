@@ -71,6 +71,7 @@ export const S = {
   /** @type {Planned|null} */ planForm: null,
   /** Oversikten over hele økten er åpen. */ over: false,
   /** Settet vises mens pausen går. */ peek: false,
+  /** Hvilken vei man gikk mellom øvelsene sist. */ exDir: 0,
   picking: false, query: '', muscle: 'Favoritter',
   /** Bare det Eirik har endret. Resten følger lista i program.js. @type {Record<string, boolean>} */ favorites: {},
   adding: false,
@@ -267,9 +268,9 @@ function start(t) {
   if (t) S.picking = false; else openPicker();
   keep('session'); draw();
 }
-export function expand() { if (!S.session) return; S.session.min = false; S.detail = null; S.peek = false; keep('session'); draw(); }
+export function expand() { if (!S.session) return; S.session.min = false; S.detail = null; S.peek = false; S.exDir = 0; keep('session'); draw(); }
 export function minimize() { if (!S.session) return; S.session.min = true; S.picking = false; S.over = false; keep('session'); draw(); }
-export function skipRest() { if (!S.session) return; S.session.restUntil = 0; S.peek = false; keep('session'); draw(); }
+export function skipRest() { if (!S.session) return; S.session.restUntil = 0; S.peek = false; S.exDir = 0; keep('session'); draw(); }
 /** Lengre pause denne gangen. @param {number} ms */
 export function moreRest(ms) { const s = S.session; if (!s || s.restUntil <= Date.now()) return; s.restUntil += ms; s.restMs = (s.restMs || REST * 1000) + ms; keep('session'); draw(); }
 /** Øvelsen som vises i økten: den som er valgt, ellers den første som ikke er ferdig. @param {Session} s */
@@ -280,8 +281,10 @@ export function shownExercise(s) {
 }
 /** Neste øvelse med noe igjen, regnet fra den som vises, eller -1. @param {Session} s @param {number} i */
 export function nextExercise(s, i) { const n = s.exercises.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (s.exercises[j].sets.some((q) => !q.done)) return j; } return -1; }
+/** Ett sveip mellom øvelsene. @param {number} n */
+export const stepExercise = (n) => { const s = S.session, to = s ? shownExercise(s) + n : -1; if (s?.exercises[to]) goExercise(to); };
 /** Går til en øvelse i økten. @param {number} i */
-export const goExercise = (i) => { S.over = false; S.peek = true; edit((b) => { b.open = i; }, true); };
+export const goExercise = (i) => { const s = S.session; S.over = false; S.peek = true; S.exDir = s ? Math.sign(i - shownExercise(s)) : 0; edit((b) => { b.open = i; }, true); };
 
 // ---------- etterregistrering og redigering ----------
 /** @param {string|null} templateId */
@@ -357,7 +360,7 @@ export function completeSet(i, j) {
     const again = s.again, all = n.exercises.every((e) => e.sets.every((q) => q.done)), ms = all ? 0 : restOf(n.exercises[i].id) * 1000; delete s.again;
     // Et sett som bare ble rettet, starter ikke pausen på nytt. Etter det siste settet er det ingen pause.
     if (!again || all) { n.restMs = ms; n.restUntil = ms ? Date.now() + ms : 0; }
-    n.lastAt = Date.now(); S.justDone = `${i}:${j}`; S.peek = false;
+    n.lastAt = Date.now(); S.justDone = `${i}:${j}`; S.peek = false; S.exDir = 0;
     if (n.exercises[i].sets.every((q) => q.done)) n.open = n.exercises.findIndex((e) => e.sets.some((q) => !q.done));
   });
 }
@@ -603,6 +606,8 @@ export function savePlan() {
   if (S.planWeek) S.planWeek = weekStart(p.date);
   storePlan([...S.plan.filter((x) => x.id !== p.id), p]);
 }
+/** En planlagt økt dras til en annen dag. @param {string} id @param {string} date */
+export const shiftPlan = (id, date) => { if (date >= S.today && S.plan.some((p) => p.id === id && p.date !== date)) storePlan(S.plan.map((p) => (p.id === id ? { ...p, date } : p))); };
 export const dropPlan = () => { const f = S.planForm; if (f) storePlan(S.plan.filter((x) => x.id !== f.id)); };
 /** Fyller en tom uke med det samme som uka før. */
 export function copyPlan() {
