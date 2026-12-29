@@ -24,6 +24,16 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('trainr-') && k !== VERSION) await caches.delete(k);
   await self.clients.claim();
 })()));
+// Pausen er over. iPhone krever at et varsel alltid vises. Android slipper når appen er åpen likevel.
+self.addEventListener('push', (e) => e.waitUntil((async () => {
+  const n = (() => { try { return e.data.json().notification; } catch { return null; } })() ?? { title: 'Pausen er over', tag: 'pause' };
+  if (/Android/.test(navigator.userAgent) && (await self.clients.matchAll({ type: 'window' })).some((c) => c.visibilityState === 'visible')) return;
+  await self.registration.showNotification(n.title, { tag: n.tag, renotify: true, icon: 'icons/trainr-192.png', vibrate: [200, 100, 200] });
+})()));
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => { const c = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find((x) => x.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow('./'); })());
+});
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {

@@ -23,7 +23,7 @@ function heart(w) {
 function laps(w) {
   if (!w.laps?.length) return '';
   const bar = lapBars(w.laps);
-  return `<div><h2>Runder</h2><div class="lap lap-h" aria-hidden="true"><span></span><span>Tempo</span><span>Puls</span></div>${w.laps.map(([km, s, hr, rest], i) => `<div class="lap${rest ? ' off' : ''}"><span class="dim">${i + 1}</span><div><div class="lap-b" style="width:${Math.round(Math.max(0.58, bar[i]) * 100)}%"><span>${Math.abs(km - 1) < 0.005 ? '' : `${num(km)} km, ${clock(s)}`}</span><b>${bar[i] ? pace(s / km) : '–'}</b></div></div><span class="stress">${hr ?? '–'}</span></div>`).join('')}</div>`;
+  return `<div><h2>Runder</h2><div class="lap lap-h" aria-hidden="true"><span></span><span>Tempo</span><span>Puls</span></div>${w.laps.map(([km, s, hr, rest], i) => `<div class="lap${rest ? ' off' : ''}"><span class="dim">${i + 1}</span><div><div class="lap-b" style="width:${Math.round(Math.max(0.58, bar[i]) * 100)}%"><span>${Math.abs(km - 1) < 0.005 ? '' : `${num(km)} km, ${clock(s)}`}</span><b>${bar[i] ? pace(s / km) : '–'}</b></div></div><span class="sub2">${hr ?? '–'}</span></div>`).join('')}</div>`;
 }
 export function detail() {
   const w = S.log.find((x) => x.id === S.detail); if (!w) return '';
@@ -33,7 +33,7 @@ export function detail() {
   const stat = (l, v, u = '', c = '') => stats.push(`<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`);
   if (w.type === 'lop' && w.km) stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km');
   if (!(st && n) && unit !== 'min') { if (w.start) stat('Tid', clock(w.durationSec)); else stat('Tid', minutesOf(w), 'min'); }
-  if (w.avgHr) stat('Snittpuls', w.avgHr, '', 'stress');
+  if (w.avgHr) stat('Snittpuls', w.avgHr);
   if (w.km && w.type === 'annet') stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km');
   // Bakkejustert tempo vises bare når det skiller seg fra det vanlige.
   if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stat('På flat vei', pace(g.gap), '/km');

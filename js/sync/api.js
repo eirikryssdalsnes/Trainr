@@ -8,11 +8,11 @@ export class ApiError extends Error {
   /** @param {number} status @param {string} message @param {string|null} [code] */
   constructor(status, message, code = null) { super(message); this.status = status; this.code = code; }
 }
-/** @param {string} path @param {{method?:string, token?:string, ms?:number, body?:any, headers?:Record<string,string>}} [o] @returns {Promise<any>} */
-async function call(path, { method = 'GET', token, ms = 20000, body, headers = {} } = {}) {
+/** @param {string} path @param {{method?:string, token?:string, ms?:number, body?:any, headers?:Record<string,string>, keepalive?:boolean}} [o] keepalive: kallet fullføres selv om appen forlates @returns {Promise<any>} */
+async function call(path, { method = 'GET', token, ms = 20000, body, headers = {}, keepalive = false } = {}) {
   const abort = new AbortController(), timer = setTimeout(() => abort.abort(), ms);
   try {
-    const r = await fetch(SUPABASE_URL + path, { method, cache: 'no-store', signal: abort.signal, headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body && JSON.stringify(body) });
+    const r = await fetch(SUPABASE_URL + path, { method, keepalive, cache: 'no-store', signal: abort.signal, headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body && JSON.stringify(body) });
     const text = await r.text();
     if (!r.ok) { let code = null; try { code = JSON.parse(text).error_code ?? null; } catch { /* ikke JSON */ } throw new ApiError(r.status, text.slice(0, 200), code); }
     return text ? JSON.parse(text) : null;
@@ -40,3 +40,14 @@ export const garminStatus = async (token) => (await call('/rest/v1/garmin_sync?s
 export const dailyHealth = (token, from) => call(`/rest/v1/daily_health?select=date,sleep_s,deep_s,light_s,rem_s,awake_s,sleep_score,resting_hr,hrv,vo2max,steps&date=gte.${from}&order=date`, { token });
 /** Har databasen en nyere utgave av en post, beholder den sin egen. @param {string} token @param {import('../db.js').Change[]} list */
 export const push = (token, list) => call('/rest/v1/records?on_conflict=user_id,store,id', { method: 'POST', token, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: list.map((c) => ({ store: c.store, id: c.id, data: c.data, updated_at: new Date(c.data.updatedAt).toISOString() })) });
+// ---------- varsel når pausen er over, se js/pause.js ----------
+/** @param {string} token @param {string} name @param {any} [body] */
+const rpc = (token, name, body = {}) => call('/rest/v1/rpc/' + name, { method: 'POST', token, body, keepalive: true });
+/** @param {string} token @returns {Promise<string>} */
+export const pauseKey = (token) => rpc(token, 'pause_key');
+/** @param {string} token @param {string} device @param {string} p256dh @param {string} auth */
+export const pauseDevice = (token, device, p256dh, auth) => rpc(token, 'pause_device', { device, p256dh, auth });
+/** @param {string} token @param {string} device */
+export const pauseOff = (token, device) => rpc(token, 'pause_off', { device });
+/** Varsel om ms millisekunder, eller avlys når ms er null. Svarer nei når telefonen ikke er påmeldt. @param {string} token @param {string} device @param {number|null} ms @returns {Promise<boolean>} */
+export const pauseSet = (token, device, ms) => rpc(token, 'pause_set', { device, ms: ms === null ? null : Math.round(ms) });

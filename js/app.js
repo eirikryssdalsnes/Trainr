@@ -7,6 +7,7 @@ import { account } from './views/account.js';
 import { watch } from './views/watch.js';
 import * as N from './intro.js';
 import * as back from './back.js';
+import { startPauseAlert, togglePauseAlert } from './pause.js';
 import './platform.js';
 import { install } from './views/install.js';
 import { intro } from './views/intro.js';
@@ -63,7 +64,7 @@ const ACT = {
   watch: W.open, 'watch-close': W.close, 'watch-choose': W.choose, 'watch-pick': (b) => W.pick(/** @type {W.Brand} */ (b)), 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, weather: (v) => W.answerWeather(v === '1'), 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
   'install-skip': () => { A.skipInstall().then(W.check); },
   intro: N.open, 'intro-close': () => { N.close(); W.check(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
-  yes: () => A.answer(true), no: () => A.answer(false),
+  'pause-alert': () => { togglePauseAlert(); }, yes: () => A.answer(true), no: () => A.answer(false),
 };
 /** Økten som ble åpnet fra en søyle på Oversikt. */ let fromBar = '';
 /** @param {string} id */
@@ -154,7 +155,7 @@ setInterval(() => {
 
 A.onChange(() => draw());
 back.start((key) => { const [name, ...args] = key.split(':'); act(name, args); });
-A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') W.check(); }, data: A.reload }); }).catch(() => {});
+A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') W.check(); }, data: A.reload }); await startPauseAlert(); }).catch(() => {});
 
 // Ny versjon tas i bruk når appen ligger i bakgrunnen, aldri mens den er i bruk.
 if ('serviceWorker' in navigator) {
@@ -162,7 +163,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.intro && !S.install) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !((S.session?.restUntil ?? 0) > Date.now()) && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.intro && !S.install) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

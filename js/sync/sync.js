@@ -4,7 +4,9 @@ import * as api from './api.js';
 /** @typedef {import('./api.js').Auth} Auth */
 /** @typedef {'idle'|'syncing'|'offline'|'error'|'expired'} Phase */
 
-const PULL = 500, PUSH = 100, DELAY = 1500, RETRY = 60000, MARGIN = 60000;
+const PULL = 500, PUSH = 100, DELAY = 1500, RETRY = 60000;
+// Innloggingen fornyes i god tid, så den aldri er i ferd med å gå ut når appen forlates og noe må sendes fort.
+const MARGIN = 10 * 60000;
 /** @type {Auth|null} */ let auth = null;
 /** @type {Promise<void>|null} */ let running = null;
 let again = false, stale = false, /** @type {any} */ timer = 0;

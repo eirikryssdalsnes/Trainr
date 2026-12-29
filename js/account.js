@@ -3,6 +3,7 @@ import { S, redraw, reload } from './state.js';
 import * as db from './db.js';
 import * as api from './sync/api.js';
 import * as sync from './sync/sync.js';
+import { stopPauseAlert } from './pause.js';
 /** @typedef {{firstName:string, lastName:string, avatar:string}} Profile */
 
 const MIN = 8;
@@ -60,7 +61,7 @@ export async function submit(f) {
     sync.sync();
   } catch (e) { a.busy = false; a.error = message(e); redraw(); }
 }
-export async function logOut() { close(); await sync.signOut(); }
+export async function logOut() { close(); await stopPauseAlert(); await sync.signOut(); }
 
 /** Beskjærer et bilde til et lite kvadrat. @param {File} file */
 export async function photo(file) {
