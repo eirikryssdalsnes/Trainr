@@ -117,10 +117,12 @@ function templateCard(t) {
   <button class="tpl-x" data-act="tpl-edit:${t.id}" tabindex="-1">${t.exercises.map((id) => { const x = exercise(id), p = planOf(t, id); return `<span>${pic(I[id], 44)}<span class="tpl-l">${esc(shortName(id))}</span><b>${p.sets} × ${p.reps}${x.kind === 'time' ? ' s' : ''}</b></span>`; }).join('')}</button></div>`;
 }
 export function training() {
-  const n = choices().filter(isFavorite).length;
+  const n = choices().filter(isFavorite).length, T = activeTemplates();
+  // Mens en økt er i gang, er linja over menyen veien inn.
+  const start = S.session ? '' : `<button class="st${T.length ? '' : ' st-l'}" data-act="begin:"><span class="grow"><b>Start økt</b><span>Velg øvelser underveis</span></span>${T.length ? '' : pic(I.overkropp, 132)}<i>${play}</i></button>`;
   return `<div class="screen" data-key="trening"><div class="spread tr-top"><h1>Trening</h1><button class="pill" data-act="tpl-edit:">Ny fast økt</button></div>
-  ${activeTemplates().map(templateCard).join('')}
-  <div class="two"><button class="card go" data-act="begin:"><b>Tom økt</b><span class="s14">Velg underveis</span></button><button class="card go" data-act="lifts"><b>Øvelser</b><span class="s14">${n ? `${n} ${n === 1 ? 'favoritt' : 'favoritter'}` : 'Ingen favoritter'}</span></button></div></div>`;
+  ${start}${T.map(templateCard).join('')}
+  <button class="card go" data-act="lifts"><b class="grow">Øvelser</b><span class="s14">${n ? `${n} ${n === 1 ? 'favoritt' : 'favoritter'}` : 'Ingen favoritter'}</span>${line(D.right, 18)}</button></div>`;
 }
 
 /** @param {{date:string, v:number}[]} pts @param {number} [H] @param {number} [t] @param {number} [b] @param {number} [least] minste spenn, så små utslag ikke ser store ut */
