@@ -5,7 +5,7 @@ import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
 import { trusted } from './health.js';
-import { clashes, heavyLegs, insight, legText } from './insight.js';
+import { clashes, current, heavyLegs, insight, legText } from './insight.js';
 import { EXERCISES, exercise, mostlyLegs, useMine } from './data/program.js';
 import { MUSCLE } from './data/muscles.js';
 import { lesson, turned } from './place.js';
@@ -553,7 +553,7 @@ export const vo2Of = () => { if (vo2?.log !== S.log || vo2.health !== S.health) 
 export const vo2Now = (/** @type {string} */ date) => capacityAt(vo2Of(), date);
 export const fiveNow = () => fiveK(vo2Of(), S.today);
 /** @param {Workout} w */
-export const insightOf = (w) => insight(w, S.log, exercise, w.type === 'lop' ? formOf() : null);
+export const insightOf = (w) => (!current(w.date, S.today) ? null : insight(w, S.log, exercise, w.type === 'lop' ? formOf() : null));
 /** @param {Planned} p */
 const legDay = (p) => { const t = templateById(p.templateId); return t ? heavyLegs(t.exercises.map((id) => ({ id, sets: planOf(t, id).sets })), exercise) : legText(`${p.name} ${p.detail ?? ''}`); };
 /** Planlagte løpeturer som kommer dagen etter en tung beinøkt. @param {Planned} [extra] den som redigeres */

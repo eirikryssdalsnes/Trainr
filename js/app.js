@@ -43,7 +43,7 @@ function draw(all) {
 
 /** @type {Record<string, (...a: string[]) => void>} */
 const ACT = {
-  tab: A.go, health: () => { S.dev = 'helse'; A.go('utvikling'); }, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
+  tab: A.go, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
   dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'run-metric': (runMetric) => A.set({ runMetric }), 'form-year': (n) => A.set({ formYear: +n }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
   list: (type) => A.set({ list: { type, n: 40 } }), 'list-more': () => A.set({ list: S.list && { ...S.list, n: S.list.n + 40 } }), 'close-list': () => A.set({ list: null }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
   vital: (k) => A.set({ vital: /** @type {typeof S.vital} */ (k), vitalPeriod: 28 }), 'close-vital': () => A.set({ vital: null }), 'vital-period': (n) => A.set({ vitalPeriod: +n }),

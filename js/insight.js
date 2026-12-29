@@ -7,6 +7,9 @@ import { pace, setsText } from './format.js';
 /** @typedef {import('./calc.js').Planned} Planned */
 /** @typedef {{name:string, kind?:'body'|'time', muscle:string}} Info */
 
+/** Kommentaren gjelder økten som nettopp er gjort. Etter to dager sier den ikke noe man kan bruke. @param {string} date @param {string} today */
+export const current = (date, today) => { const n = daysBetween(date, today); return n >= 0 && n <= 2; };
+const STALE = 84; // dager. Er det beste settet eldre, kan fire økter uten framgang like gjerne skyldes en pause
 /** Øktene med øvelsen, eldst først. @param {Workout[]} log @param {string} id */
 const times = (log, id) => log.flatMap((w) => { const sets = working(w.exercises.find((e) => e.id === id)?.sets ?? []); return sets.length ? [{ date: w.date, sets }] : []; });
 /** Det viktigste som endret seg i en styrkeøkt, eller null. @param {Workout} w @param {Workout[]} before øktene før denne, eldst først @param {(id:string) => Info} info */
@@ -27,7 +30,7 @@ function strength(w, before, info) {
     }
     // Nøyaktig fire økter uten framgang, så det sies én gang og ikke hver gang.
     const all = [...old.map((h) => ({ date: h.date, set: h.set })), { date: w.date, set: top }]; let peak = 0; all.forEach((h, i) => { if (score(h.set) > score(all[peak].set) * 1.005) peak = i; });
-    if (all.length - 1 - peak === 4 && daysBetween(all[peak].date, w.date) >= 21 && v >= score(all[peak].set) * 0.9) found.push({ rank: 2, size: 1, text: `Ingen framgang i ${name} på fire økter. Beste er ${setsText([all[peak].set], x.kind)} fra ${longDate(all[peak].date, w.date)}.` });
+    const ago = daysBetween(all[peak].date, w.date); if (all.length - 1 - peak === 4 && ago >= 21 && ago <= STALE && v >= score(all[peak].set) * 0.9) found.push({ rank: 2, size: 1, text: `Ingen framgang i ${name} på fire økter. Beste er ${setsText([all[peak].set], x.kind)} fra ${longDate(all[peak].date, w.date)}.` });
   }
   return found.sort((a, b) => a.rank - b.rank || b.size - a.size)[0]?.text ?? null;
 }

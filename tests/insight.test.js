@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clashes, hardRun, heavyLegs, insight } from '../js/insight.js';
+import { clashes, current, hardRun, heavyLegs, insight } from '../js/insight.js';
 import { exercise } from '../js/data/program.js';
 const s = (kg, reps) => ({ kg, reps });
 const w = (id, date, sets, ex = 'kneboy') => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, source: 'manual', exercises: [{ id: ex, sets }] });
@@ -40,4 +40,12 @@ test('kollisjon: tung beinøkt dagen før en hard tur, planlagt eller gjort', ()
   assert.deepEqual([...clashes(plan, [], legs, exercise)], ['b']);
   assert.deepEqual([...clashes(plan, [w('x', '2027-01-03', Array(5).fill(s(80, 8)))], legs, exercise)], ['b', 'd']);
   assert.ok(!heavyLegs([{ id: 'tahev', sets: 6 }], exercise)); assert.ok(heavyLegs([{ id: 'mark', sets: 3 }, { id: 'utfall', sets: 2 }], exercise));
+});
+
+test('kommentaren vises bare de første dagene etter økten', () => {
+  assert.deepEqual(['2026-12-29', '2026-12-28', '2026-12-27', '2026-12-26', '2026-12-01', '2026-12-30'].map((d) => current(d, '2026-12-29')), [true, true, true, false, false, false]);
+});
+test('ingen setning om stillstand når det beste settet er for gammelt', () => {
+  const gaps = (first) => [first, '2026-10-20', '2026-10-27', '2026-11-03', '2026-11-10'].map((d, i) => w('g' + i, d, [s(80, 8)]));
+  assert.equal(say(gaps('2026-03-01')), null); assert.match(say(gaps('2026-10-01')) ?? '', /^Ingen framgang/);
 });

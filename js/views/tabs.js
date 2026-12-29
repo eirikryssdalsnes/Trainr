@@ -40,20 +40,13 @@ function latestCard(w) {
   const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''].filter((x) => x).join(', ');
   return `<button class="last t-${w.type}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
 }
-const TALL = 210; // høyden på den høyeste søylen
 /** De siste sju dagene. Hver økt er en søyle, og lengden er tiden. Alt over to og en halv time er like høyt, så én lang tur ikke gjør resten små. @param {ReturnType<typeof lastWeek>} W */
 function week(W) {
   const top = Math.max(60, Math.min(150, Math.max(...W.days.map((d) => d.minutes))));
   return `<div class="w7${W.count ? '' : ' none'}">${W.days.map(({ date, list, minutes }) => {
-    const now = date === S.today, bars = list.slice(-4).map((w) => { const m = minutesOf(w), h = Math.round(m / Math.max(top, minutes) * TALL); return `<button class="w7-b t-${w.type}" style="height:${Math.max(46, h)}px" data-act="open:${w.id}" aria-label="${DAYS[weekday(date)]}: ${esc(titleOf(w))}, ${mins(m)}">${pic(workoutIcon(w), 34)}${h >= 72 ? `<b>${m}</b>` : ''}</button>`; }).join('');
+    const now = date === S.today, bars = list.slice(-4).map((w) => { const m = minutesOf(w), h = m / Math.max(top, minutes); return `<button class="w7-b t-${w.type}" style="--h:${h.toFixed(3)}" data-act="open:${w.id}" aria-label="${DAYS[weekday(date)]}: ${esc(titleOf(w))}, ${mins(m)}">${pic(workoutIcon(w), 34)}${h >= 0.36 ? `<b>${m}</b>` : ''}</button>`; }).join('');
     return `<div class="w7-d${now ? ' now' : ''}"${bars ? '' : ` role="img" aria-label="${DAYS[weekday(date)]}: ingen økt"`}><div class="w7-s">${bars || '<i></i>'}</div><span aria-hidden="true">${'SMTOTFL'[weekday(date)]}</span></div>`;
   }).join('')}</div>`;
-}
-function sleepCard() {
-  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6);
-  if (!sl) { const old = latest(R, 'sleep_s', S.today); return `<button class="card spread night none" data-act="health"><span><b>Søvn</b>${old ? `<span class="s14">Sist ${longDate(old.date, S.today)}</span>` : ''}</span><span class="night-v sleep">–</span></button>`; }
-  const m = Math.round(sl.v / 60);
-  return `<button class="night" data-act="health"><span><b>${sl.date === S.today ? 'Søvn i natt' : `Søvn natt til ${dayName(sl.date)}`}</b><span class="night-v">${Math.floor(m / 60)} t ${m % 60} min</span></span>${bars(lastDays(R, 'sleep_s', S.today, 7), 126, 52, 9, 'on', 'Søvn siste 7 netter')}</button>`;
 }
 export function today() {
   const W = lastWeek(S.log, S.today), last = S.log[S.log.length - 1];
@@ -61,7 +54,6 @@ export function today() {
   <div class="top"><div><h1 class="total">${W.count ? mins(Math.max(1, W.minutes), 60) : 'Ingen økter'}</h1>${S.log.length ? `<button class="all" data-act="list:alle" aria-label="Alle økter">${W.count ? `${W.count} ${W.count === 1 ? 'økt' : 'økter'} siste 7 dager` : 'Siste 7 dager'}${line(D.right, 14, 3)}</button>` : '<div class="all">Siste 7 dager</div>'}</div>${me()}</div>
   ${week(W)}
   ${last ? latestCard(last) : ''}
-  ${sleepCard()}
 </div>`;
 }
 
