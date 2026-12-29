@@ -2,7 +2,7 @@ Les denne før du svarer eller koder i prosjektet. Appen heter Trainr.
 
 ## Mål
 
-En treningslogg for Eirik og noen få i familien og nære bekjente, på iPhone og Android (utvidet 28. desember 2026). Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, stress, VO2-maks, puls og aktiviteter fra Garmin.
+En treningslogg for Eirik og noen få i familien og nære bekjente, på iPhone og Android (utvidet 28. desember 2026). Den skal vise treningsøkter i en kalender, gjøre det raskt å logge styrke manuelt, og hente søvn, skritt, hvilepuls, HRV og aktiviteter fra klokka.
 
 Utenfor omfanget: måltider, merker, streaks og deling av økter mellom brukere. Ikke foreslå dette uten at Eirik spør.
 
@@ -15,13 +15,14 @@ En treningstrener er planlagt, men ikke bygget. Se «Treneren» nederst. Ikke be
 - Si tydelig hva som er usikkert. Ikke kom med ideer som ikke er gjennomtenkt.
 - Ta små tekniske valg selv, og nevn dem i én setning. Spør først når valget koster penger, sletter data eller endrer funksjon eller utseende.
 - Si hva du har testet og hva du ikke har testet.
+- Større endringer i utseende vises først som bilder fra appen eller skisser, så Eirik kan velge før noe legges ut. Skriver han «ikke endre noe», skal ingenting legges ut.
 - Når noe må gjøres av Eirik (GitHub, Supabase, Garmin), gi nøyaktige steg, ett om gangen.
 
 ## Kilder, i prioritert rekkefølge
 
 1. Det Eirik sier i chatten
 2. Denne instruksen. `CLAUDE.md` i repoet er alltid den nyeste utgaven. Er teksten i Claude-prosjektet en annen, gjelder `CLAUDE.md`. Instruksen oppdateres og sendes bare når Eirik ber om det, ikke etter hver endring (bestemt av Eirik 28. desember 2026). Er den og koden uenige, gjelder koden og det Eirik har sagt sist.
-3. `prototype-mono.html` i Claude-prosjektet: utgangspunktet for layout, tekster, ikoner og oppførsel. Appen har fått mye som ikke finnes der, og da gjelder denne instruksen
+3. `prototype-mono.html` i Claude-prosjektet: utgangspunktet for layout, tekster, ikoner og oppførsel. Layouten i appen er bygget om siden 29. desember 2026, så for skjermene gjelder denne instruksen og koden
 4. Klikkbar prototype, siden «Appen»: https://claude.ai/artifact/5ZtEY4PGCvBgbxudFpbPmH
 
 Prototypen er laget i et eget designformat (`<x-dc>`, `sc-if`, `{{ }}`). Gjenskap den i ordentlig kode, ikke kopier formatet. Fargene er `PAL.leire`, ikke mono. Alle tall i den er eksempeldata og skal ikke inn i appen.
@@ -44,8 +45,9 @@ Filer:
 - `js/form.js`: løpeformen (tempoet på en vanlig tur, justert). `js/vo2.js`: egne estimater på VO2-maks og 5 km. `js/insight.js`: setningen etter økten og kollisjoner i ukeplanen
 - `js/views/`: skjermene. `js/morph.js`: oppdaterer siden. `css/app.css`: fargene ligger øverst
 - `js/health.js`: utvalg, snitt og perioder for helsedata
-- `js/gestures.js`: dra ned ark, sveip mellom måneder, lese av grafer. `js/device.js`: lyd og skjerm som holder seg på
-- `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql`: databasen
+- `js/gestures.js`: alle bevegelser: ark, sveip, grafer, holde inne, dra planlagte økter og øvelser, og flatene som vokser. `js/device.js`: lyd og skjerm som holder seg på
+- `js/pause.js`: varselet når pausen er over. `supabase/pause.sql` og `supabase/functions/pause`: serverdelen
+- `js/account.js` og `js/views/account.js`: bruker, som i Fristet. `js/sync/`: innlogging og synk. `supabase/schema.sql` og `supabase/garmin.sql`: databasen
 - `js/watch/`: klokkene til andre brukere. `watch.js`: valg, tilkobling og henting. `tls.js` og `tunnel.js`: den krypterte veien til Garmin. `garmin.js` og `brands.js`: oversettelse. `weather.js`: temperatur til dem som har sagt ja. `js/views/watch.js`: klokkevalg og veiledninger
 - `js/platform.js`: iPhone, Android eller PC, og om appen er installert. `js/back.js`: tilbakeknappen på Android. `js/intro.js` og `js/views/intro.js`: introen. `js/views/install.js`: velkomst i nettleseren
 - `personvern/`: personvernsiden, som Polar krever
@@ -68,6 +70,7 @@ Uten det første steget får ikke telefonen den nye versjonen. En test sier fra 
 - Ingen ekte trenings- eller helsedata i repoet, heller ikke som testdata.
 - Garmin-nøklene til andre skal aldri til serveren, databasen eller Eirik. Garmins vilkår forbyr å dele nøkkelen. De ligger bare på telefonen til den enkelte (`kv` → `watch`), og sendes bare kryptert til Garmin.
 - Søvn, stress og andre helsedata fra andres klokker ligger bare på telefonen deres (`kv` → `health`) og synkes aldri. Veiledningen lover dette, så det må ikke endres uten at teksten der og i `personvern/` endres.
+- Nøkkelen som signerer varsler, er laget på serveren og ligger bare i databasen (`private.config`). Den hentes aldri ut.
 - Registreringen er åpen mens familien lager brukere, og stenges i Supabase etterpå.
 
 ## Design: Leire
@@ -81,16 +84,20 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 | Felt i kort og bunnmeny | `#2f2826` |
 | Knapper og valgt segment | `#4a403c` |
 | Hovedfarge, styrke, hovedknapp | `#d9a08b` (tekst på: `#16100e`) |
-| Kort for øktstart | `#3e312c` |
-| Knapp i øktstart-kort, valgt fane | `#513e37` |
+| Brunt felt: faste økter, siste økt, målinger | `#3e312c` |
+| Knapp i brunt felt, valgt fane | `#513e37` |
 | Løping | `#9db8c4` |
-| Søvn, HRV, Body Battery | `#b7c2a0` |
-| Andre økter og skritt | `#c4cad4` |
-| Stress og puls | `#c9788a` |
+| Andre økter | `#c4cad4` |
+| Søvnfaser: dyp, lett, REM | `#8f6253`, `#d9a08b`, `#f6dccf` |
+| Pulssone 1–5 | `#57443d`, `#85604f`, `#b17f6c`, `#dfa68f`, `#f9e0d4` |
 | Tekst: vanlig, dempet, svak | `#ffffff`, `#cac9c8`, `#a2a09f` |
 | Slett og forkast | `#ff7089` tekst, `#ff4f6e` knapp |
 
-- Hver type data har sin faste farge. Hovedfargen brukes til styrke, knapper og det som kan trykkes på.
+- Appen holder seg til leire og blått, med lys grå til andre økter (bestemt av Eirik 29. desember 2026). Ingen nye farger uten at han har valgt dem. Prøvd og valgt bort: grønt og rosa på helse, og lys sand i hele appen.
+- Fylt farge er en økt som er gjort, i fargen til typen. Brunt felt er en måling, en fast økt eller siste økt. En økt som er planlagt, har bare kant.
+- Tall på målinger er hvite, og grafene er i hovedfargen. Hovedfargen brukes også til styrke, knapper og det som kan trykkes på.
+- Søyler er brede og nesten kant i kant, med samme form overalt (`columns` i `js/views/tabs.js`, liggende i `.lap-b`). Ingen tynne, runde søyler. Søyler brukes til mengde (tid, km, skritt). Hvilepuls og HRV vises som kurve, siden søyler skjuler små forskjeller.
+- Store tall og korte ord bærer sidene. Ord øverst bytter innhold (Måned/Uke, Styrke/Løping/Helse).
 - Typer skilles også på form. I kalenderen vises figuren for aktiviteten under datoen, i fargen til typen (valgt av Eirik i stedet for strek, prikk og ring).
 - Skrift: systemskrift (-apple-system, deretter Inter), med like brede tall.
 - Avrunding: kort 22 px, rader 18 px, knapper helt runde. Trykkflater minst 44 px. Skrift i felt minst 16 px, så iPhone ikke zoomer.
@@ -102,11 +109,19 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 
 ### Ikoner
 
-Hver øvelse har sin egen figur. I lista under en fast økt i Trening står bare navnene, men økten selv har figur. Under en økt vises figurene (bestemt av Eirik 28. desember 2026). Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil. Øvelser brukeren lager selv, får `egen`. Figuren til en økt står uten sirkel i hele appen (bestemt av Eirik 28. desember 2026). Aktiviteter får ikon etter Garmins navn på idretten, ellers etter navnet på økten (`SPORTS` i `js/views/ui.js`).
+Hver øvelse har sin egen figur. Den vises på kortet til en fast økt, under en økt og i lister. Utstyret har samme farge som figuren med 62 % dekkevne, aldri en egen farge. Bunnmenyen bruker `M` og skal ikke endres. Nye øvelser får ikon i samme stil. Øvelser brukeren lager selv, får `egen`. Figuren til en økt står uten sirkel i hele appen (bestemt av Eirik 28. desember 2026). Aktiviteter får ikon etter Garmins navn på idretten, ellers etter navnet på økten (`SPORTS` i `js/views/ui.js`). Ingen avatarer av idrettsutøvere (bestemt av Eirik 29. desember 2026).
 
 ### Bevegelser
 
-Bare der de forklarer noe eller sparer trykk: ark glir opp og kan dras ned, sider glir inn fra høyre og ut igjen, sveip fra venstre kant går tilbake (øktdetaljer, øktliste, ukeplan, veiledninger og intro), månedene sveipes, pausen tømmes, haken fylles, og grafer leses av med fingeren. Ikke konfetti, tall som teller opp eller animasjon mellom fanene. Alt slås av når iPhone er satt til redusert bevegelse.
+Bare der de forklarer noe eller sparer trykk. Ikke konfetti, tall som teller opp eller animasjon mellom fanene. Alt slås av når telefonen er satt til redusert bevegelse.
+
+- Ark glir opp og kan dras ned. Sider glir inn fra høyre, og sveip fra venstre kant går tilbake. Måneder og uker sveipes. Grafer leses av med fingeren.
+- «Sett fullført» vokser til pausen (`grow`), og pausen synker mens tiden går. En søyle på Oversikt vokser til økten den viser, og krymper tilbake (`openBar`, `closeBar`).
+- Sveip til siden går til forrige eller neste øvelse under en økt.
+- Pluss og minus kan holdes inne, og tallet løper (`REPEAT`).
+- Planlagte økter holdes inne og dras til en annen dag i uka, men ikke til en dag som er over.
+- Øvelser i en fast økt dras i håndtaket til høyre. Med tastatur brukes pil opp og ned.
+- Nye klassenavn må ikke finnes fra før i `css/app.css`. To like navn har ødelagt andre skjermer to ganger.
 
 Appen skal gå glatt (bestemt av Eirik 28. desember 2026):
 
@@ -121,70 +136,103 @@ Appen skal gå glatt (bestemt av Eirik 28. desember 2026):
 
 Bestemt av Eirik 28. desember 2026. Samme utseende, men tilpasset. `<html>` får klassen `ios`, `android` eller `desktop`, og `installed` eller `browser`.
 
-- Android: tilbakeknappen lukker ett lag om gangen, og går til I dag før appen lukkes. Nye lag må inn i `layers()` i `js/back.js`. Ikke eget kantsveip, siden Android har sitt. Apple Watch vises ikke i klokkevalget. Chrome viser sitt eget tilbud om å installere. Mindre luft øverst, siden statuslinja ligger utenfor appen. Tastaturet skyver arkene opp (`interactive-widget`).
+- Android: tilbakeknappen lukker ett lag om gangen, og går til Oversikt før appen lukkes. Nye lag må inn i `layers()` i `js/back.js`. Ikke eget kantsveip, siden Android har sitt. Apple Watch vises ikke i klokkevalget. Chrome viser sitt eget tilbud om å installere. Mindre luft øverst, siden statuslinja ligger utenfor appen. Tastaturet skyver arkene opp (`interactive-widget`).
 - iPhone: kantsveip.
-- Vibrasjon på Android er vurdert og valgt bort.
+- Vibrasjon på Android er vurdert og valgt bort i selve appen. Varselet når pausen er over, kan vibrere.
 
 ## Skjermer og funksjon
 
-Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I denne teksten og i koden heter den første også «I dag» og den siste «Utvikling».
+Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I koden heter den første `idag` og den siste `utvikling`.
 
 **Hjemskjerm:** nye som åpner appen i nettleseren på telefon, møter bare en velkomst som ber dem følge meldingen fra Eirik og åpne Trainr fra hjemskjermen (bestemt av Eirik 28. desember 2026). Stegene står i meldingen, ikke i appen. «Fortsett i nettleseren» slipper dem videre, og da kommer introen. Vises ikke fra hjemskjermen, på PC, eller for dem som er logget inn eller har data i nettleseren (`init` i `js/state.js`). På iPhone har hjemskjermen egen lagring, så man må logge inn på nytt der.
 
 **Intro:** velkomstside med merket, og så fem steg man prøver selv (sett, kalender, ukeplan, løpeform, klokke), med kryss hele veien. Vises én gang per telefon for alle, også dem som alt brukte appen, og kan åpnes igjen fra Bruker med «Gjennomgang av appen». Teksten er kort, helst én setning per steg. Steget om framgang sier at tallene er justert for bakker, varme og puls, som noe positivt, og nevner ikke at de kan avvike fra klokka (bestemt av Eirik 28. desember 2026). Tallene er eksempler og lagres ikke. Klokkespørsmålet kommer etterpå.
 
-**I dag:** denne uka, søvn, stress og siste økter. Ikke fyll på med mer. Forslaget til neste faste økt er fjernet etter ønske fra Eirik. «Vis alle» åpner en liste over alle øktene, med filter på type.
+**Oversikt:** bestemt av Eirik 29. desember 2026. Ikke fyll på med mer. Søvn er tatt bort herfra.
 
-**Kalender:** måned med aktivitetsfigurer per dag, sum av økter, tid og løpte km. Trykk på en dag for å se økter, og på pluss for å etterregistrere (faste økter, tom styrkeøkt, løping, annet). Ikke mulig på datoer fram i tid.
+- Samlet tid øverst, og «4 økter siste 7 dager», som åpner alle øktene.
+- Sju søyler, én per dag, med figur og minutter. Lengden er tiden. Alt over 150 minutter er like høyt, så én lang tur ikke gjør resten små.
+- Under: siste økt i brunt felt, med musklene når det er styrke, og setningen om økten når den har noe å si.
+- Ingen økter siste 7 dager: tom graf med «Ingen økter denne uka», og siste økt under. Ikke vis lengre perioder.
+- Ingen økter i det hele tatt: «Kom i gang» med tre valg.
 
-**Øktdetaljer:** tid, volum, sett, distanse, tempo og puls der det finnes, og notat. Fra Garmin også høydemeter, kadens, belastning, hva økten trente mest, pulssoner (én delt søyle, lysere jo høyere sone) og runder. For løping også temperatur, og tempo på flat vei når det skiller minst 5 sekunder. Det som mangler, vises ikke. Bare starttidspunktet vises, ikke slutten. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes. Navnet kan også endres ved å trykke rett på det.
+**Alle økter:** samme fylte blokker som i Kalender, med dag eller dato til høyre, delt i måneder og med filter på type.
+
+**Kalender:** to visninger, Måned og Uke.
+
+- Måned: aktivitetsfigurer per dag, og sum av økter, tid og løpte km. Trykk på en dag for å se øktene, også de som er planlagt.
+- Uke: én rad per dag. Økter som er gjort, er fylt, og de som er planlagt, har kant.
+- Pluss på en dag etterregistrerer (fast økt, tom styrkeøkt, løping, annet), eller planlegger når dagen ikke har vært.
+
+**Øktdetaljer:** et felt øverst i fargen til typen, med ett stort tall: sett, km eller minutter. For løpeturer ligger pulsen gjennom turen i feltet. Under: tempo, tid, snittpuls, høydemeter, temperatur, kadens, og tempo på flat vei når det skiller minst 5 sekunder. Så notat, pulssoner (én delt søyle, lysere jo høyere sone, med tiden som «2 t 52») og runder som liggende søyler. Det som mangler, vises ikke. Bare starttidspunktet vises, ikke slutten. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes. Navnet kan også endres ved å trykke rett på det.
 
 **Muskler trent:** i øktdetaljene for styrke, også gamle økter. Kroppen forfra og bakfra med tre faste toner: «Aktivert» (under 2 sett), «Trent» (2–3,5) og «Godt trent» (4 eller mer). Ordene er valgt av Eirik 28. desember 2026. Tallene og halve sett vises aldri for brukeren. Ingen liste over musklene under figuren. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. Kommentar til økta er vurdert og lagt bort.
 
 **Navn fra klokka:** «Asker Tennis» vises som «Tennis i Asker» (`titleOf`). Navnet i databasen endres ikke. «På» kommer fra en liste og fra endelser som «-øya». Retter brukeren «i» til «på», gjelder det alle økter fra stedet (`settings` → `*` → `word`). Skriver brukeren et eget navn, ligger navnet fra klokka i `raw`, og kommer tilbake når feltet tømmes.
 
-**Setning etter økten:** øverst i øktdetaljene, og bare når den sier noe tallene ikke viser (bestemt av Eirik 28. desember 2026). Høyst én.
+**Setning om økten:** bare på siste økt på Oversikt, ikke i øktdetaljene, og bare når den sier noe tallene ikke viser (bestemt av Eirik 28. og 29. desember 2026). Høyst én. Den vises ikke når økten er mer enn to dager gammel (`current` i `js/insight.js`). «Fire økter uten framgang» sies ikke når det beste settet er eldre enn tolv uker (`STALE`).
 
 - Styrke: beste sett som bryter en stillstand eller er det beste på minst seks uker, ellers fire økter uten framgang (sies én gang). Vanlig framgang nevnes ikke.
 - Løping: når bakker og varme kostet minst 20 sekunder per km, eller når pulsen var klart høyere enn vanlig for tempoet. Det siste gjelder ikke intervaller. Aldri en påstand om formen ut fra én tur.
 
 «Reps igjen» per sett og «Hvordan føltes økten?» er fjernet (bestemt av Eirik 28. desember 2026). Følelsen ble ikke brukt i noen beregning. Ikke foreslå dem på nytt uten at han spør. Eldre svar (`rir` og `feel`) kan ligge i dataene, men brukes ikke.
 
-**Trening:** ukeplan, faste økter og tom økt. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. En styrkeøkt som ikke er startet fra en fast økt, kan lagres som en fra øktdetaljene, med øvelser, sett og reps. Appen starter uten faste økter (bestemt av Eirik 28. desember 2026). Sletting må bekreftes og rører ikke loggede økter.
+**Trening:** øverst «Start økt», den tydeligste knappen i appen (bestemt av Eirik 29. desember 2026). Den er stor med figur når det ikke finnes faste økter, og en smalere rad når det gjør det. Den starter en tom økt, og skjules mens en økt er i gang. Under: faste økter i brunt felt, med figurene, sett × reps og egen startknapp. Nederst «Øvelser». «Ny fast økt» står øverst til høyre. Faste økter lages, endres og slettes i appen (navn, øvelser, rekkefølge, sett og reps). Sett og reps som er valgt der, gjelder foran forrige gang. Er de ikke valgt, brukes øvelsens standard. En styrkeøkt som ikke er startet fra en fast økt, kan lagres som en fra øktdetaljene. Appen starter uten faste økter (bestemt av Eirik 28. desember 2026). Sletting må bekreftes og rører ikke loggede økter.
 
 **Øvelsesside:** åpnes fra Øvelser, fra listen der man velger øvelse, og fra «Mer» under en økt. Viser musklene («Primært» og «Sekundært»), et råd og historikken, men ikke vekten man tar nå. Rådene skal handle om hvordan øvelsen gjøres eller hva som endrer effekten, aldri generelle beskrivelser. Fordelingen bygger på forskning, se `claude/muskelfordeling.json` i Claude-prosjektet. Alle øvelser kan få eget navn, og søket finner fortsatt det gamle.
 
 **Egne øvelser:** navn, muskler og om de logges med kg, kroppsvekt eller tid. Ligger i `settings` med id `egen-…`. Slettes de, beholder gamle økter navnet. «Brede armhevinger» er tatt ut (`gone`), men finnes for gamle økter.
 
-**Ukeplan:** egen side, åpnes fra Kalender. Én uke om gangen, tolv uker tilbake og åtte fram. Planlegges med pluss på dagen: en fast økt, styrkeøkt, løping eller annet, med valgfri beskrivelse («6 km rolig»). En planlagt økt får hake når en økt av samme type er gjort samme dag. Styrkeøkter i dag kan startes derfra. En tom uke kan fylles med «Kopier uka før». Planen vises ikke på I dag eller i Kalender. «Tung beinøkt dagen før» vises på en hard løpetur når dagen før har en beinøkt, planlagt eller gjort. Tung er minst fem sett for bein eller markløft, uten tåhev, hofteøvelser og kickback. Hard kjennes igjen på teksten (intervall, terskel, langtur, 6 × 800 og lignende). Det er bare et varsel, og ingenting flyttes.
+**Ukeplan:** er Uke i Kalender. Én uke om gangen, tolv uker tilbake og åtte fram. Planlegges med pluss på dagen: en fast økt, styrkeøkt, løping eller annet, med valgfri beskrivelse («6 km rolig»). En planlagt økt får hake når en økt av samme type er gjort samme dag. Styrkeøkter i dag kan startes derfra. En tom uke kan fylles med «Kopier uka før». Planen vises ikke på Oversikt. «Tung beinøkt dagen før» vises på en hard løpetur når dagen før har en beinøkt, planlagt eller gjort. Tung er minst fem sett for bein eller markløft, uten tåhev, hofteøvelser og kickback. Hard kjennes igjen på teksten (intervall, terskel, langtur, 6 × 800 og lignende). Det er bare et varsel, og ingenting flyttes av seg selv.
 
-**Logging:**
+**Logging:** én øvelse om gangen fyller skjermen, med store tall for kg og reps (bestemt av Eirik 29. desember 2026).
 
+- Streken øverst viser alle settene i økten. «Vis alle» åpner lista over øvelsene, med «Legg til øvelse», notat og «Forkast økten».
+- Settene ligger som brikker under knappen, og et fullført sett rettes ved å trykke på det. Nederst står neste øvelse.
+- Pausen fyller skjermen i hovedfargen, med tiden som er igjen og neste sett. «+ 30 sek», «Hopp over» og «Vis sett».
 - Kg og reps er fylt ut fra forrige gang. Forrige resultat vises for hvert sett. Er øvelsen aldri gjort, er vekten tom til den er skrevet inn.
 - Pluss og minus, og mulighet til å skrive tall direkte. Vektsteg per øvelse.
 - Endrer du vekt, følger de neste ufullførte settene med. Reps gjør ikke det.
-- «Sett fullført» starter pausen, som kan hoppes over. Den er 90 sekunder til noe annet er valgt for øvelsen. Lyd når den er over, bare mens appen er åpen (iPhone støtter ikke vibrasjon her).
-- Notatet hører til økten (`note`), ikke øvelsen. Det skrives under øvelsene, i skjemaet for løping og annet, og ved redigering.
+- «Sett fullført» starter pausen. Den er 90 sekunder til noe annet er valgt for øvelsen. Lyd når den er over mens appen er åpen. Ellers kommer et varsel, se «Varsel når pausen er over».
+- Notatet hører til økten (`note`), ikke øvelsen. Det skrives i «Vis alle», i skjemaet for løping og annet, og ved redigering.
 - «Mer» på en øvelse: pausetid, oppvarmingssett, bytt, flytt og fjern. Pausetid hører til øvelsen og synkes (`settings`).
 - Oppvarmingssett (`warm`) teller ikke i volum, 1RM eller antall sett.
 - Skjermen holdes på under økten, til det har gått 30 minutter uten et sett.
 - Etter tre timer spør appen om økten er glemt. Den regnes da som ferdig ett minutt etter siste sett.
 - Sett og øvelser kan legges til og fjernes. Øvelser velges med søk, favoritter og muskelgruppe. I en muskelgruppe står det som ble gjort sist, øverst, og det som aldri er gjort, under. «Bytt øvelse» åpner samme muskelgruppe, med det som ligner mest først blant dem som ikke er gjort. Søk går alltid gjennom alle øvelsene.
 - Favoritter merkes med stjerne i øvelseslista. Startfavorittene står i `program.js`, og det Eirik endrer lagres på brukeren.
-- Øvelser med kroppsvekt logges med reps og ev. ekstra kg, planker i sekunder. De får beste sett og sum i Utvikling i stedet for 1RM og volum.
-- Økten kan minimeres til en linje over menyen mens klokka går.
+- Øvelser med kroppsvekt logges med reps og ev. ekstra kg, planker i sekunder. De får beste sett og sum i Statistikk i stedet for 1RM og volum.
+- Økten kan minimeres til en linje over menyen. I pausen viser linja hvor mye som er igjen.
+- Etterregistrering og redigering bruker skjemaet med alle øvelsene under hverandre.
 - Hvert sett lagres straks. Lukkes appen, fortsetter økten der den var.
 - Tiden regnes fra starttidspunktet, ikke fra en teller som stopper i bakgrunnen.
 - Bare én økt kan være i gang.
 - Appen spør før en økt starter, så den ikke startes ved et feiltrykk.
 - Appen spør før økten avsluttes med ufullførte sett, og før et fullført sett fjernes.
 
-**Utvikling:**
+**Statistikk:**
 
 - Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: «Muskler siste 7 dager», samme figur og ord som etter en økt, men med høyere grenser: «Trent» fra 4 sett og «Godt trent» fra 10 (`WEEK` i `calc.js`). Sju dager i stedet for kalenderuka, som er tom hver mandag.
-- Løping: km, tempo og puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
+- Løping: øverst km siste 7 dager, og tempo og puls som snitt for 4 uker. Graf med km, tempo eller puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. En uke uten løping vises som en strek. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Løpeform, i samme fane (bestemt av Eirik 28. desember 2026): ett kort med 5 km i dag, vanlig tur og én graf. Valgene er «Siste 12 mnd» (standard) og «Året før», og bare én graf vises om gangen. Ikke kalenderår, siden grafen da blir tom i januar. Begge har samme skala. Feltet rundt linja er usikkerheten. Appen skriver ikke «ingen tydelig endring». Under står utgangspunktet, for eksempel «Ut fra puls 160, 8 km, 15 °C».
-- Helse: søvn med faser, stress, skritt, hvilepuls, HRV og VO2-maks. Trender er fjernet, og HRV har eget kort (bestemt av Eirik 28. desember 2026). Kortene kan åpnes og vises per dag i 4 uker, per uke i 3 måneder eller per måned i 1 år (`vital`). Dagen i dag teller ikke i snitt for skritt og stress, siden den ikke er ferdig. Har klokka ikke målt skritt, vises ikke kortet. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
+- Helse (bestemt av Eirik 29. desember 2026): siste natt i et brunt felt øverst, med timer, faser og score. Under: fliser for hvilepuls, HRV, skritt og VO2-maks. Stress vises ikke.
+  - Er siste målte natt mer enn to dager gammel, krymper søvnfeltet til en rad. Kurven i en flis vises bare med minst tre målinger siste 7 dager, og snittet på hvilepuls og HRV bare med minst fem netter på fire uker.
+  - Søvn, hvilepuls, HRV og skritt kan åpnes (`vital`), og vises for 4 uker, 3 måneder eller 1 år. De åpnes med den korteste perioden som har minst tre målinger (`openVital`). Søvn vises som liggende søyler, én per natt, uke eller måned, og netter uten måling er ikke med.
+  - Mangler det målinger over tid, brytes linja, så den aldri viser noe som ikke er målt.
+  - Dagen i dag teller ikke i snittet for skritt, siden den ikke er ferdig. «Hent nå» henter fra Garmin med en gang (høyst én gang i minuttet).
+  - Eirik har brukt klokka lite om natten siden november 2026, så alt i Helse må se riktig ut med få målinger.
+
+## Varsel når pausen er over
+
+Bestemt av Eirik 29. desember 2026. Av til man slår det på under Bruker, og kommer bare når Trainr ikke er åpen. Krever innlogging og nett, og på iPhone at appen er åpnet fra hjemskjermen (iOS 16.4 eller nyere).
+
+- En nettapp kan ikke varsle selv fra bakgrunnen. Forlates appen med mer enn to sekunder igjen av pausen, sender `js/pause.js` tiden som er igjen til `pause_set`. Åpnes appen igjen, avlyses det.
+- `pg_cron` kjører `private.pause_tick` hvert sekund mens noe venter, og jobben sletter seg selv når det er tomt. Den kaller funksjonen `pause`, som krypterer og signerer varselet og sender det til Apple eller Google.
+- Databasen har bare adressen til telefonen (`private.push_devices`) og tidspunktet (`private.pause_alerts`). Varselet sier bare «Pausen er over». Adressen slettes når varselet slås av, ved utlogging, og når Apple eller Google sier at den ikke finnes.
+- iPhone krever at et varsel alltid vises når det er sendt. Derfor avlyses det på serveren, ikke i `sw.js`.
+- Innloggingen fornyes ti minutter før den går ut (`MARGIN` i `js/sync/sync.js`), så beskjeden kan sendes med en gang.
+- Målt på serveren: ett til to sekunder fra pausen er over til Apple har svart. Ikke prøvd på en ekte telefon per 29. desember 2026.
+- Kryptering og signering er dekket av `tests/push.test.js`. Endres funksjonen eller SQL-en, må det legges ut i Supabase på nytt.
 
 ## Beregninger
 
@@ -254,7 +302,7 @@ Token: `POST https://personal.connectapi.garmin.com/personalapitoken-service/per
 
 Stiene er bekreftet mot Garmins egen klient (`garmin/connect-personal-api-python`) og ekte svar 27. desember 2026:
 
-- Stress finnes bare som snitt per dag. Appen viser siste 7 dager i stedet for timegrafen.
+- Stress finnes bare som snitt per dag. Det hentes, men vises ikke i appen.
 - VO2-maks kommer med desimal (`vo2MaxPreciseValue`).
 - Stress, hvilepuls og Body Battery hentes fra dagssammendraget. Manglende verdier kommer som -1, -2 eller tomt.
 - Aktivitetene går tilbake til 2021. Ett år med helsedata er hentet.
@@ -267,7 +315,7 @@ Temperaturen hentes av serveren fra Open-Meteo, bare for Eiriks turer (godkjent 
 
 Runder (`laps`) hentes for løpeturer fra og med 2025, høyst 20 turer per henting. De finnes ikke i API-svarene (`/activity-service/activity/{id}/splits` gir 404), men leses fra øktfilen: `/download-service/files/activity/{id}` gir en zip med en FIT-fil, som `fit.js` leser (dekket av `tests/fit.test.js`).
 
-Dette ligger i `garmin_raw`, men brukes ikke: steglengde, watt, raskeste 1, 5 og 10 km, leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, etasjer og intensitetsminutter. Søvn og HRV manglet etter 12. november 2026 da dette ble sjekket 27. desember, så det er lite å bygge på der ennå.
+Dette ligger i `garmin_raw`, men brukes ikke: steglengde, watt, raskeste 1, 5 og 10 km, leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, etasjer og intensitetsminutter. Søvn og HRV finnes for 138 netter det siste året, men bare én de siste 30 dagene (sjekket 29. desember 2026), så det er lite å bygge på der ennå.
 
 Slik henger det sammen: `supabase/functions/garmin` henter og oversetter (`map.js`, dekket av `tests/garmin.test.js`). `pg_cron` kaller den hver time på dagtid, og appen ber om henting når den åpnes, og jevnlig mens den står åpen, når det er over 5 minutter siden sist (endret fra 30 den 29. desember 2026). En henting tar rundt 4 sekunder. Tallene er aldri nyere enn det klokka sist sendte til Garmin Connect. Endres funksjonen, må den legges ut i Supabase på nytt.
 
@@ -283,7 +331,7 @@ Regler for henting:
 
 ## Status
 
-Ferdig: appen på telefonen, Supabase med innlogging og synk, Garmin for Eirik, og klokker for andre brukere. Nå: teste Garmin-nøkkel på iPhone, registrere Trainr hos Polar og WHOOP, og finpuss etter at Eirik har brukt appen på ekte økter.
+Ferdig: appen på telefonen, Supabase med innlogging og synk, Garmin for Eirik, klokker for andre brukere, ny layout og bevegelser, og varsel når pausen er over. Nå: prøve varselet og bevegelsene på ekte telefoner, teste Garmin-nøkkel på iPhone, registrere Trainr hos Polar og WHOOP, og finpuss etter at Eirik har brukt appen på ekte økter.
 
 ## Treneren
 
@@ -301,6 +349,6 @@ Skal være god på både løping og styrke, og gi råd som bygger på Eiriks egn
 ## Når noe er ferdig
 
 - Bygg og tester går gjennom.
-- Skjermen er sett på i 390 × 844, og passer med resten av appen.
-- Det er trykket gjennom, også med tomme data, lange navn og uten nett.
+- Skjermen er sett på i 390 × 844 og på små skjermer (320 px), og passer med resten av appen, også i farger. Andre skjermer som deler kode eller klasser, er også sett på.
+- Det er trykket gjennom, også med tomme, få og gamle data, lange navn og uten nett.
 - Endringen er publisert, og Eirik får lenken og én setning om hva han bør teste.
