@@ -104,7 +104,7 @@ Valgt av Eirik 27. desember 2026, i stedet for mono. Moderne, minimalistisk og b
 - Ta hensyn til trygge soner øverst og nederst på iPhone.
 - Ingen av nettleserens egne effekter: ingen firkantet ramme, blå markering eller hvite flater. Aktivt felt får tynn kant i hovedfargen, aktivt tall får hovedfargen.
 - Trykk utenfor et ark eller et spørsmål er det samme som lukkeknappen. Er tastaturet oppe, lukkes bare det først.
-- Tall skrives på norsk: 82,5 kg, 2 480 kg. Enheter har små bokstaver (6 t 48 min), unntatt BPM.
+- Tall skrives på norsk: 82,5 kg, 2 480 kg. Enheter har små bokstaver (6 t 48 min), unntatt BPM. Er timer og minutter et stort tall, har de store tall og små enheter, likt overalt (`bigMins` i `js/views/ui.js`).
 - Personvernsiden holdes kort. De færreste leser den, så det brukerne trenger å vite, skal stå i appen.
 
 ### Ikoner
@@ -164,7 +164,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I ko
 - Uke: én rad per dag. Økter som er gjort, er fylt, og de som er planlagt, har kant.
 - Pluss på en dag etterregistrerer (fast økt, tom styrkeøkt, løping, annet), eller planlegger når dagen ikke har vært.
 
-**Øktdetaljer:** et felt øverst i fargen til typen, med ett stort tall: sett, km eller minutter. For løpeturer ligger pulsen gjennom turen i feltet. Under: tempo, tid, snittpuls, høydemeter, temperatur, kadens, og tempo på flat vei når det skiller minst 5 sekunder. Så notat, pulssoner (én delt søyle, lysere jo høyere sone, med tiden som «2 t 52») og runder som liggende søyler. Det som mangler, vises ikke. Bare starttidspunktet vises, ikke slutten. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes. Navnet kan også endres ved å trykke rett på det.
+**Øktdetaljer:** et felt øverst i fargen til typen, med ett stort tall: sett, km eller minutter. For løpeturer ligger pulsen gjennom turen i feltet. Under: tempo, tid, snittpuls, høydemeter, temperatur, kadens, og tempo på flat vei når det skiller minst 5 sekunder. Så notat, pulssoner (én delt søyle, lysere jo høyere sone, med tiden som «2 t 52») og runder som liggende søyler. Det som mangler, vises ikke. Bare starttidspunktet vises, ikke slutten, og det står ikke at en økt er logget manuelt. Kan redigeres (også navn og dato) og slettes, og sletting må bekreftes. Navnet kan også endres ved å trykke rett på det.
 
 **Muskler trent:** i øktdetaljene for styrke, også gamle økter. Kroppen forfra og bakfra med tre faste toner: «Aktivert» (under 2 sett), «Trent» (2–3,5) og «Godt trent» (4 eller mer). Ordene er valgt av Eirik 28. desember 2026. Tallene og halve sett vises aldri for brukeren. Ingen liste over musklene under figuren. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. Kommentar til økta er vurdert og lagt bort.
 
@@ -213,7 +213,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I ko
 **Statistikk:**
 
 - Styrke: siste resultat, beregnet 1RM, volum, graf (4 uker, 3 måneder, 1 år) og historikk per øvelse. Øvelsen som ble trent sist, står først. Under: «Muskler siste 7 dager», samme figur og ord som etter en økt, men med høyere grenser: «Trent» fra 4 sett og «Godt trent» fra 10 (`WEEK` i `calc.js`). Sju dager i stedet for kalenderuka, som er tom hver mandag.
-- Løping: øverst km siste 7 dager, og tempo og puls som snitt for 4 uker. Graf med km, tempo eller puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. En uke uten løping vises som en strek. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
+- Løping: øverst bare km og antall turer siste 7 dager. Tempo og puls vises ikke som egne tall, bare i grafen (bestemt av Eirik 29. desember 2026). Graf med km, tempo eller puls per uke (3 mnd, 6 mnd, 1 år), og siste turer. En uke uten løping vises som en strek. Tempo er samlet tid delt på samlet distanse, og raskere vises høyere oppe. Under grafen: tid i pulssoner for løpeturene siste fire uker.
 - Løpeform, i samme fane (bestemt av Eirik 28. desember 2026): ett kort med 5 km i dag, vanlig tur og én graf. Valgene er «Siste 12 mnd» (standard) og «Året før», og bare én graf vises om gangen. Ikke kalenderår, siden grafen da blir tom i januar. Begge har samme skala. Feltet rundt linja er usikkerheten. Appen skriver ikke «ingen tydelig endring». Under står utgangspunktet, for eksempel «Ut fra puls 160, 8 km, 15 °C».
 - Helse (bestemt av Eirik 29. desember 2026): siste natt i et brunt felt øverst, med timer, faser og score. Under: fliser for hvilepuls, HRV, skritt og VO2-maks. Stress vises ikke.
   - Er siste målte natt mer enn to dager gammel, krymper søvnfeltet til en rad. Kurven i en flis vises bare med minst tre målinger siste 7 dager, og snittet på hvilepuls og HRV bare med minst fem netter på fire uker.
@@ -224,7 +224,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I ko
 
 ## Varsel når pausen er over
 
-Bestemt av Eirik 29. desember 2026. Av til man slår det på under Bruker, og kommer bare når Trainr ikke er åpen. Krever innlogging og nett, og på iPhone at appen er åpnet fra hjemskjermen (iOS 16.4 eller nyere).
+Bestemt av Eirik 29. desember 2026. Av til man slår det på, og kommer bare når Trainr ikke er åpen. Appen spør én gang per telefon når man er logget inn, også hos dem som alt hadde bruker (`offerPauseAlert`). Spørsmålet kommer etter klokke og vær, aldri under en økt, og ikke på PC eller der varsler ikke virker. Etterpå endres det under Bruker. Krever innlogging og nett, og på iPhone at appen er åpnet fra hjemskjermen (iOS 16.4 eller nyere).
 
 - En nettapp kan ikke varsle selv fra bakgrunnen. Forlates appen med mer enn to sekunder igjen av pausen, sender `js/pause.js` tiden som er igjen til `pause_set`. Åpnes appen igjen, avlyses det.
 - `pg_cron` kjører `private.pause_tick` hvert sekund mens noe venter, og jobben sletter seg selv når det er tomt. Den kaller funksjonen `pause`, som krypterer og signerer varselet og sender det til Apple eller Google.
@@ -273,14 +273,15 @@ Bestemt av Eirik 28. desember 2026. Garmin tillater ikke kall fra nettlesere, og
 - Garmin-nøkkelen lages bare på Garmins nettside, ikke i Garmin-appen. Veiledningen sier det i første steg, og viser veien videre hvis man havner på forsiden etter innlogging, fordi en bruker strevde med å finne den.
 - Garmin: `garmin-tunnel` (WebSocket) sender bytes til `personal.connectapi.garmin.com` og ingen andre steder, bare for innloggede. Telefonen gjør TLS 1.3 selv (`tls.js`) og kontrollerer sertifikatet mot GTS Root R4 og R1. Bytter Garmin sertifikatutsteder, stopper henting til `ROOTS` i `tunnel.js` er oppdatert.
 - Polar og WHOOP: OAuth. `klokke` bytter koden i tilgang og henter data, men lagrer og logger ingenting. Tilgangen ligger på telefonen. Hemmeligheter i Supabase: `POLAR_CLIENT_ID`, `POLAR_CLIENT_SECRET`, `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET`. Mangler de, viser knappen «Kommer snart». Adressen for retur er `https://eirikryssdalsnes.github.io/Trainr/`. WHOOP tillater ti brukere uten godkjenning.
-- Polar er bygget ferdig, men stengt med `CLOSED` i `js/watch/watch.js` (bestemt av Eirik 28. desember 2026). Brukere med Polar ser «Kommer snart». Før det åpnes, må det prøves med en ekte Polar-bruker. Fra hver nye økt hentes puls gjennom økten, høyde, distanse, kadens og startsted. Bakkejustert tempo regnes ut fra høyden (Minetti 2002). Ruten stopper på serveren, og telefonen får bare avrundet startsted.
-- Polar gir bare økter lastet opp etter tilkobling, og ikke eldre enn 30 dager. Polar skal nevnes som kilde i øktdetaljene.
+- Polar er åpen for alle (bestemt av Eirik 28. desember 2026). Skal en klokke stenges, legges den i `CLOSED` i `js/watch/watch.js`, og da står det «Kommer snart».
+- Polar hentes med Polars nye løsning, v4 (`polar4`). Første gang hentes øktene bakover til det har vært tomt i omtrent et år. Puls gjennom økten, høyde, kadens og runder tar ett kall per dag, og fylles på litt etter litt: løpeturer fra de siste tre årene, andre økter fra de siste 60 dagene. Bakkejustert tempo regnes ut fra høyden (Minetti 2002). Ruten stopper på serveren, og telefonen får bare avrundet startsted. Skritt hentes ikke.
+- Den som koblet til Polar på den gamle måten, får bare økter synket etter tilkoblingen, og ser «Koble til på nytt» under Klokke. Polar skal nevnes som kilde i øktdetaljene.
 - Apple Watch: kan ikke hentes av en nettapp. Veiledningen viser manuell logging.
 - Hentes når appen åpnes, og jevnlig mens den står åpen, når det er over 5 minutter siden sist (bestemt av Eirik 29. desember 2026), eller med «Hent nå». Mens en økt er i gang, er grensen 30 minutter. Første gang fra Garmin: ett år helsedata og alle økter.
 - Øktene lagres i `records` som vanlig, med `source` garmin, polar eller whoop. `garminActivityId` er da et fast tall laget av id-en hos Polar eller WHOOP.
 - Klokkevalget (`watch`) synkes. Nøkkel, tilgang og helsedata gjør det ikke, og slettes når en annen bruker logger inn på telefonen.
 
-En bruker koblet til Garmin fra mobilen 28. desember 2026, og det virket. Ikke testet per samme dato: ekte innlogging hos Polar og WHOOP, Garmin-nøkkel på iPhone, og appen på en ekte Android-telefon.
+En bruker koblet til Garmin fra mobilen 28. desember 2026, og en annen koblet til Polar samme dag og fikk økter tilbake til 2018. Begge virket. Ikke testet per 29. desember 2026: ekte innlogging hos WHOOP, Garmin-nøkkel på iPhone, og appen på en ekte Android-telefon.
 
 ## Garmin Personal API
 
@@ -331,7 +332,7 @@ Regler for henting:
 
 ## Status
 
-Ferdig: appen på telefonen, Supabase med innlogging og synk, Garmin for Eirik, klokker for andre brukere, ny layout og bevegelser, og varsel når pausen er over. Nå: prøve varselet og bevegelsene på ekte telefoner, teste Garmin-nøkkel på iPhone, registrere Trainr hos Polar og WHOOP, og finpuss etter at Eirik har brukt appen på ekte økter.
+Ferdig: appen på telefonen, Supabase med innlogging og synk, Garmin for Eirik, klokker for andre brukere, ny layout og bevegelser, og varsel når pausen er over. Nå: prøve varselet og bevegelsene på ekte telefoner, teste Garmin-nøkkel på iPhone, registrere Trainr hos WHOOP, og finpuss etter at Eirik har brukt appen på ekte økter.
 
 ## Treneren
 
