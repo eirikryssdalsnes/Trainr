@@ -23,6 +23,8 @@ export const MUSCLE = {
 };
 /** Gruppa i øvelseslista hver muskel hører til. @type {Record<string, string>} */
 export const GROUP = { bryst: 'Bryst', fremreskulder: 'Skuldre', sideskulder: 'Skuldre', bakreskulder: 'Skuldre', biceps: 'Biceps', triceps: 'Triceps', underarm: 'Biceps', bredrygg: 'Rygg', ovrerygg: 'Rygg', korsrygg: 'Rygg', mage: 'Mage', skramage: 'Mage', sete: 'Bein', forside: 'Bein', bakside: 'Bein', innside: 'Bein', legger: 'Bein' };
+/** Muskler som trekker motsatt vei. Brukes til å foreslå øvelser i et supersett. @type {Record<string, string[]>} */
+export const OPPOSITE = { bryst: ['ovrerygg', 'bredrygg', 'bakreskulder'], ovrerygg: ['bryst'], bredrygg: ['bryst', 'fremreskulder', 'sideskulder'], fremreskulder: ['bredrygg', 'bakreskulder'], sideskulder: ['bredrygg'], bakreskulder: ['bryst', 'fremreskulder'], biceps: ['triceps'], triceps: ['biceps'], forside: ['bakside'], bakside: ['forside'], mage: ['korsrygg'], korsrygg: ['mage'] };
 const w = (/** @type {string} */ main, /** @type {string} */ help, /** @type {string} */ tip) => ({ main: main.split(' ').filter(Boolean), help: help.split(' ').filter(Boolean), tip });
 /** @type {Record<string, Work>} */
 export const WORK = {

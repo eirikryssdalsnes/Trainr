@@ -1,10 +1,11 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { S, activeTemplates, canKeep, titleOf, currentOf, isFavorite, live, nextExercise, planClashes, planOf, restOf, shownExercise, templateIcon, validTemplate, validForm, validSet } from '../state.js';
+import { S, activeTemplates, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
 import { lapBars, lastDone, previous, suggest, working } from '../calc.js';
+import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
 import { MONTHS, dayDate, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
-import { EXERCISES, MUSCLES, choices, exercise, likeness, matches, shortName } from '../data/program.js';
+import { EXERCISES, MUSCLES, choices, contrast, exercise, likeness, matches, shortName } from '../data/program.js';
 import { clock, pace, parse } from '../format.js';
 import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, minutesOf, noteField, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
 import { trained } from './exercise.js';
@@ -46,7 +47,7 @@ export function detail() {
   <div class="hero-t"><h1><button data-act="rename:workout:${w.id}" aria-label="${esc(titleOf(w))}. Trykk for å endre navnet">${esc(titleOf(w))}</button></h1><div>${dayDate(w.date, S.today)}${from ? ` ${from}` : ''}${origin}</div></div>
   <div class="hero-n"><div><b>${unit === 'min' ? bigMins(minutesOf(w), 100) : `${big}<small>${unit}</small>`}</b>${st && n ? `<span>${n} ${n === 1 ? 'øvelse' : 'øvelser'} på ${mins(minutesOf(w))}</span>` : ''}</div>${w.type === 'lop' ? '' : pic(workoutIcon(w), 100)}</div>${curve}</div>
   ${stats.length ? `<div class="d-stats">${stats.join('')}</div>` : ''}
-  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && n ? `${trained(w)}<div><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}</div>`;
+  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && n ? `${trained(w)}<div><h2>Øvelser</h2>${w.exercises.map((e, i) => `<div class="ex-line d${placeOf(w.exercises, i) === 2 ? ' ss-b' : ''}">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}</div>`;
 }
 
 const TYPES = [['alle', 'Alle'], ['styrke', 'Styrke'], ['lop', 'Løping'], ['annet', 'Annet']];
@@ -85,6 +86,8 @@ function own() {
 
 /** Et stort tall med pluss og minus. Teksten bak feltet holder bredden, så enheten står rett ved siden av. @param {'kg'|'reps'} f @param {number} i @param {number} j @param {string|number} v @param {string} unit @param {string} label @param {[string, string]} says */
 const bigNum = (f, i, j, v, unit, label, says) => { const t = String(v) || '–', n = t.length; return `<div class="bn${n > 5 ? ' l6' : n > 4 ? ' l5' : ''}"><button class="step" data-act="step:${f}:${i}:${j}:-1" aria-label="${says[0]}">${line(D.minus, 26)}</button><div class="bn-v"><span class="bn-f"><span aria-hidden="true">${esc(t)}</span><input data-input="${f}:${i}:${j}" aria-label="${label}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="–" value="${esc(v)}"></span><small>${unit}</small></div><button class="step" data-act="step:${f}:${i}:${j}:1" aria-label="${says[1]}">${line(D.plus, 26)}</button></div>`; };
+/** Ny vektrekord, i pausen etter settet. @param {import('../state.js').Session} s @param {string} id øvelsen som står øverst */
+const record = (s, id) => { const r = s.rec; return r ? `<div class="ss-rec"><b>Ny rekord, ${num(r.kg)} kg</b><i>${r.id === id ? `${num(r.up)} kg mer enn ${longDate(r.date, S.today)}` : `${esc(shortName(r.id))}, opp ${num(r.up)} kg`}</i></div>` : ''; };
 /** Økten mens den er i gang: én øvelse om gangen, og pausen mellom settene. */
 function focus() {
   const s = S.session; if (!s) return '';
@@ -99,23 +102,25 @@ function focus() {
   const title = (/** @type {string} */ sub, /** @type {string} */ right) => `<div class="fx-h"><div class="grow"><h1>${esc(shortName(e.id))}</h1><div>${sub}</div></div>${right}</div>`;
   if (rest && j >= 0) {
     const left = Math.min(1, (s.restUntil - Date.now()) / (s.restMs || 90000)), fresh = !e.sets.some((q) => q.done), sec = Math.ceil((s.restUntil - Date.now()) / 1000);
-    const text = `<div class="ps-t"><b class="${sec >= 600 ? 'long' : ''}" data-rest>${clock(sec)}</b><span>${e.sets[j].warm ? 'Oppvarming' : 'Neste sett'}</span><strong>${show2(e.sets[j])}</strong></div>`;
+    const text = `<div class="ps-t${s.rec ? ' ss-t' : ''}"><b class="${sec >= 600 ? 'long' : ''}" data-rest>${clock(sec)}</b><span>${e.sets[j].warm ? 'Oppvarming' : 'Neste sett'}</span><strong>${show2(e.sets[j])}</strong>${record(s, e.id)}</div>`;
     return wrap(`${bar}${title(fresh ? 'Neste øvelse' : `${n} av ${real.length} sett gjort`, '<button class="pill" data-act="peek">Vis sett</button>')}
     <div class="ps" data-key="pause">${text}<div class="ps-f" data-fall style="transform:translateY(${((1 - left) * 100).toFixed(2)}%)" aria-hidden="true"><div class="ps-c" data-hold style="transform:translateY(${((left - 1) * 100).toFixed(2)}%)">${text}</div></div><div class="ps-b"><button data-act="rest-more">+ 30 sek</button><button data-act="skip">Hopp over</button></div></div>`);
   }
   const old = j < 0 ? null : p?.sets.filter((o) => !o.warm === !e.sets[j].warm)[nth(j)];
   const chips = `<div class="fc${e.sets.some((q) => show2(q).replace(' kg', '').length > 9) ? ' tight' : ''} n${Math.min(5, Math.max(4, e.sets.length <= 5 ? e.sets.length : 4))}">${e.sets.map((q, k) => { const l = `<span class="fc-n">${q.done ? line(D.check, 13, 4) : ''}${q.warm ? 'Oppv.' : nth(k) + 1}</span><b>${show2(q).replace(' kg', '').replace(' reps', '')}</b>`; return q.done ? `<button class="ok${S.justDone === `${i}:${k}` ? ' just' : ''}" data-key="c${k}" data-act="set:${i}:${k}" aria-label="${name(k)}, ${show2(q)}. Trykk for å rette">${l}</button>` : `<div class="${k === j ? 'on' : ''}" data-key="c${k}">${l}</div>`; }).join('')}</div>`;
-  const mid = j < 0 ? `<div class="fx-m"><div class="fx-none">${all ? 'Alle sett er gjort' : 'Øvelsen er ferdig'}</div></div>${all ? '<button class="main big" data-act="finish">Fullfør økten</button>' : `<button class="main big" data-act="go:${next}">Neste øvelse</button>`}`
+  const mid = j < 0 ? `<div class="fx-m"><div class="fx-none">${all ? 'Alle sett er gjort' : 'Øvelsen er ferdig'}</div>${all ? record(s, e.id) : ''}</div>${all ? '<button class="main big" data-act="finish">Fullfør økten</button>' : `<button class="main big" data-act="go:${next}">Neste øvelse</button>`}`
     : `<div class="fx-m">${time ? '' : bigNum('kg', i, j, show(e.sets[j].kg), x.kind ? 'ekstra kg' : 'kg', x.kind ? 'Ekstra kg' : 'Kg', ['Mindre vekt', 'Mer vekt'])}${bigNum('reps', i, j, show(e.sets[j].reps), time ? 'sek' : 'reps', time ? 'Sekunder' : 'Reps', time ? ['Kortere tid', 'Lengre tid'] : ['Færre reps', 'Flere reps'])}</div><button class="main big" data-act="done:${i}:${j}"${validSet(e.sets[j]) ? '' : ' disabled'}>${name(j)} fullført</button>`;
+  // I et supersett står den andre øvelsen nederst, så lenge den har sett igjen.
+  const mate = partnerOf(list, i), then = j >= 0 && next === mate ? turn(list, i, j) : null;
   const foot = resting ? `<button class="rest" data-act="peek" aria-label="Vis pausen"><i data-rest-line style="transform:scaleX(${Math.min(1, (s.restUntil - Date.now()) / (s.restMs || 90000)).toFixed(4)})"></i><span>Pause</span><b data-rest>${clock(Math.ceil((s.restUntil - Date.now()) / 1000))}</b></button>`
-    : next >= 0 && j >= 0 ? `<button class="nx" data-act="go:${next}">${pic(I[list[next].id], 40)}<span class="grow"><span>Neste øvelse</span><b>${esc(shortName(list[next].id))}</b></span><span>${working(list[next].sets).filter((q) => !q.done).length} sett</span></button>` : `<button class="nx" data-act="picker"><span class="nx-p">${line(D.plus, 22)}</span><b class="grow">Legg til øvelse</b></button>`;
+    : next >= 0 && j >= 0 ? `<button class="nx" data-act="go:${next}">${pic(I[list[next].id], 40)}<span class="grow"><span>${next === mate ? 'Supersett' : 'Neste øvelse'}</span><b>${esc(shortName(list[next].id))}</b></span><span>${next !== mate ? `${working(list[next].sets).filter((q) => !q.done).length} sett` : then?.to !== mate ? '' : then.rest ? 'Etter pausen' : 'Uten pause'}</span></button>` : `<button class="nx" data-act="picker"><span class="nx-p">${line(D.plus, 22)}</span><b class="grow">Legg til øvelse</b></button>`;
   return wrap(`${bar}<div class="fx${S.exDir > 0 ? ' in-r' : S.exDir < 0 ? ' in-l' : ''}" data-key="x${i}" data-steps="${(i < list.length - 1 ? 1 : 0) + (i ? 2 : 0)}">${title(j < 0 ? `${real.length} sett gjort` : old ? `Forrige gang: ${setsText([old], x.kind)}` : e.sets[j].warm ? 'Oppvarming' : p ? 'Ikke gjort sist' : 'Ikke gjort før', pic(I[e.id], 84))}
   ${mid}${chips}<div class="two6 three"><button class="txt" data-act="add-set:${i}">Legg til sett</button><button class="txt dim2" data-act="rem-set:${i}">${e.sets.length > 1 ? 'Fjern sett' : 'Fjern øvelse'}</button><button class="txt dim2" data-act="more:${i}" aria-label="Mer om ${esc(x.name)}">Mer</button></div></div>${foot}`);
 }
 /** Hele økten: gå til en øvelse, legg til flere, og skriv notat. */
 function whole() {
   const s = S.session; if (!s) return ''; const at = shownExercise(s), sum = (/** @type {boolean} */ d) => s.exercises.reduce((a, e) => a + working(e.sets).filter((q) => !d || q.done).length, 0);
-  return sheet(esc(s.name), `${sum(true)} av ${sum(false)} sett gjort`, 'over-close', `<div class="acts wh">${s.exercises.map((e, i) => { const r = working(e.sets), n = r.filter((q) => q.done).length; return `<button class="${i === at ? 'on' : ''}" data-act="go:${i}">${pic(I[e.id], 38)}<span class="grow">${esc(shortName(e.id))}</span><span class="${n === r.length ? 'all' : ''}">${n}/${r.length}</span></button>`; }).join('')}</div><button class="wide" data-act="picker">Legg til øvelse</button>${noteField('note', s.note)}<button class="danger" data-act="discard">Forkast økten</button>`, 'form');
+  return sheet(esc(s.name), `${sum(true)} av ${sum(false)} sett gjort`, 'over-close', `<div class="acts wh">${s.exercises.map((e, i) => { const r = working(e.sets), n = r.filter((q) => q.done).length; return `<button class="${i === at ? 'on' : ''}${placeOf(s.exercises, i) === 2 ? ' ss-b' : ''}" data-act="go:${i}">${pic(I[e.id], 38)}<span class="grow">${esc(shortName(e.id))}</span><span class="${n === r.length ? 'all' : ''}">${n}/${r.length}</span></button>`; }).join('')}</div><button class="wide" data-act="picker">Legg til øvelse</button>${noteField('note', s.note)}<button class="danger" data-act="discard">Forkast økten</button>`, 'form');
 }
 export function logging() {
   if (!S.draft && live()) return focus();
@@ -148,21 +153,24 @@ export function template() {
   const t = S.tpl; if (!t) return '';
   return `<div class="full log rise" data-key="tpl"${t.dirty ? '' : ' data-exit="tpl-close"'}><div class="bar44">${round('tpl-close', 'Lukk', D.close, 's2')}<div class="mid t17">${t.id ? 'Rediger fast økt' : 'Ny fast økt'}</div><button class="round ac" data-act="tpl-save" aria-label="Lagre"${validTemplate() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
   <div class="log-body"><label class="name">Navn<input data-input="tpl-name" maxlength="30" autocomplete="off" enterkeyhint="done" value="${esc(t.name)}"></label>
-  ${t.exercises.length ? `<div class="ex tpl-ex">${t.exercises.map((id, i) => `<div class="tpl-i" data-sort="${i}" data-key="${id}-${t.exercises.slice(0, i).filter((x) => x === id).length}"><div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(exercise(id).name)}</span><button class="step" data-act="tpl-drop:${i}" aria-label="Fjern ${esc(exercise(id).name)}">${line(D.close)}</button>${t.exercises.length > 1 ? `<button class="grab" data-grab aria-label="Flytt ${esc(exercise(id).name)}. Dra, eller bruk pil opp og ned">${line('M4 8.500h16M4 15.500h16', 22, 2.4)}</button>` : ''}</div>${plan(t, id, i)}</div>`).join('')}</div>` : ''}
-  <button class="add-ex" data-act="picker">Legg til øvelse</button>${t.id ? '<button class="danger" data-act="tpl-delete">Slett fast økt</button>' : ''}</div></div>`;
+  ${t.exercises.length ? `<div class="ex tpl-ex">${t.exercises.map((id, i) => { const two = pairOf(t.pairs, id); return `<div class="tpl-i${two?.[1] === id ? ' ss-j' : ''}" data-sort="${i}" data-key="${id}-${t.exercises.slice(0, i).filter((x) => x === id).length}">${two?.[0] === id ? `<div class="ss-h"><span>Supersett</span><button class="txt" data-act="tpl-unpair:${id}">Løs opp</button></div>` : ''}<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(exercise(id).name)}</span><button class="step" data-act="tpl-drop:${i}" aria-label="Fjern ${esc(exercise(id).name)}">${line(D.close)}</button>${t.exercises.length > 1 ? `<button class="grab" data-grab aria-label="Flytt ${esc(exercise(id).name)}. Dra, eller bruk pil opp og ned">${line('M4 8.500h16M4 15.500h16', 22, 2.4)}</button>` : ''}</div>${plan(t, id, i)}</div>`; }).join('')}</div>` : ''}
+  <button class="add-ex" data-act="picker">Legg til øvelse</button>${freeToPair().length > 1 ? '<button class="add-ex" data-act="pair">Lag supersett</button>' : ''}${t.id ? '<button class="danger" data-act="tpl-delete">Slett fast økt</button>' : ''}</div></div>`;
 }
 
 export function picker() {
   const b = live(), chosen = S.lifts ? [] : S.tpl ? S.tpl.exercises : b?.exercises.map((e) => e.id); if (!chosen || !S.picking) return '';
   // Søk går gjennom alle øvelsene, så ingenting ser ut til å mangle. Den valgte muskelgruppa kommer først.
-  const q = S.query.trim(), fav = S.muscle === 'Favoritter', from = S.swap !== null ? b?.exercises[S.swap]?.id : undefined, done = lastDone(S.log), one = !q && MUSCLES.includes(S.muscle);
+  const q = S.query.trim(), fav = S.muscle === 'Favoritter', from = S.swap !== null ? b?.exercises[S.swap]?.id : undefined, first = S.pairPick !== null ? b?.exercises[S.pairPick]?.id : undefined, done = lastDone(S.log), one = !q && MUSCLES.includes(S.muscle);
   const hits = choices().filter((id) => !chosen.includes(id) && (!!q || S.muscle === 'Alle' || (fav ? isFavorite(id) : exercise(id).muscle === S.muscle)) && matches(id, q));
   const row = (/** @type {string} */ id) => { const on = isFavorite(id), n = esc(exercise(id).name), last = one && done.get(id); return `<div class="f-row"><button class="f-pick" data-act="pick:${id}"><span class="sq">${pic(I[id], 38)}</span><span class="grow f-n">${n}${last ? `<span class="s14">${when(last, S.today)}</span>` : ''}</span></button><button class="star more" data-act="page:${id}" aria-label="Om ${n}">${line('M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 0 0 0-17M12 11v5M12 7.800v.01', 22, 1.9)}</button><button class="star${on ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${on}" aria-label="Favoritt: ${n}">${line(STAR, 24, 1.9)}</button></div>`; };
   // I én muskelgruppe står det som er gjort sist, øverst. Under kommer det som aldri er gjort, likest først når noe byttes ut.
-  const sorted = one ? suggest(hits, done, from ? (id) => likeness(id, from) : undefined) : [], was = sorted.filter((id) => done.has(id)), never = sorted.filter((id) => !done.has(id));
+  const sorted = one ? suggest(hits, done, from ? (id) => likeness(id, from) : undefined) : [];
+  // I et supersett kommer det som passer best sammen, først.
+  if (first) sorted.sort((a, c) => contrast(first, c) - contrast(first, a));
+  const was = sorted.filter((id) => done.has(id)), never = sorted.filter((id) => !done.has(id));
   const part = (/** @type {string} */ title, /** @type {string[]} */ l) => (l.length ? `<h3>${title}</h3>${l.map(row).join('')}` : '');
   const groups = one ? part('Gjort før', was) + part(was.length ? 'Ikke gjort før' : S.muscle, never) : [...new Set([...MUSCLES.filter((m) => m === S.muscle), ...MUSCLES, ''])].map((m) => part(m || 'Annet', hits.filter((id) => (exercise(id).muscle || '') === m))).join('');
-  const title = S.lifts ? 'Favoritter' : from ? `Bytt ut ${esc(shortName(from))}` : 'Velg øvelse';
+  const title = S.lifts ? 'Favoritter' : from ? `Bytt ut ${esc(shortName(from))}` : first ? 'Velg til supersett' : 'Velg øvelse';
   return `<div class="full pick" data-outside="close-picker"><div class="pick-in" data-close="close-picker" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar44 p">${round('close-picker', 'Lukk', D.close, 's3')}<span class="mid t17">${title}</span></div>
   <div class="search"><input data-input="query" type="search" aria-label="Søk etter øvelse" placeholder="Søk" autocomplete="off" enterkeyhint="search" value="${esc(S.query)}"></div>
   <div class="chips">${[...(S.lifts ? [] : ['Favoritter']), 'Alle', ...MUSCLES].map((m) => `<button class="chip${m === S.muscle ? ' on' : ''}" data-act="muscle:${m}" aria-pressed="${m === S.muscle}">${m}</button>`).join('')}</div>
@@ -172,11 +180,18 @@ export function picker() {
 /** Valg for én øvelse i økten. */
 function more() {
   const b = live(), i = S.more, e = b && i !== null ? b.exercises[i] : null; if (!b || !e || i === null) return '';
-  const rest = restOf(e.id), btn = (/** @type {string} */ act, /** @type {string} */ l, off = false) => `<button data-act="${act}"${off ? ' disabled' : ''}>${l}</button>`;
+  const rest = pauseOf(b.exercises, i), two = partnerOf(b.exercises, i) >= 0, btn = (/** @type {string} */ act, /** @type {string} */ l, off = false) => `<button data-act="${act}"${off ? ' disabled' : ''}>${l}</button>`;
   return sheet(esc(shortName(e.id)), `Øvelse ${i + 1} av ${b.exercises.length}`, 'close-more', `${S.draft ? '' : `<div class="opt rest-set"><b class="grow">Pause</b><button class="step" data-act="rest:-1" aria-label="Kortere pause">${line(D.minus)}</button><span>${rest ? clock(rest) : 'Ingen'}</span><button class="step" data-act="rest:1" aria-label="Lengre pause">${line(D.plus)}</button></div>`}
-  <div class="acts">${btn('page:' + e.id, 'Om øvelsen')}${btn('warm-add', 'Legg til oppvarmingssett')}${e.sets.some((s) => s.warm) && e.sets.length > 1 ? btn('warm-drop', 'Fjern oppvarmingssett') : ''}${btn('swap', 'Bytt øvelse')}${btn('move:-1', 'Flytt opp', !i)}${btn('move:1', 'Flytt ned', i === b.exercises.length - 1)}</div><button class="danger" data-act="drop-exercise">Fjern øvelse</button>`, 'form');
+  <div class="acts">${btn('page:' + e.id, 'Om øvelsen')}${btn('warm-add', 'Legg til oppvarmingssett')}${e.sets.some((s) => s.warm) && e.sets.length > 1 ? btn('warm-drop', 'Fjern oppvarmingssett') : ''}${two ? btn('unpair', 'Løs opp supersett') : !S.draft && e.sets.some((s) => !s.done) ? btn('pair', 'Lag supersett') : ''}${btn('swap', 'Bytt øvelse')}${btn('move:-1', 'Flytt opp', !shift(b.exercises, i, -1))}${btn('move:1', 'Flytt ned', !shift(b.exercises, i, 1))}</div><button class="danger" data-act="drop-exercise">Fjern øvelse</button>`, 'form');
+}
+/** Velg hvilke to øvelser som skal gjøres annenhver gang. Det som passer best med den første, står øverst. */
+function pair() {
+  const p = S.pair, ids = S.tpl ? S.tpl.exercises : S.session?.exercises.map((e) => e.id); if (!p || !ids) return '';
+  const a = p.a, free = freeToPair().filter((i) => S.tpl || i !== a); if (!S.tpl && a !== null) free.sort((x, y) => contrast(ids[a], ids[y]) - contrast(ids[a], ids[x]));
+  return sheet('Lag supersett', S.tpl ? (a === null ? 'Velg to øvelser' : 'Velg én til') : `Sammen med ${esc(shortName(ids[a ?? 0]))}`, 'pair-close', `<div class="acts wh">${free.map((i) => `<button class="${i === a ? 'on' : ''}" data-act="pair-pick:${i}"${S.tpl ? ` aria-pressed="${i === a}"` : ''}>${pic(I[ids[i]], 38)}<span class="grow">${esc(shortName(ids[i]))}</span>${i === a ? line(D.check, 20, 3) : ''}</button>`).join('')}</div>${S.tpl ? '' : '<button class="wide" data-act="pair-list">Velg en annen øvelse</button>'}`, 'form');
 }
 export function sheets() {
+  if (S.pair) return pair();
   if (S.more !== null) return more();
   if (S.over && S.session && !S.session.min && !S.draft) return whole();
   if (S.own) return own();

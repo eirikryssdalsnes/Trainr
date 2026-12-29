@@ -1,12 +1,13 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
-import { asTemplate, byTime, ownNow, previous, trimPlan, working, topSet } from './calc.js';
+import { asTemplate, byTime, ownNow, previous, trimPlan, weightRecord, working, topSet } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
 import { spans, trusted } from './health.js';
 import { clashes, current, heavyLegs, insight, legText } from './insight.js';
-import { EXERCISES, exercise, mostlyLegs, useMine } from './data/program.js';
+import { EXERCISES, exercise, mostlyLegs, oppositeGroup, useMine } from './data/program.js';
+import { gather, join, kept, mark, pairOf, partnerOf, shift, tidy, turn } from './superset.js';
 import { MUSCLE } from './data/muscles.js';
 import { lesson, turned } from './place.js';
 import * as db from './db.js';
@@ -15,9 +16,9 @@ import { ANDROID, INSTALLED, IOS } from './platform.js';
 /** @typedef {import('./calc.js').Workout} Workout */
 /** @typedef {import('./data/program.js').Template} Template */
 /** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean, warm?:boolean, again?:boolean}} LiveSet again: settet er åpnet igjen for å rettes */
-/** @typedef {{id:string, sets:LiveSet[]}} LiveExercise */
+/** pair: likt tall på de to øvelsene i et supersett. @typedef {{id:string, sets:LiveSet[], pair?:number}} LiveExercise */
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[], note?:string}} Base */
-/** @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number}} Session */
+/** rec: vektrekorden som nettopp ble satt. @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number, rec?:{id:string, kg:number, up:number, date:string, wait?:boolean}|null}} Session */
 /** @typedef {Base & {editId:string|null, minutes:number|string, sel:[number,number]|null, dirty:boolean}} Draft */
 /** @typedef {{id:string|null, type:'lop'|'annet', date:string, name:string, km:string, min:string, note:string}} Form */
 /** @typedef {import('./calc.js').Planned} Planned */
@@ -43,6 +44,8 @@ export const S = {
   /** Hvilken vei kalenderen bladde sist. */ monthDir: 0,
   /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
   /** Øvelsen som skal byttes ut. @type {number|null} */ swap: null,
+  /** Supersettet som lages. a er den første øvelsen, null til den er valgt. @type {{a:number|null}|null} */ pair: null,
+  /** Øvelsen som skal ha en ny øvelse i supersett. @type {number|null} */ pairPick: null,
   /** Settet som nettopp ble fullført, til bevegelsen. */ justDone: '',
   /** Det brukeren har valgt per øvelse: pausetid, vekt lagt inn utenom øktene (own), eget navn og egne øvelser (make). Under «*» ligger det appen har lært om «i» og «på». Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own, word?:Record<string, string>} & import('./data/program.js').Mine>} */ settings: {},
   /** Siden for én øvelse. @type {string|null} */ page: null,
@@ -53,7 +56,7 @@ export const S = {
   /** Siden med favorittøvelsene. */ lifts: false,
   /** Vekten som legges inn der. @type {{id:string, kg:number|string|null, reps:number|string|null}|null} */ own: null,
   /** @type {Template[]} */ templates: [],
-  /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, dirty:boolean}|null} */ tpl: null,
+  /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, pairs:[string, string][], dirty:boolean}|null} */ tpl: null,
   /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null, brand?:string}|null} */ health: null,
   /** Klokka brukeren har valgt. @type {import('./watch/watch.js').Brand|null} */ brand: null,
   /** Klokka som er koblet til på denne telefonen. Nøkkelen ligger ikke her. @type {{brand:import('./watch/watch.js').Brand, v4:boolean, syncedAt:number|null, triedAt:number, error:string|null, expires:string|null}|null} */ link: null,
@@ -131,7 +134,7 @@ export const templateIcon = (t) => (mostlyLegs(t.exercises) ? 'bein' : t.icon ||
 /** @param {LiveSet} s */
 export const validSet = (s) => { const kg = parse(s.kg), r = parse(s.reps); return kg !== null && kg <= 1500 && r !== null && r >= 1 && r <= 999 && Number.isInteger(r); };
 /** @param {Base} b */
-const clean = (b) => b.exercises.map((e) => ({ id: e.id, sets: e.sets.filter((s) => s.done && validSet(s)).map((s) => ({ kg: Number(parse(s.kg)), reps: Number(parse(s.reps)), ...(s.warm ? { warm: true } : {}) })) })).filter((e) => e.sets.length);
+const clean = (b) => { const list = b.exercises.map((e) => ({ id: e.id, ...(e.pair ? { pair: e.pair } : {}), sets: e.sets.filter((s) => s.done && validSet(s)).map((s) => ({ kg: Number(parse(s.kg)), reps: Number(parse(s.reps)), ...(s.warm ? { warm: true } : {}) })) })).filter((e) => e.sets.length); tidy(list); return list; };
 
 /** Sett og reps i en fast økt: det Eirik har valgt, ellers det øvelsen starter med. @param {{plan?:Template['plan']}} t @param {string} id */
 export const planOf = (t, id) => t.plan?.[id] ?? { sets: exercise(id).sets, reps: exercise(id).reps };
@@ -148,7 +151,7 @@ function prepare(id, date, done, plan) {
 }
 /** @param {string} id */
 export const restOf = (id) => S.settings[id]?.rest ?? REST;
-const openPicker = () => { S.picking = true; S.swap = null; S.query = ''; S.muscle = S.lifts ? 'Alle' : 'Favoritter'; };
+const openPicker = () => { S.picking = true; S.swap = null; S.pairPick = null; S.query = ''; S.muscle = S.lifts ? 'Alle' : 'Favoritter'; };
 /** @param {string} id */
 export const isFavorite = (id) => S.favorites[id] ?? !!exercise(id).favorite;
 /** @param {string} id */
@@ -264,7 +267,7 @@ export function begin(templateId) {
 function start(t) {
   const now = Date.now(), date = dateKey(now);
   S.today = date;
-  S.session = { name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date, start: now, open: 0, restUntil: 0, min: false, asked: now, exercises: t ? t.exercises.map((id) => prepare(id, date, false, t.plan?.[id])) : [] };
+  S.session = { name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date, start: now, open: 0, restUntil: 0, min: false, asked: now, exercises: t ? mark(t.exercises.map((id) => prepare(id, date, false, t.plan?.[id])), t.pairs) : [] };
   S.detail = null; S.list = null; S.over = false; S.peek = false;
   if (t) S.picking = false; else openPicker();
   keep('session'); draw();
@@ -280,8 +283,8 @@ export function shownExercise(s) {
   const i = s.exercises.findIndex((e) => e.sets.some((q) => !q.done));
   return i < 0 ? s.exercises.length - 1 : i;
 }
-/** Neste øvelse med noe igjen, regnet fra den som vises, eller -1. @param {Session} s @param {number} i */
-export function nextExercise(s, i) { const n = s.exercises.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (s.exercises[j].sets.some((q) => !q.done)) return j; } return -1; }
+/** Neste øvelse med noe igjen, regnet fra den som vises, eller -1. I et supersett er det den andre øvelsen. @param {Session} s @param {number} i */
+export function nextExercise(s, i) { const n = s.exercises.length, p = partnerOf(s.exercises, i); if (p >= 0 && s.exercises[p].sets.some((q) => !q.done)) return p; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (s.exercises[j].sets.some((q) => !q.done)) return j; } return -1; }
 /** Ett sveip mellom øvelsene. @param {number} n */
 export const stepExercise = (n) => { const s = S.session, to = s ? shownExercise(s) + n : -1; if (s?.exercises[to]) goExercise(to); };
 /** Går til en øvelse i økten. @param {number} i */
@@ -291,7 +294,7 @@ export const goExercise = (i) => { const s = S.session; S.over = false; S.peek =
 /** @param {string|null} templateId */
 export function addStrength(templateId) {
   const t = templateById(templateId);
-  S.draft = { editId: null, name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date: S.day, minutes: 60, open: 0, sel: null, dirty: true, exercises: t ? t.exercises.map((id) => prepare(id, S.day, true, t.plan?.[id])) : [] };
+  S.draft = { editId: null, name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date: S.day, minutes: 60, open: 0, sel: null, dirty: true, exercises: t ? mark(t.exercises.map((id) => prepare(id, S.day, true, t.plan?.[id])), t.pairs) : [] };
   S.adding = false;
   if (t) S.picking = false; else openPicker();
   keep('draft'); draw();
@@ -304,7 +307,7 @@ export function editWorkout(id) {
   if (!w) return;
   const minutes = Math.max(1, Math.round(w.durationSec / 60));
   if (w.type !== 'styrke') return set({ form: { id, type: w.type, date: w.date, name: titleOf(w), km: w.km ? String(w.km).replace('.', ',') : '', min: String(minutes), note: w.note ?? '' } });
-  S.draft = { editId: id, name: titleOf(w), templateId: w.templateId, date: w.date, minutes, note: w.note, open: 0, sel: null, dirty: false, exercises: w.exercises.map((e) => ({ id: e.id, sets: e.sets.map((s) => ({ ...s, done: true })) })) };
+  S.draft = { editId: id, name: titleOf(w), templateId: w.templateId, date: w.date, minutes, note: w.note, open: 0, sel: null, dirty: false, exercises: w.exercises.map((e) => ({ id: e.id, ...(e.pair ? { pair: e.pair } : {}), sets: e.sets.map((s) => ({ ...s, done: true })) })) };
   S.picking = false; keep('draft'); draw();
 }
 
@@ -313,7 +316,7 @@ export function editWorkout(id) {
 function edit(fn, quiet) {
   const b = live(); if (!b) return;
   S.justDone = '';
-  fn(b);
+  fn(b); tidy(b.exercises);
   if (S.draft) { if (!quiet) S.draft.dirty = true; keep('draft'); } else keep('session');
   draw();
 }
@@ -348,6 +351,14 @@ export function stepValue(field, i, j, dir) {
   const b = live(); if (!b) return;
   setValue(field, i, j, stepped(b.exercises[i].id, field, b.exercises[i].sets[j][field], dir));
 }
+/** Pausen etter øvelsen. I et supersett gjelder den lengste av de to. @param {LiveExercise[]} list @param {number} i */
+export const pauseOf = (list, i) => { const k = partnerOf(list, i); return Math.max(restOf(list[i].id), k < 0 ? 0 : restOf(list[k].id)); };
+/** Er settet ny vektrekord? @param {Session} s @param {number} i @param {number} j */
+function recordOf(s, i, j) {
+  const e = s.exercises[i], q = e.sets[j], kg = Number(q.kg); if (q.warm || !kg || exercise(e.id).kind === 'time') return null;
+  const others = s.exercises.flatMap((o) => (o.id === e.id ? o.sets.filter((x) => x !== q && x.done && !x.warm).map((x) => Number(x.kg)) : []));
+  const r = weightRecord(S.log, e.id, s.date, kg, others, S.settings[e.id]?.own); return r && { id: e.id, kg, ...r };
+}
 let lastDone = 0;
 /** @param {number} i @param {number} j */
 export function completeSet(i, j) {
@@ -358,11 +369,13 @@ export function completeSet(i, j) {
   edit(() => {
     const n = /** @type {Session} */ (b), s = n.exercises[i].sets[j];
     s.kg = parse(s.kg); s.reps = parse(s.reps); s.done = true;
-    const again = s.again, all = n.exercises.every((e) => e.sets.every((q) => q.done)), ms = all ? 0 : restOf(n.exercises[i].id) * 1000; delete s.again;
+    const again = s.again, all = n.exercises.every((e) => e.sets.every((q) => q.done)), t = turn(n.exercises, i, j, again), ms = all || t?.rest === false ? 0 : pauseOf(n.exercises, i) * 1000; delete s.again;
+    const wait = again ? !!n.rec?.wait : t?.rest === false, rec = recordOf(n, i, j) ?? (n.rec?.wait ? n.rec : null); n.rec = rec && { ...rec, wait }; // i et supersett venter linja til pausen
     // Et sett som bare ble rettet, starter ikke pausen på nytt. Etter det siste settet er det ingen pause.
     if (!again || all) { n.restMs = ms; n.restUntil = ms ? Date.now() + ms : 0; }
-    n.lastAt = Date.now(); S.justDone = `${i}:${j}`; S.peek = false; S.exDir = 0;
-    if (n.exercises[i].sets.every((q) => q.done)) n.open = n.exercises.findIndex((e) => e.sets.some((q) => !q.done));
+    n.lastAt = Date.now(); S.justDone = `${i}:${j}`; S.peek = false; S.exDir = t && !t.rest ? Math.sign(t.to - i) : 0;
+    if (t) n.open = t.to;
+    else if (n.exercises[i].sets.every((q) => q.done)) n.open = n.exercises.findIndex((e) => e.sets.some((q) => !q.done));
   });
 }
 /** @param {number} i @param {number} j */
@@ -393,10 +406,15 @@ export function removeSet(i) {
 /** @param {string} id */
 export const pickExercise = (id) => (S.lifts ? toggleFavorite(id) : S.tpl ? editTemplate((t) => { t.exercises.push(id); S.picking = false; }) : edit((b) => {
   if (S.draft) settle(S.draft);
+  if (S.pairPick !== null) {
+    b.exercises.push(prepare(id, b.date, false)); const i = S.pairPick; join(b.exercises, i, b.exercises.length - 1); b.open = i; S.pairPick = null; S.picking = false; return;
+  }
   if (S.swap !== null) {
     // Er noe alt gjort, beholdes det, og den nye øvelsen kommer rett etter.
     const i = S.swap, old = b.exercises[i], done = S.draft ? [] : old.sets.filter((s) => s.done), x = prepare(id, b.date, !!S.draft);
-    if (done.length) { old.sets = done; b.exercises.splice(i + 1, 0, x); b.open = i + 1; } else { b.exercises[i] = x; b.open = i; }
+    // Den nye tar over plassen i et supersett.
+    const last = partnerOf(b.exercises, i) === i - 1; if (old.pair) x.pair = old.pair; delete old.pair;
+    if (done.length) { old.sets = done; const at = x.pair && last ? i : i + 1; b.exercises.splice(at, 0, x); b.open = at; } else { b.exercises[i] = x; b.open = i; }
     S.swap = null; S.picking = false; return;
   }
   b.exercises.push(prepare(id, b.date, !!S.draft)); b.open = b.exercises.length - 1; S.picking = false;
@@ -409,10 +427,31 @@ export const showMore = (i) => { S.more = i; draw(); };
 export const swapExercise = () => { const i = S.more, id = live()?.exercises[i ?? -1]?.id; S.more = null; openPicker(); S.swap = i; if (id) S.muscle = exercise(id).muscle || 'Alle'; draw(); };
 /** @param {number} dir */
 export const moveExercise = (dir) => edit((b) => {
-  const i = S.more, to = (i ?? 0) + dir; if (i === null || to < 0 || to >= b.exercises.length) return;
+  const i = S.more, list = i === null ? null : shift(b.exercises, i, dir); if (i === null || !list) return;
   if (S.draft) settle(S.draft);
-  const open = b.exercises[b.open]; b.exercises.splice(to, 0, ...b.exercises.splice(i, 1)); b.open = open ? b.exercises.indexOf(open) : -1; S.more = to;
+  const open = b.exercises[b.open], e = b.exercises[i]; b.exercises = list; b.open = open ? list.indexOf(open) : -1; S.more = list.indexOf(e);
 });
+// ---------- supersett ----------
+/** Øvelsene som kan bli med i et supersett: de som står alene, og i en økt har sett igjen. */
+export const freeToPair = () => {
+  if (S.tpl) { const t = S.tpl; return t.exercises.flatMap((id, i) => (pairOf(t.pairs, id) || t.exercises.indexOf(id) !== i ? [] : [i])); }
+  const l = S.session?.exercises ?? []; return l.flatMap((e, i) => (partnerOf(l, i) < 0 && e.sets.some((s) => !s.done) ? [i] : []));
+};
+/** Fra «Mer» er den første øvelsen gitt. Er det ingen andre å velge i økten, åpnes øvelseslista. */
+export function openPair() { const a = S.tpl ? null : S.more; S.more = null; S.pair = { a }; if (a !== null && freeToPair().length < 2) return pairFromList(); draw(); }
+export function pairFromList() { const i = S.pair?.a ?? null, id = S.session?.exercises[i ?? -1]?.id; S.pair = null; if (!id) return draw(); openPicker(); S.pairPick = i; S.muscle = oppositeGroup(id); draw(); }
+/** @param {number} k */
+export function pickPair(k) {
+  const p = S.pair; if (!p) return; const i = p.a;
+  if (i === null || i === k) return set({ pair: { a: i === k ? null : k } });
+  S.pair = null;
+  if (S.tpl) return editTemplate((t) => { const [a, b] = i < k ? [i, k] : [k, i]; t.pairs.push([t.exercises[a], t.exercises[b]]); t.exercises = gather(t.exercises, t.pairs); });
+  edit((b) => { const e = b.exercises[i]; join(b.exercises, i, k); b.open = b.exercises.indexOf(e); });
+}
+/** Øvelsene blir stående, men gjøres hver for seg. */
+export const unpair = () => edit((b) => { const e = b.exercises[S.more ?? -1]; if (e) delete e.pair; S.more = null; });
+/** @param {string} id */
+export const unpairTemplate = (id) => editTemplate((t) => { t.pairs = t.pairs.filter((p) => !p.includes(id)); });
 /** Halve vekten av første arbeidssett, rundet til vektsteget. */
 export const addWarmup = () => edit((b) => {
   const i = S.more; if (i === null) return;
@@ -431,8 +470,12 @@ export function dropWhole() {
 }
 /** @param {{rest?:number}} v */
 function setting(v) { const id = live()?.exercises[S.more ?? -1]?.id; if (!id) return; S.settings[id] = { ...S.settings[id], ...v }; saveSettings(); }
-/** @param {number} dir */
-export const stepRest = (dir) => { const id = live()?.exercises[S.more ?? -1]?.id; if (id) setting({ rest: Math.min(600, Math.max(0, restOf(id) + dir * 15)) }); };
+/** I et supersett får begge øvelsene samme pause. @param {number} dir */
+export const stepRest = (dir) => {
+  const l = live()?.exercises, i = S.more; if (!l || i === null || !l[i]) return;
+  const rest = Math.min(600, Math.max(0, pauseOf(l, i) + dir * 15)), other = l[partnerOf(l, i)]; if (other) S.settings[other.id] = { ...S.settings[other.id], rest };
+  setting({ rest });
+};
 /** Notat til økten. @param {string} v */
 export const setNote = (v) => edit((b) => { b.note = v.slice(0, 500); });
 
@@ -504,26 +547,26 @@ export const remove = (id) => set({ ask: { title: 'Slette økten?', yes: 'Slett'
 
 // ---------- faste økter ----------
 /** @param {string|null} id */
-export function openTemplate(id) { const t = templateById(id); S.tpl = { id: t ? t.id : null, name: t ? t.name : '', exercises: t ? [...t.exercises] : [], plan: { ...t?.plan }, dirty: false }; draw(); }
+export function openTemplate(id) { const t = templateById(id); S.tpl = { id: t ? t.id : null, name: t ? t.name : '', exercises: t ? [...t.exercises] : [], plan: { ...t?.plan }, pairs: t ? kept(t.pairs, t.exercises) : [], dirty: false }; draw(); }
 /** @param {(t: NonNullable<typeof S.tpl>) => void} fn */
 function editTemplate(fn) { if (!S.tpl) return; fn(S.tpl); S.tpl.dirty = true; draw(); }
 /** @param {string} v */
 export const nameTemplate = (v) => editTemplate((t) => { t.name = v; });
 /** Flytter en øvelse til en annen plass. @param {number} from @param {number} to */
-export const sortExercise = (from, to) => { if (from !== to && S.tpl?.exercises[from] && S.tpl.exercises[to]) editTemplate((t) => { t.exercises.splice(to, 0, ...t.exercises.splice(from, 1)); }); };
+export const sortExercise = (from, to) => { if (from !== to && S.tpl?.exercises[from] && S.tpl.exercises[to]) editTemplate((t) => { const id = t.exercises[from]; t.exercises.splice(to, 0, ...t.exercises.splice(from, 1)); t.exercises = gather(t.exercises, t.pairs, id); t.pairs = kept(t.pairs, t.exercises); }); };
 /** @param {number} i @param {'sets'|'reps'} field @param {number} dir */
 export const stepPlan = (i, field, dir) => editTemplate((t) => {
   const id = t.exercises[i], x = exercise(id), p = planOf(t, id);
   t.plan[id] = { ...p, [field]: Math.min(field === 'sets' ? 12 : 600, Math.max(1, p[field] + dir * (field === 'reps' && x.kind === 'time' ? 5 : 1))) };
 });
 /** @param {number} i */
-export const dropExercise = (i) => editTemplate((t) => { t.exercises.splice(i, 1); });
+export const dropExercise = (i) => editTemplate((t) => { t.exercises.splice(i, 1); t.pairs = kept(t.pairs, t.exercises); });
 export const validTemplate = () => !!S.tpl && !!S.tpl.name.trim() && S.tpl.exercises.length > 0;
 /** @param {Template[]} list */
 function storeTemplates(list) { S.templates = list; S.tpl = null; S.picking = false; guard(db.saveDoc('templates', { list })); draw(); }
 export function saveTemplate() {
   const t = S.tpl; if (!t || !validTemplate()) return;
-  const v = { name: t.name.trim(), exercises: t.exercises, plan: Object.fromEntries(Object.entries(t.plan).filter(([x]) => t.exercises.includes(x))) };
+  const v = { name: t.name.trim(), exercises: t.exercises, plan: Object.fromEntries(Object.entries(t.plan).filter(([x]) => t.exercises.includes(x))), pairs: kept(t.pairs, t.exercises) };
   if (t.id) return storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, ...v } : x)));
   storeTemplates([...S.templates, { id: crypto.randomUUID(), ...v }]);
 }

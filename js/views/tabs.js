@@ -2,6 +2,7 @@
 import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planClashes, planMoves, planOf, planOfWeek, vo2Now, vo2Of } from '../state.js';
 import { totals, history, lastWeek, planDone, runSum, runWeeks, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
+import { pairOf } from '../superset.js';
 import { I } from '../data/icons.js';
 import { choices, exercise, shortName } from '../data/program.js';
 import { clock, pace } from '../format.js';
@@ -116,7 +117,7 @@ function weekView(mon) {
 function templateCard(t) {
   const l = lastOf(t.id), n = t.exercises.length, ago = l ? daysBetween(l.date, S.today) : 0;
   return `<div class="tpl"><div class="tpl-top"><button class="grow" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}"><b class="tpl-name">${esc(t.name)}</b><span class="sub">${l ? (ago ? `Sist ${when(l.date, S.today).toLowerCase()}` : 'Gjort i dag') : `${n} ${n === 1 ? 'øvelse' : 'øvelser'}`}</span></button><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
-  <button class="tpl-x" data-act="tpl-edit:${t.id}" tabindex="-1">${t.exercises.map((id) => { const x = exercise(id), p = planOf(t, id); return `<span>${pic(I[id], 44)}<span class="tpl-l">${esc(shortName(id))}</span><b>${p.sets} × ${p.reps}${x.kind === 'time' ? ' s' : ''}</b></span>`; }).join('')}</button></div>`;
+  <button class="tpl-x" data-act="tpl-edit:${t.id}" tabindex="-1">${t.exercises.map((id, i) => { const x = exercise(id), p = planOf(t, id), two = t.exercises[i + 1] !== undefined && pairOf(t.pairs, id)?.includes(t.exercises[i + 1]) && i % 4 < 3; return `<span class="${two ? 'ss-l' : i % 4 && pairOf(t.pairs, id)?.includes(t.exercises[i - 1]) ? 'ss-r' : ''}">${pic(I[id], 44)}<span class="tpl-l">${esc(shortName(id))}</span><b>${p.sets} × ${p.reps}${x.kind === 'time' ? ' s' : ''}</b></span>`; }).join('')}</button></div>`;
 }
 export function training() {
   const n = choices().filter(isFavorite).length, T = activeTemplates();

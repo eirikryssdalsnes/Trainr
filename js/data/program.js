@@ -1,14 +1,14 @@
 // Øvelsene, og de faste øktene appen starter med.
 // Behold id-ene: historikken er knyttet til dem.
 
-import { GROUP, WORK } from './muscles.js';
+import { GROUP, OPPOSITE, WORK } from './muscles.js';
 /** @typedef {import('./muscles.js').Work} Work */
 
 /** kind: 'body' er kroppsvekt (kg er ekstra vekt), 'time' er sekunder i stedet for reps. favorite: favoritt fra start. also: andre navn søket finner. short: navnet i loggingen når det fulle er for langt. gone: kan ikke velges lenger, men vises i gamle økter.
  * @typedef {{kind?:'body'|'time', favorite?:boolean, also?:string, short?:string, gone?:boolean}} Extra */
 /** @typedef {{name:string, muscle:string, step:number, first:number, sets:number, reps:number} & Extra} Exercise */
-/** icon settes bare på de to første. Ellers brukes ikonet til første øvelse. deleted: beholdes så gamle økter får riktig ikon.
- * @typedef {{id:string, name:string, icon?:string, exercises:string[], plan?:Record<string, {sets:number, reps:number}>, deleted?:boolean}} Template */
+/** icon settes bare på de to første. Ellers brukes ikonet til første øvelse. pairs: supersettene. deleted: beholdes så gamle økter får riktig ikon.
+ * @typedef {{id:string, name:string, icon?:string, exercises:string[], plan?:Record<string, {sets:number, reps:number}>, pairs?:[string, string][], deleted?:boolean}} Template */
 
 /**
  * step: hvor mye pluss og minus endrer vekten.
@@ -170,6 +170,13 @@ export function likeness(a, b) {
   const apart = [...p.main, ...p.help].filter((k) => !q.main.includes(k) && !q.help.includes(k)).length + [...q.main, ...q.help].filter((k) => !p.main.includes(k) && !p.help.includes(k)).length;
   return 3 * both(p.main, q.main) + both(p.help, q.help) + both(p.main, q.help) + both(p.help, q.main) - apart + (exercise(a).kind === exercise(b).kind ? 0.5 : 0);
 }
+/** Hvor godt to øvelser passer i et supersett: motsatte muskler best, og de samme musklene dårligst. @param {string} a @param {string} b */
+export function contrast(a, b) {
+  const p = workOf(a), q = workOf(b), against = p.main.some((m) => q.main.some((n) => OPPOSITE[m]?.includes(n) || OPPOSITE[n]?.includes(m)));
+  return (against ? 4 : 0) - 4 * p.main.filter((m) => q.main.includes(m)).length - p.main.filter((m) => q.help.includes(m)).length - p.help.filter((m) => q.main.includes(m)).length;
+}
+/** Muskelgruppa der motsatt muskel ligger, eller favorittene. @param {string} id */
+export const oppositeGroup = (id) => GROUP[OPPOSITE[workOf(id).main[0]]?.[0] ?? ''] ?? 'Favoritter';
 /** Er mer enn halvparten av øvelsene for bein? @param {string[]} ids */
 export const mostlyLegs = (ids) => ids.filter((id) => exercise(id).muscle === 'Bein').length * 2 > ids.length;
 /** @param {string} id */

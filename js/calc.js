@@ -1,9 +1,10 @@
 import { addDays, weekStart } from './dates.js';
+import { gather, pairsIn } from './superset.js';
 
 // Beregninger. Alt her er dekket av tester.
 /** warm: oppvarming, som ikke teller i volum, 1RM eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
 /** En økt i ukeplanen. detail er fritekst, som «6 km rolig». @typedef {{id:string, date:string, type:'styrke'|'lop'|'annet', templateId:string|null, name:string, detail?:string}} Planned */
-/** @typedef {{id:string, sets:DoneSet[]}} DoneExercise */
+/** pair: likt tall på de to øvelsene i et supersett. @typedef {{id:string, sets:DoneSet[], pair?:number}} DoneExercise */
 /**
  * @typedef {Object} Workout
  * @property {string} id
@@ -63,6 +64,13 @@ export const ownNow = (last, own, date) => (own && !(date && own.date > date) &&
 /** Tyngste sett, og flest reps når vekten er lik. @template {DoneSet} T @param {T[]} sets @returns {T|undefined} */
 export const topSet = (sets) => working(sets).reduce((/** @type {T|undefined} */ a, s) => (!a || s.kg > a.kg || (s.kg === a.kg && s.reps > a.reps) ? s : a), undefined);
 
+/** Ny vektrekord: tyngre enn alt som er gjort før, og enn de andre settene i økten. Er øvelsen aldri gjort, er det ingenting å slå. date er sist gang den gamle rekorden ble løftet.
+ * @param {Workout[]} log sortert @param {string} id @param {string} date @param {number} kg @param {number[]} today vekten i de andre settene i økten @param {Own} [own] */
+export function weightRecord(log, id, date, kg, today, own) {
+  /** @type {{kg:number, date:string}|null} */ let best = null;
+  for (const h of [...history(log, id), ...(own ? [own] : [])]) if (h.date <= date && (!best || h.kg >= best.kg)) best = { kg: h.kg, date: h.date };
+  return best && kg > best.kg && today.every((k) => kg > k) ? { up: Math.round((kg - best.kg) * 100) / 100, date: best.date } : null;
+}
 /** Resultat per økt for én øvelse, eldst først. @param {Workout[]} log @param {string} exerciseId */
 export const history = (log, exerciseId) => log.flatMap((w) => {
   const sets = working(w.exercises.find((x) => x.id === exerciseId)?.sets ?? []);
@@ -102,12 +110,13 @@ export function lapBars(laps) {
   const p = laps.map(([km, s]) => (km && s / km < 1200 ? s / km : null)), best = Math.min(...p.flatMap((x, i) => (x && !laps[i][3] ? [x] : [])), Infinity);
   return p.map((x) => (x ? Math.min(1, (best === Infinity ? x : best) / x) : 0));
 }
-/** En økt som er gjort, som fast økt: øvelsene i samme rekkefølge, antall arbeidssett og repsene som ble gjort flest ganger. @param {Workout['exercises']} list @returns {{exercises:string[], plan:Record<string, {sets:number, reps:number}>}} */
+/** En økt som er gjort, som fast økt: øvelsene i samme rekkefølge, antall arbeidssett og repsene som ble gjort flest ganger. @param {Workout['exercises']} list @returns {{exercises:string[], plan:Record<string, {sets:number, reps:number}>, pairs?:[string, string][]}} */
 export function asTemplate(list) {
   /** @type {Map<string, number[]>} */ const reps = new Map();
   for (const e of list) { const r = working(e.sets).map((s) => s.reps); if (r.length) reps.set(e.id, [...(reps.get(e.id) ?? []), ...r]); }
   const most = (/** @type {number[]} */ r) => r.reduce((a, b) => (r.filter((x) => x === b).length > r.filter((x) => x === a).length ? b : a));
-  return { exercises: [...reps.keys()], plan: Object.fromEntries([...reps].map(([id, r]) => [id, { sets: Math.min(12, r.length), reps: Math.min(600, most(r)) }])) };
+  const pairs = pairsIn(list.filter((e) => reps.has(e.id)));
+  return { exercises: gather([...reps.keys()], pairs), ...(pairs.length ? { pairs } : {}), plan: Object.fromEntries([...reps].map(([id, r]) => [id, { sets: Math.min(12, r.length), reps: Math.min(600, most(r)) }])) };
 }
 /** Når hver øvelse sist ble gjort. @param {Workout[]} log sortert @returns {Map<string, string>} */
 export function lastDone(log) { const out = new Map(); for (const w of log) for (const e of w.exercises) if (working(e.sets).length) out.set(e.id, w.date); return out; }
