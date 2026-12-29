@@ -1,4 +1,5 @@
 import { addDays, weekStart } from './dates.js';
+import { hasSpeed as speedy } from '../supabase/functions/garmin/map.js';
 import { gather, pairsIn } from './superset.js';
 
 // Beregninger. Alt her er dekket av tester.
@@ -162,6 +163,11 @@ export function trimPlan(plan, today, max = 18000) {
 
 /** Hva slags aktivitet det er: Garmins navn på idretten, ellers navnet på økten. @param {Workout} w */
 export const sportOf = (w) => (w.sport && w.sport !== 'other' ? w.sport : w.name);
-const PACED = /walk|hik|gange|gåtur|fottur|fjelltur|turgåing|langrenn|skitur|cross[-_ ]?country[-_ ]?ski|skate[-_ ]?ski|nordic|rulleski|roller[-_ ]?ski/;
-/** Om minutter per km sier noe. Bare for løping, gange og langrenn, ikke for ballspill, alpint, sykling og lignende. @param {Workout} w */
-export const hasPace = (w) => !!w.km && (w.type === 'lop' || (w.type === 'annet' && PACED.test(sportOf(w).toLowerCase())));
+/** Om farten sier noe. Gjelder langrenn, rulleski og gange, ikke ballspill, alpint og lignende. @param {Workout} w */
+export const hasSpeed = (w) => !!w.km && w.type === 'annet' && speedy(sportOf(w));
+/** Sekunder i bevegelse. Mangler tallet, eller er det urimelig, brukes hele tiden. @param {Workout} w */
+export const movingSec = (w) => { const m = w.gm?.mv ?? 0; return m >= w.durationSec * 0.4 && m < w.durationSec ? m : w.durationSec; };
+/** Fart i km/t uten pauser. @param {Workout} w */
+export const speed = (w) => Number(w.km) / movingSec(w) * 3600;
+/** Farten med én desimal, også når den er 12,0. @param {number} v */
+export const speedText = (v) => v.toFixed(1).replace('.', ',');

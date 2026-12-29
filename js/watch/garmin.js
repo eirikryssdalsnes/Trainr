@@ -36,10 +36,12 @@ export async function login(line, key) {
     }
   };
 }
+/** De andre har bare sagt ja til å sende stedet for løpeturer, så langrenn er ikke med her. @param {Workout[]} list @returns {Workout[]} */
+const coldRuns = (list) => needTemp(list.filter((w) => w.type === 'lop'));
 /** Temperaturen til turene som mangler den. Feiler det, prøves det igjen neste gang.
  * @param {any[]} activities @param {Workout[]} mine @param {(q:{url:string, at:number}) => Promise<number|null>} ask @param {(list:Workout[]) => Promise<void>} save @param {number} now @param {number} [max] @param {number} [rest] pause mellom hver runde, så værtjenesten ikke får for mange kall i minuttet */
 export async function temps(activities, mine, ask, save, now, max = TEMP_MAX, rest = 0) {
-  const by = new Map(activities.map((a) => [String(a.activityId), a])), list = /** @type {Workout[]} */ (needTemp(mine)).filter((w) => by.has(String(w.garminActivityId))).slice(0, max);
+  const by = new Map(activities.map((a) => [String(a.activityId), a])), list = coldRuns(mine).filter((w) => by.has(String(w.garminActivityId))).slice(0, max);
   for (let i = 0; i < list.length; i += TEMP_AT_ONCE) {
     /** @type {Workout[]} */ const done = []; let stop = false;
     await Promise.all(list.slice(i, i + TEMP_AT_ONCE).map(async (w) => {
@@ -64,7 +66,7 @@ export async function pull(get, first, store, now = Date.now()) {
   await store.health(/** @type {Day[]} */ (/** @type {any} */ (dailyRows)({ days, sleep, hrv, vo2 })));
 
   // Mangler eldre turer bakkejustert tempo, hentes hele lista én gang til.
-  const before = (await store.workouts()).filter(own), whole = first || before.some(lacksMetrics) || (!!store.temp && needTemp(before).some((/** @type {Workout} */ w) => Number(w.start) < now - 10 * DAY));
+  const before = (await store.workouts()).filter(own), whole = first || before.some(lacksMetrics) || (!!store.temp && coldRuns(before).some((w) => Number(w.start) < now - 10 * DAY));
   /** @type {any[]} */ const activities = [];
   for (let start = 0; ; start += 100) {
     const page = (await get(`/activitylist-service/activities/search/activities?start=${start}&limit=100${whole ? '' : `&startDate=${from}&endDate=${to}`}`)) ?? [];
@@ -75,7 +77,7 @@ export async function pull(get, first, store, now = Date.now()) {
   if (whole) {
     const had = await store.workouts(), next = /** @type {Workout[]} */ (addMetrics(activities, had)), got = new Set(next.map((w) => w.id));
     // Turer som ikke lenger finnes hos Garmin, merkes, så det ikke letes igjen hver gang.
-    await store.save([...next, ...had.filter((w) => own(w) && lacksMetrics(w) && !got.has(w.id)).map((w) => ({ ...w, gm: { gap: null, mv: null, ...w.gm }, updatedAt: w.updatedAt + 1 }))]);
+    await store.save([...next, ...had.filter((w) => own(w) && lacksMetrics(w) && !got.has(w.id)).map((w) => ({ ...w, gm: { ...(w.type === 'lop' ? { gap: null } : {}), mv: null, ...w.gm }, updatedAt: w.updatedAt + 1 }))]);
   }
 
   if (store.temp) await temps(activities, (await store.workouts()).filter(own), store.temp, store.save, now);

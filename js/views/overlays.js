@@ -1,7 +1,7 @@
 // Øktdetaljer, logging, ark og bekreftelser.
 import { S, activeTemplates, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
-import { hasPace, lapBars, lastDone, previous, suggest, working } from '../calc.js';
+import { hasSpeed, lapBars, movingSec, speed, speedText, lastDone, previous, suggest, working } from '../calc.js';
 import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
 import { MONTHS, dayDate, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
@@ -22,9 +22,9 @@ function heart(w) {
 }
 /** Rundene som søyler. Jo lengre, jo raskere. @param {import('../calc.js').Workout} w */
 function laps(w) {
-  if (!w.laps?.length) return '';
-  const bar = lapBars(w.laps);
-  return `<div><h2>Runder</h2><div class="lap lap-h" aria-hidden="true"><span></span><span>Tempo</span><span>Puls</span></div>${w.laps.map(([km, s, hr, rest], i) => `<div class="lap${rest ? ' off' : ''}"><span class="dim">${i + 1}</span><div><div class="lap-b" style="width:${Math.round(Math.max(0.58, bar[i]) * 100)}%"><span>${Math.abs(km - 1) < 0.005 ? '' : `${num(km)} km, ${clock(s)}`}</span><b>${bar[i] ? pace(s / km) : '–'}</b></div></div><span class="sub2">${hr ?? '–'}</span></div>`).join('')}</div>`;
+  if (!w.laps?.length || !(w.type === 'lop' || hasSpeed(w))) return '';
+  const kmh = w.type !== 'lop', bar = lapBars(w.laps);
+  return `<div><h2>Runder</h2><div class="lap lap-h" aria-hidden="true"><span></span><span>${kmh ? 'Km/t' : 'Tempo'}</span><span>Puls</span></div>${w.laps.map(([km, s, hr, rest], i) => `<div class="lap${rest ? ' off' : ''}"><span class="dim">${i + 1}</span><div><div class="lap-b" style="width:${Math.round(Math.max(0.58, bar[i]) * 100)}%"><span>${Math.abs(km - 1) < 0.005 ? '' : `${num(km)} km, ${clock(s)}`}</span><b>${!bar[i] ? '–' : kmh ? speedText(km / s * 3600) : pace(s / km)}</b></div></div><span class="sub2">${hr ?? '–'}</span></div>`).join('')}</div>`;
 }
 export function detail() {
   const w = S.log.find((x) => x.id === S.detail); if (!w) return '';
@@ -33,9 +33,11 @@ export function detail() {
   /** @param {string} l @param {string|number} v @param {string} [u] @param {string} [c] */
   const stat = (l, v, u = '', c = '') => stats.push(`<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`);
   if (w.type === 'lop' && w.km) stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km');
+  if (hasSpeed(w)) stat('Fart', speedText(speed(w)), 'km/t');
   if (!(st && n) && unit !== 'min') { if (w.start) stat('Tid', clock(w.durationSec)); else stat('Tid', minutesOf(w), 'min'); }
+  // Farten er regnet uten pauser, så tiden den bygger på, vises når pausene var lange.
+  if (hasSpeed(w) && movingSec(w) < w.durationSec * 0.95) stat('I bevegelse', clock(movingSec(w)));
   if (w.avgHr) stat('Snittpuls', w.avgHr);
-  if (w.type === 'annet' && hasPace(w)) stat('Tempo', clock(Math.round(w.durationSec / Number(w.km))), '/km');
   // Bakkejustert tempo vises bare når det skiller seg fra det vanlige.
   if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stat('På flat vei', pace(g.gap), '/km');
   if (g.elev && !st) stat('Høydemeter', num(g.elev), 'm');

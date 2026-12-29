@@ -10,6 +10,7 @@ import { EXERCISES, exercise, mostlyLegs, oppositeGroup, useMine } from './data/
 import { gather, join, kept, mark, pairOf, partnerOf, shift, tidy, turn } from './superset.js';
 import { MUSCLE } from './data/muscles.js';
 import { lesson, turned } from './place.js';
+import { skiWord } from '../supabase/functions/garmin/map.js';
 import * as db from './db.js';
 import { ANDROID, INSTALLED, IOS } from './platform.js';
 
@@ -179,15 +180,17 @@ export const dropFavorite = () => { const o = S.own; S.own = null; if (o) toggle
 function saveSettings() { useMine(S.settings); guard(db.saveDoc('settings', { map: S.settings })); draw(); }
 /** Er navnet slik klokka skrev det? @param {Workout} w */
 const fromWatch = (w) => w.source !== 'manual' && w.raw === undefined;
+/** «Langrenn» eller «Skøyteski» når klokka sier at det er det. @param {Workout} w @returns {string|null} */
+const skiOf = (w) => (w.type === 'annet' ? skiWord(w.sport) : null);
 /** Navnet økten vises med. «Asker Tennis» fra klokka blir «Tennis i Asker». @param {Workout} w */
-export const titleOf = (w) => (fromWatch(w) ? turned(w.name, S.settings['*']?.word) : w.name);
+export const titleOf = (w) => (fromWatch(w) ? turned(w.name, S.settings['*']?.word, skiOf(w)) : w.name);
 /** Nytt navn på en økt. Navnet fra klokka tas vare på, og kommer tilbake når feltet tømmes. Retter brukeren «i» til «på», gjelder det alle økter fra stedet. @param {Workout|undefined} old @param {string} text @param {string} empty @returns {{name:string, raw?:string}} */
 function named(old, text, empty) {
   const name = text.trim(); if (!old || old.source === 'manual') return { name: name || empty };
   if (titleOf(old) === name) return { name: old.name, raw: old.raw };
-  const raw = old.raw ?? old.name, l = lesson(raw, name); if (!name) return { name: raw, raw: undefined };
+  const raw = old.raw ?? old.name, l = lesson(raw, name, skiOf(old)); if (!name) return { name: raw, raw: undefined };
   if (l) { S.settings['*'] = { ...S.settings['*'], word: { ...S.settings['*']?.word, [l.place]: l.word } }; saveSettings(); }
-  return turned(raw, S.settings['*']?.word) === name ? { name: raw, raw: undefined } : { name, raw };
+  return turned(raw, S.settings['*']?.word, skiOf(old)) === name ? { name: raw, raw: undefined } : { name, raw };
 }
 /** @param {'workout'|'exercise'} what @param {string} id */
 export function openRename(what, id) { const w = what === 'workout' && S.log.find((x) => x.id === id); set({ rename: { what, id, name: w ? titleOf(w) : exercise(id).name } }); }

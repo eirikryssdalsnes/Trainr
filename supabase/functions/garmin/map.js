@@ -29,14 +29,22 @@ export function metrics(a) {
   const v = { elev: int(a.elevationGain), load: int(a.activityTrainingLoad), cad: int(a.averageRunningCadenceInStepsPerMinute), effect: a.trainingEffectLabel && a.trainingEffectLabel !== 'UNKNOWN' ? a.trainingEffectLabel : null };
   const zones = [1, 2, 3, 4, 5].map((n) => int(a[`hrTimeInZone_${n}`]) ?? 0);
   const out = Object.fromEntries(Object.entries({ ...v, zones: zones.some((z) => z) ? zones : null }).filter(([, x]) => x !== null)), key = a.activityType?.typeKey ?? '';
-  if (typeOf(key) !== 'lop') return out;
+  if (typeOf(key) !== 'lop') return hasSpeed(key) ? { ...out, mv: int(a.movingDuration) } : out;
   // Bakkejustert tempo i sekunder per km, og sekunder i bevegelse. null når klokka ikke har regnet det ut, så det ikke letes etter igjen.
   const gap = pos(a.avgGradeAdjustedSpeed); return { ...out, gap: gap ? Math.round(1000 / gap) : null, mv: int(a.movingDuration), ...(/treadmill|indoor|virtual/.test(key) ? { in: 1 } : {}) };
 }
+const plain = (key) => String(key ?? '').toLowerCase().replace(/[\s_-]+/g, ' ');
+/** «Skøyteski» eller «Langrenn» når idretten er langrenn, ellers null. Klokkene skriver det på ulike måter. */
+export function skiWord(key) {
+  const k = plain(key); if (/roller|rulle|biathlon/.test(k)) return null;
+  return /skate ski|skøyteski|freestyle (xc|cross country)|(xc|cross country) ski\w* (freestyle|skat)/.test(k) ? 'Skøyteski' : /langrenn|cross country ski|xc ski|nordic ski/.test(k) ? 'Langrenn' : null;
+}
+/** Idretter der farten i km/t sier noe: langrenn, rulleski og gange. */
+export const hasSpeed = (key) => !!skiWord(key) || /walk|\bhik|\bgange|gåtur|fottur|fjelltur|turgåing|rulleski|roller ski/.test(plain(key));
 /** Mangler økten tall fra Garmin? */
-export const lacksMetrics = (w) => !w.deletedAt && !!w.garminActivityId && (!w.gm || (w.type === 'lop' && (w.gm.gap === undefined || w.gm.mv === undefined)));
-/** Løpeturer ute som mangler temperatur, nyeste først. */
-export const needTemp = (workouts) => workouts.filter((w) => !w.deletedAt && w.type === 'lop' && w.garminActivityId && w.gm && !w.gm.in && w.gm.temp === undefined).sort((a, b) => b.start - a.start);
+export const lacksMetrics = (w) => !w.deletedAt && !!w.garminActivityId && (!w.gm || (w.type === 'lop' && (w.gm.gap === undefined || w.gm.mv === undefined)) || (w.type === 'annet' && hasSpeed(w.sport) && w.gm.mv === undefined));
+/** Løpeturer og langrenn som mangler temperatur, nyeste først. */
+export const needTemp = (workouts) => workouts.filter((w) => !w.deletedAt && (w.type === 'lop' || skiWord(w.sport)) && w.garminActivityId && w.gm && !w.gm.in && w.gm.temp === undefined).sort((a, b) => b.start - a.start);
 /** Adressen til været midt i turen, eller null uten sted. Stedet rundes av til omtrent 10 km. Ferske turer ligger bare i varselet. */
 export function weatherUrl(a, now) {
   const { startLatitude: la, startLongitude: lo } = a; if (typeof la !== 'number' || typeof lo !== 'number') return null;
@@ -53,10 +61,10 @@ export function lapsOf(list) {
 /** Legger tall fra Garmin på økter som mangler dem. updatedAt økes med ett, så det Eirik endrer på telefonen alltid vinner. */
 export const addMetrics = (activities, workouts) => {
   const by = new Map(activities.map((a) => [String(a.activityId), a]));
-  return workouts.flatMap((w) => { const a = lacksMetrics(w) ? by.get(w.garminActivityId) : null; return a ? [{ ...w, gm: { ...w.gm, ...(w.type === 'lop' ? { gap: null, mv: null } : {}), ...metrics(a) }, updatedAt: w.updatedAt + 1 }] : []; });
+  return workouts.flatMap((w) => { const a = lacksMetrics(w) ? by.get(w.garminActivityId) : null; return a ? [{ ...w, gm: { ...w.gm, ...(w.type === 'lop' ? { gap: null, mv: null } : hasSpeed(w.sport) ? { mv: null } : {}), ...metrics(a) }, updatedAt: w.updatedAt + 1 }] : []; });
 };
-/** Løpeturer som mangler runder, nyeste først. */
-export const needLaps = (workouts, from) => workouts.filter((w) => !w.deletedAt && w.type === 'lop' && w.garminActivityId && !w.laps && w.start >= from).sort((a, b) => b.start - a.start);
+/** Løpeturer og langrenn som mangler runder, nyeste først. */
+export const needLaps = (workouts, from) => workouts.filter((w) => !w.deletedAt && (w.type === 'lop' || skiWord(w.sport)) && w.garminActivityId && !w.laps && w.start >= from).sort((a, b) => b.start - a.start);
 
 /** En aktivitet som økt i appen, eller null når den mangler tid. */
 export function toWorkout(a, now) {

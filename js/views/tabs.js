@@ -1,6 +1,6 @@
 // De fire fanene.
 import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planClashes, planMoves, planOf, planOfWeek, vo2Now, vo2Of } from '../state.js';
-import { totals, history, lastWeek, planDone, runSum, runWeeks, zoneSum } from '../calc.js';
+import { hasSpeed, totals, history, lastWeek, planDone, runSum, runWeeks, speed, speedText, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { pairOf } from '../superset.js';
 import { I } from '../data/icons.js';
@@ -40,7 +40,7 @@ const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i 
 /** Siste økt: det viktigste om den, musklene når det er styrke, og setningen når den har noe å si. @param {import('../calc.js').Workout} w @param {boolean} old når den er eldre enn grafen over */
 function latestCard(w, old) {
   const [big, unit] = headline(w), min = minutesOf(w), st = w.type === 'styrke', said = insightOf(w), body = st ? crop(w) : '';
-  const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''].filter((x) => x).join(', ');
+  const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : hasSpeed(w) ? `${speedText(speed(w))} km/t` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''].filter((x) => x).join(', ');
   return `<button class="last t-${w.type}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${old ? `Siste økt, ${longDate(w.date, S.today)}` : when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
 }
 /** De siste sju dagene. Hver økt er en søyle, og lengden er tiden. Alt over to og en halv time er like høyt, så én lang tur ikke gjør resten små. @param {ReturnType<typeof lastWeek>} W */

@@ -188,7 +188,7 @@ async function polar4(l) {
   const mine = async () => (await workouts()).filter((w) => w.source === 'polar' && !w.deletedAt);
   // Økter hentet før 28. desember 2026 mangler idretten. De hentes på nytt én gang.
   const nameless = l.named ? [] : (await mine()).filter((w) => w.sport === 'other' && w.name === 'Økt'), recent = (/** @type {Workout} */ w) => w.date > addDays(today, -FORM_DAYS);
-  const cold = !!S.weather && now - (l.deepAt ?? 0) > 20 * 36e5 && /** @type {Workout[]} */ (needTemp(await mine())).some((w) => recent(w) && w.date < addDays(today, -14));
+  const cold = !!S.weather && now - (l.deepAt ?? 0) > 20 * 36e5 && /** @type {Workout[]} */ (needTemp((await mine()).filter((w) => w.type === 'lop'))).some((w) => recent(w) && w.date < addDays(today, -14));
   const all = first || nameless.length > 0, deep = all || cold;
   /** @type {any[]} */ const list = [];
   for (let to = next, none = 0, n = 0; n < (all ? 50 : deep ? Math.ceil(FORM_DAYS / SPAN) : 1) && none < EMPTY; n++) { const from = addDays(to, deep ? -SPAN : -14), got = (await v4('sessions', { from, to })) ?? []; list.push(...got); none = got.length ? 0 : none + 1; to = from; }

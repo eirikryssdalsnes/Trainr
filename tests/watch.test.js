@@ -19,7 +19,7 @@ test('økt fra Polar får lokal dato, tid i soner og riktig type', () => {
   assert.equal(planBrand(fromPolar({ exercises: [polar()] }).activities, [w], 'polar', NOW).length, 0, 'lagres ikke dobbelt');
   assert.equal(planBrand(fromPolar({ exercises: [polar()] }).activities, [{ id: w.id, deletedAt: 1, updatedAt: 1 }], 'polar', NOW).length, 0, 'slettet økt kommer ikke tilbake');
   const [k] = planBrand(fromPolar({ exercises: [polar({ detailed_sport_info: 'CROSS-COUNTRY_SKIING', distance: undefined, heart_rate: undefined, heart_rate_zones: undefined })] }).activities, [], 'polar', NOW);
-  assert.deepEqual([k.type, k.name, k.km, k.avgHr, k.gm], ['annet', 'Ski', null, null, {}]);
+  assert.deepEqual([k.type, k.name, k.km, k.avgHr, k.gm], ['annet', 'Ski', null, null, { mv: null }]);
 });
 test('styrke fra klokka slås sammen med den fra appen', () => {
   const m = { id: 'm', date: '2026-12-01', start: Date.parse('2026-11-30T23:35:00Z'), durationSec: 3000, type: 'styrke', source: 'manual', garminActivityId: null, exercises: [{ id: 'benk', sets: [{ kg: 80, reps: 8 }] }], updatedAt: 1 };

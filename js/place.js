@@ -33,21 +33,30 @@ const OFF = new Set(['hafjell', 'kvitfjell', 'narvikfjellet', 'rhode island']);
 /** «på» eller «i» foran et sted. learned er det brukeren har rettet selv. @param {string} place @param {Record<string, string>} [learned] */
 export function wordFor(place, learned = {}) { const p = place.toLowerCase(); return learned[p] ?? (ON.has(p) || (ON_END.test(p) && !OFF.has(p)) ? 'på' : 'i'); }
 
-/** Deler «Hakuba Goryu Ski» i sted og aktivitet, eller null når navnet ikke er skrevet slik. @param {string} name @returns {{place:string, sport:string}|null} */
-export function split(name) {
+/** Steder skrives med stor forbokstav og uten tall og tegn. Alt annet er noe noen har skrevet selv. @param {string[]} place */
+const isPlace = (place) => /^\p{Lu}/u.test(place[0]) && place.length <= 5 && !place.some((w) => NOT_PLACE.has(w.toLowerCase()) || !/^[\p{L}.'’-]+$/u.test(w) || w === '-' || (SPORTS[w.toLowerCase()] && !(place.length === 1 && w === 'Ski'))) && place.every((w, i) => !i || /^\p{Lu}/u.test(w) || /^(de|del|della|di|da|do|dos|das|la|le|les|el|al|an|am|und|og|and|of|the|i|på|ved|sur|en)$/.test(w));
+/** Ordene klokkene bruker om langrenn. */
+const SKI = /^(ski|skiing|skitur|skigåing|langrenn|langrennsski|skøyteski|skøyting|skøyte|skate|skating|klassisk|classic|fristil|freestyle|cross|country|cross-country|xc|nordic|nordisk|[([]?(skøyting|klassisk|skate|classic)[)\]])$/i;
+
+/** Deler «Hakuba Goryu Ski» i sted og aktivitet, eller null når navnet ikke er skrevet slik. Uten sted er det tomt.
+ * @param {string} name @param {string|null} [ski] ordet som brukes når klokka sier at det er langrenn @returns {{place:string, sport:string}|null} */
+export function split(name, ski) {
   const words = name.trim().split(/\s+/);
+  if (ski) {
+    let n = words.length; while (n && SKI.test(words[n - 1])) n--;
+    if (!n && words[0] === 'Ski' && /^(langrenn|skøyteski)$/i.test(words[1] ?? '')) n = 1; // byen Ski
+    return n === words.length ? null : !n ? { place: '', sport: ski } : isPlace(words.slice(0, n)) ? { place: words.slice(0, n).join(' '), sport: ski } : null;
+  }
   for (let n = Math.min(LONGEST, words.length - 1); n > 0; n--) {
     const sport = SPORTS[words.slice(-n).join(' ').toLowerCase()], place = words.slice(0, -n); if (!sport) continue;
-    // Steder skrives med stor forbokstav og uten tall og tegn. Alt annet er noe noen har skrevet selv.
-    const ok = /^\p{Lu}/u.test(place[0]) && place.length <= 5 && !place.some((w) => NOT_PLACE.has(w.toLowerCase()) || !/^[\p{L}.'’-]+$/u.test(w) || w === '-' || (SPORTS[w.toLowerCase()] && !(place.length === 1 && w === 'Ski'))) && place.every((w, i) => !i || /^\p{Lu}/u.test(w) || /^(de|del|della|di|da|do|dos|das|la|le|les|el|al|an|am|und|og|and|of|the|i|på|ved|sur|en)$/.test(w));
-    return ok ? { place: place.join(' '), sport } : null;
+    return isPlace(place) ? { place: place.join(' '), sport } : null;
   }
   return null;
 }
-/** Navnet slik appen viser det. @param {string} name @param {Record<string, string>} [learned] */
-export function turned(name, learned) { const s = split(name); return s ? `${s.sport} ${wordFor(s.place, learned)} ${s.place}` : name; }
-/** Har brukeren rettet «i» til «på», eller omvendt? Da gjelder det alle økter fra stedet. @param {string} raw navnet fra klokka @param {string} text det brukeren skrev @returns {{place:string, word:string}|null} */
-export function lesson(raw, text) {
-  const s = split(raw), t = text.trim().toLowerCase(), p = s?.place.toLowerCase(); if (!p) return null;
+/** Navnet slik appen viser det. @param {string} name @param {Record<string, string>} [learned] @param {string|null} [ski] */
+export function turned(name, learned, ski) { const s = split(name, ski); return s ? (s.place ? `${s.sport} ${wordFor(s.place, learned)} ${s.place}` : s.sport) : name; }
+/** Har brukeren rettet «i» til «på», eller omvendt? Da gjelder det alle økter fra stedet. @param {string} raw navnet fra klokka @param {string} text det brukeren skrev @param {string|null} [ski] @returns {{place:string, word:string}|null} */
+export function lesson(raw, text, ski) {
+  const s = split(raw, ski), t = text.trim().toLowerCase(), p = s?.place.toLowerCase(); if (!p) return null;
   const word = ['på', 'i'].find((w) => t.endsWith(` ${w} ${p}`)); return word ? { place: p, word } : null;
 }
