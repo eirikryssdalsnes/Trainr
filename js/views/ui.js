@@ -40,8 +40,6 @@ export const setCount = (w) => w.exercises.reduce((a, e) => a + working(e.sets).
 export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? [String(setCount(w)), 'sett'] : w.km ? [num(w.km), 'km'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'min']);
 /** @param {string} date @param {string} today */
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
-/** @param {Workout} w @param {string} right */
-export const row = (w, right) => { const [big, unit] = headline(w); return `<button class="row t-${w.type}" data-act="open:${w.id}">${fig(workoutIcon(w))}<span class="grow"><span class="row-name">${esc(titleOf(w))}</span><span class="row-big">${big}<small>${unit}</small></span></span><span class="row-when">${right}</span></button>`; };
 /** Store ord øverst, som bytter hva siden viser. @param {[string, string, boolean][]} list navn, handling og om det er valgt */
 export const words = (list) => `<h1 class="words">${list.map(([l, act, on]) => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}">${l}</button>`).join('')}</h1>`;
 /** '55 min' eller '1 t 24 min'. En enkelt økt vises i minutter opp til 100. @param {number} m @param {number} [most] */
@@ -52,7 +50,7 @@ export const minutesOf = (w) => Math.max(1, Math.round(w.durationSec / 60));
 export const block = (w, mark) => { const [big, unit] = headline(w); return `<button class="block done t-${w.type}" data-act="open:${w.id}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(titleOf(w))}</b><span>${unit === 'min' ? '' : `${big} ${unit}, `}${mins(minutesOf(w))}</span></span>${mark}</button>`; };
 /** Tid i pulssone 1 til 5: én søyle delt etter tid, lysere jo høyere sone. @param {number[]} z */
 export function zoneBars(z) {
-  const sum = z.reduce((a, b) => a + b, 0) || 1, t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `<span class="nw">${Math.floor(m / 60)} t</span> <span class="nw">${m % 60} min</span>` : `${m} min`; };
+  const sum = z.reduce((a, b) => a + b, 0) || 1, t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t${m % 60 ? ' ' + m % 60 : ''}` : `${m} min`; };
   return `<div class="zones" role="img" aria-label="${z.map((v, i) => `Sone ${i + 1}: ${Math.round(v / sum * 100)} %`).join(', ')}">${z.map((v, i) => (v > 0 ? `<i class="z${i + 1}" style="flex:${(v / sum).toFixed(4)}"></i>` : '')).join('')}</div><div class="zone-l">${z.map((v, i) => `<div><span><i class="z${i + 1}"></i>${i + 1}</span><b>${t(v)}</b></div>`).join('')}</div>`;
 }
 /** @param {string} field @param {string|undefined} v */

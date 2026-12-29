@@ -49,9 +49,6 @@ h1, h2 { margin: 0; font-weight: 700; } b { font-weight: 600; } svg { display: b
 .disc.big { width: 60px; height: 60px; }
 /* Figuren til en økt står uten sirkel. */
 .fig { flex: none; color: var(--c); display: grid; place-items: center; }
-.row { text-align: left; background: var(--s1); border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
-.row-name { display: block; font-size: 15px; } .row-big { display: block; font-size: 23px; font-weight: 500; color: var(--c); } .row-big small { margin-left: 3px; }
-.row-when { font-size: 13px; color: var(--fg3); align-self: flex-end; white-space: nowrap; }
 
 /* I dag */
 .top { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4px 4px; }
@@ -150,19 +147,15 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .shade { cursor: pointer; } .sheet, .ask { cursor: default; }
 
 /* Helse */
-.bars { margin-top: 8px; } .h-big { font-size: 30px; font-weight: 500; } .h-big small { font-size: 18px; } .days7 { text-align: center; font-size: 13px; color: var(--fg3); padding-top: 6px; } .h-foot { font-size: 14px; color: var(--fg2); padding-top: 10px; }
-.phases { display: flex; gap: 3px; height: 14px; margin: 10px 0 12px; } .phases i { border-radius: 3px; min-width: 3px; } .phases i:first-child { border-radius: 7px 3px 3px 7px; } .phases i:last-child { border-radius: 3px 7px 7px 3px; }
-.phases .deep { background: #6e7460; } .phases .light { background: var(--rec); } .phases .rem { background: #e6eade; } .phases .awake { background: var(--fg3); }
-.phase-l { display: flex; justify-content: space-between; font-size: 13px; color: var(--fg2); padding-bottom: 8px; } .phase-l > span > span { display: block; color: var(--rec); } .phase-l .rem { color: #e6eade; } .phase-l .awake { color: var(--fg3); }
 
 /* Mer om en øvelse, plan, liste og løping */
 .two6.three { grid-template-columns: 1.2fr 1.1fr 0.7fr; } .note { min-height: 44px; padding: 4px 12px; text-align: left; font-size: 15px; color: var(--fg2); overflow-wrap: anywhere; }
 .rest-set { min-height: 60px; padding: 8px 10px 8px 16px; gap: 4px; } .rest-set > span { min-width: 62px; text-align: center; font-size: 20px; font-weight: 600; color: var(--fg2); }
 .acts { background: var(--s2); border-radius: 18px; padding: 0 16px; } .acts button { display: block; width: 100%; min-height: 48px; text-align: left; font-weight: 500; } .acts button + button { border-top: 1px solid var(--s3); }
-.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 12px; } .plan + .ex-line { border-top: 1px solid var(--s2); } .plan-s { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; background: var(--s2); border-radius: 22px; font-weight: 600; font-size: 15px; } .plan-s .step { background: var(--s3); }
+.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 12px; } .tpl-i + .tpl-i { border-top: 1px solid var(--s2); } .plan-s { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; background: var(--s2); border-radius: 22px; font-weight: 600; font-size: 15px; } .plan-s .step { background: var(--s3); }
 .log .two { align-items: end; } input[type='date'], .sheet input[type='date'] { display: flex; align-items: center; line-height: 50px; text-align: left; -webkit-appearance: none; appearance: none; } input::-webkit-date-and-time-value { margin: 0; text-align: left; line-height: inherit; } input::-webkit-calendar-picker-indicator { display: none; }
-.l-rows { display: flex; flex-direction: column; gap: 10px; } .l-rows > * { flex-shrink: 0; } .l-month { font-size: 20px; margin: 10px 4px 0; } .l-month:first-child { margin-top: 0; }
-.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .row-when { text-align: right; } .delta { white-space: nowrap; } .metric { min-height: 44px; }
+.l-rows { display: flex; flex-direction: column; gap: 8px; } .l-rows > * { flex-shrink: 0; } .l-month { font-size: 20px; margin: 10px 4px 0; } .l-month:first-child { margin-top: 0; }
+.seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stats3.runs div:first-child b, .runs .delta { color: var(--run); } .delta { white-space: nowrap; } .metric { min-height: 44px; }
 .hist .txt { width: 100%; border-top: 1px solid var(--s2); } .foot .txt { display: block; margin: 0 auto; padding: 0 24px; }
 
 /* Bevegelser */
@@ -232,7 +225,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 
 /* Lett å tegne: utstyret i ikonene har en ferdig blandet farge i stedet for en gjennomsiktig gruppe, som er tungt for Safari. --ib er flaten ikonet står på. */
 .gear { stroke: color-mix(in srgb, currentColor 62%, var(--ib, var(--s1))); }
-.detail { --ib: var(--bg); } .card, .row, .ex, .sheet, .pick-in { --ib: var(--s1); } .opt { --ib: var(--s2); } .tpl { --ib: var(--card); } .disc { --ib: var(--t); }
+.detail { --ib: var(--bg); } .card, .ex, .sheet, .pick-in { --ib: var(--s1); } .opt { --ib: var(--s2); } .tpl { --ib: var(--card); } .disc { --ib: var(--t); }
 .f-row { content-visibility: auto; contain-intrinsic-size: auto 74px; }
 
 /* Løpeform og bryteren for været */
@@ -241,9 +234,20 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .form-f { margin-top: 14px; font-size: 13px; color: var(--fg3); } .health em { font-style: normal; font-size: 15px; }
 .switch { width: 46px; height: 28px; flex: none; border-radius: 14px; background: var(--s3); position: relative; transition: background 0.15s; } .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--fg); transition: transform 0.15s; } .switch.on { background: var(--ac); } .switch.on::after { transform: translateX(18px); }
 .sheet p a { color: var(--ac); font-weight: 600; text-decoration: none; padding: 12px 0; }
-/* Helsekort som kan åpnes */
-.vit { display: block; width: 100%; text-align: left; } .vit:active { opacity: 1; } .vit-r { display: flex; align-items: center; gap: 6px; } .steps, .steps .delta { color: var(--oth); } .card.steps b, .card.sleep b, .card.stress b { color: var(--fg); } .sleep .delta { color: var(--rec); } .stress .delta { color: var(--str); }
-.stats3.vits div b { color: inherit; } .stats3.vits .steps { color: var(--oth); } .stats3.vits .sleep { color: var(--rec); } .stats3.vits .stress { color: var(--str); } .card.sleep, .card.stress, .card.steps { color: var(--fg); }
+/* Helse: siste natt i et felt, resten i fliser, og hver måling på sin egen side */
+.sleep { color: var(--rec); } .stress { color: var(--str); } .steps { color: var(--oth); } .card.go > .sleep { font-weight: 500; white-space: nowrap; } .go .s14 { display: block; } .go .grow b { display: block; }
+/* Fylt farge er en økt som er gjort. Målinger står på brunt, med sin egen farge i tallet og grafen. */
+.hs { width: 100%; border-radius: 22px; padding: 14px 16px 16px; background: var(--card); display: flex; flex-direction: column; gap: 12px; text-align: left; } .hs .spread > span { display: flex; align-items: center; gap: 4px; }
+.hs-n { color: var(--rec); font-size: 60px; line-height: 0.95; font-weight: 600; letter-spacing: -2.4px; white-space: nowrap; } .hs-n small { font-size: 22px; font-weight: 500; letter-spacing: 0; margin: 0 -4px 0 5px; }
+.phases { display: flex; gap: 3px; height: 30px; border-radius: 10px; overflow: hidden; } .phases i { min-width: 4px; border-radius: 4px; } .phases .deep { background: #6b7756; } .phases .light { background: #a3af8a; } .phases .rem { background: #e6ecd9; } .phases .awake { box-shadow: inset 0 0 0 2px var(--sub); border-radius: 4px 10px 10px 4px; }
+.phase-l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; font-size: 14px; line-height: 1.35; } .phase-l > span { color: var(--sub); } .phase-l b { display: block; white-space: nowrap; color: var(--fg); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; } .tile { min-width: 0; border-radius: 22px; padding: 12px 14px 14px; background: var(--s1); display: flex; flex-direction: column; text-align: left; } .tile > * { flex: none; }
+.tile-t { display: flex; justify-content: space-between; align-items: center; font-size: 15px; } .tile-t svg { color: var(--fg3); } .tile-n { font-size: 32px; line-height: 1.2; font-weight: 500; white-space: nowrap; } .tile-n small { font-size: 16px; } .tile-s { font-size: 14px; color: var(--fg2); } .tile-g { width: 100%; height: auto; margin-top: auto; padding-top: 10px; box-sizing: content-box; }
+.vt .hero { --on: var(--c); padding-bottom: 12px; background: var(--card); color: var(--fg); } .vt .hero .round { background: var(--btn); color: var(--fg); } .vt .hero-n b { color: var(--c); } .vt .hero-a { fill: color-mix(in srgb, var(--c) 18%, transparent); } .vt-t { padding: 10px 20px 0; } .hero .delta { color: inherit; font-weight: 500; } .vt .hero-n { padding-bottom: 6px; } .vt-p { padding: 6px 20px 6px; display: flex; flex-direction: column; gap: 10px; } .vt-x { padding: 0 20px; margin-top: -26px; position: relative; pointer-events: none; font-size: 14px; font-weight: 600; } .vt .chart { margin: 0 0 -12px; overflow: visible; } .vt .chart-empty { color: inherit; }
+.vt .periods { margin: 0; } .vt .d-stats em { font-style: normal; font-size: 13px; color: var(--fg3); } .vt .cur circle { stroke: var(--card); } .lap.nights { grid-template-columns: 58px minmax(0, 1fr) 26px; } .lap.nights > :first-child { text-align: left; white-space: nowrap; } .nights .lap-b { background: var(--c); color: #16100e; justify-content: flex-end; }
+.b-when { flex: none; font-size: 14px; text-align: right; white-space: nowrap; }
+/* Øvelsene i en fast økt kan dras */
+.tpl-i { position: relative; } .grab { width: 44px; height: 44px; margin-right: -8px; flex: none; display: grid; place-items: center; color: var(--fg3); touch-action: none; cursor: grab; } .sorting .tpl-i:not(.held) { transition: transform 0.18s ease-out; } .tpl-i.held { z-index: 2; background: var(--s2); --ib: var(--s2); border-radius: 14px; box-shadow: 0 0 0 10px var(--s2); border-color: transparent; } .held .step, .held .plan-s { background: var(--s3); }
 .lift + .lift { border-top: 1px solid var(--s2); } .lift .grow > span { display: block; } .lift-n { overflow-wrap: anywhere; } .lift b { white-space: nowrap; font-weight: 600; } .bar84 .end { justify-self: end; } .own .set-in { padding: 6px 0 10px; }
 .lift .link { min-height: 0; }
 .sheet .stepper input { height: 44px; margin: 0; padding: 0; font-size: 24px; background: none; } .sheet .stepper input.long { font-size: 19px; }
@@ -327,4 +331,4 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .mini.resting { background: #a87c6b; overflow: hidden; } .mini i { position: absolute; inset: 0; background: var(--ac); transform-origin: left; } .mini > :not(i) { position: relative; } @media (prefers-reduced-motion: no-preference) { .mini i { transition: transform 0.26s linear; } }
 .i-log { background: var(--s1); --ib: var(--s1); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; } .i-log .fx-h h2 { font-size: 24px; } .i-log .bn { --bn: 52px; grid-template-columns: 52px minmax(0, 1fr) 52px; } .i-log .bn .step { width: 52px; height: 52px; } .i-log .fc > * { background: var(--s2); } .i-log .fc .ok { background: var(--btn); } .wd-0.i-hot { background: var(--ac); color: var(--on); }
 @media (max-height: 740px) { .fx { gap: 10px; } .bn .step { width: 56px; height: 56px; } .main.big { min-height: 56px; } .fc > * { height: 50px; } .fx-h > svg { width: 64px; height: 64px; } .fx .two6 .txt { min-height: 44px; } .ov-t { min-height: 30px; } }
-@media (max-width: 359px) { .last-n { font-size: 20px; } .crop { width: 104px; margin-left: -8px; } .crop svg { left: -12px; } .words { font-size: 26px; gap: 16px; } .total { font-size: 38px; } .bn { --bn: min(64px, 11vh); } .bn { grid-template-columns: 54px minmax(0, 1fr) 54px; } .bn .step { width: 54px; height: 54px; } .bn.l5 { --bn: 48px; } .bn.l6 { --bn: 38px; } .bn small { font-size: 15px; margin-left: 4px; } .fc b { font-size: 13px; } .fc.n5 b { font-size: 11px; } .hero-n b { font-size: 68px; } .words + .gap8 { gap: 4px; } .w7-b svg { width: 30px; height: 30px; } }
+@media (max-width: 359px) { .phase-l { font-size: 12.5px; gap: 6px 5px; } .last-n { font-size: 20px; } .crop { width: 104px; margin-left: -8px; } .crop svg { left: -12px; } .words { font-size: 26px; gap: 16px; } .total { font-size: 38px; } .bn { --bn: min(64px, 11vh); } .bn { grid-template-columns: 54px minmax(0, 1fr) 54px; } .bn .step { width: 54px; height: 54px; } .bn.l5 { --bn: 48px; } .bn.l6 { --bn: 38px; } .bn small { font-size: 15px; margin-left: 4px; } .fc b { font-size: 13px; } .fc.n5 b { font-size: 11px; } .hero-n b { font-size: 68px; } .words + .gap8 { gap: 4px; } .w7-b svg { width: 30px; height: 30px; } }

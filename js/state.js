@@ -4,7 +4,7 @@ import { asTemplate, byTime, ownNow, previous, trimPlan, working, topSet } from 
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
-import { trusted } from './health.js';
+import { spans, trusted } from './health.js';
 import { clashes, current, heavyLegs, insight, legText } from './insight.js';
 import { EXERCISES, exercise, mostlyLegs, useMine } from './data/program.js';
 import { MUSCLE } from './data/muscles.js';
@@ -508,8 +508,8 @@ export function openTemplate(id) { const t = templateById(id); S.tpl = { id: t ?
 function editTemplate(fn) { if (!S.tpl) return; fn(S.tpl); S.tpl.dirty = true; draw(); }
 /** @param {string} v */
 export const nameTemplate = (v) => editTemplate((t) => { t.name = v; });
-/** @param {number} i */
-export const raiseExercise = (i) => editTemplate((t) => { if (i > 0) t.exercises.splice(i - 1, 0, ...t.exercises.splice(i, 1)); });
+/** Flytter en øvelse til en annen plass. @param {number} from @param {number} to */
+export const sortExercise = (from, to) => { if (from !== to && S.tpl?.exercises[from] && S.tpl.exercises[to]) editTemplate((t) => { t.exercises.splice(to, 0, ...t.exercises.splice(from, 1)); }); };
 /** @param {number} i @param {'sets'|'reps'} field @param {number} dir */
 export const stepPlan = (i, field, dir) => editTemplate((t) => {
   const id = t.exercises[i], x = exercise(id), p = planOf(t, id);
@@ -552,6 +552,8 @@ export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = nu
 export const formOf = () => { if (cached?.log !== S.log) cached = { log: S.log, form: runForm(S.log) }; return cached.form; };
 /** @type {{log:Workout[], health:typeof S.health, list:import('./vo2.js').Estimate[]}|null} */ let vo2 = null;
 /** Vårt eget estimat på VO2-maks etter hver tur. */
+/** Åpner en måling fra Helse, med den korteste perioden som har nok å vise. @param {NonNullable<typeof S.vital>} k */
+export const openVital = (k) => { const R = trusted(S.health?.rows ?? []), n = [28, 91, 365].find((d) => spans(R, k, S.today, d).filter((p) => p.v !== null).length > 2); set({ vital: k, vitalPeriod: n ?? 28 }); };
 export const vo2Of = () => { if (vo2?.log !== S.log || vo2.health !== S.health) vo2 = { log: S.log, health: S.health, list: estimates(S.log, trusted(S.health?.rows ?? []), formOf()) }; return vo2.list; };
 export const vo2Now = (/** @type {string} */ date) => capacityAt(vo2Of(), date);
 export const fiveNow = () => fiveK(vo2Of(), S.today);

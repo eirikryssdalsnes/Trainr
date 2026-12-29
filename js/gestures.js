@@ -37,12 +37,13 @@ export function leave(el, done, { from = 0, down = false } = {}) {
 }
 const EDGE = 28; // så langt inn fra venstre kant kan sveipet starte. Android har sin egen tilbakebevegelse, se back.js
 /** @typedef {{kind:'sheet'|'month'|'graph'|'page'|'step', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
-/** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, month:(n:number) => void, step:(n:number) => void, repeat:(act:string) => void, move:(id:string, day:string) => void}} on */
+/** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, month:(n:number) => void, step:(n:number) => void, repeat:(act:string) => void, move:(id:string, day:string) => void, sort:(from:number, to:number) => void}} on */
 export function listen(root, on) {
   /** @type {Move|null} */ let g = null, x = 0, frame = 0;
-  const press = presses(root, on, () => { g = null; });
+  const press = presses(root, on, () => { g = null; }), sort = sorts(root, on.sort);
   root.addEventListener('pointerdown', (e) => {
     block = false;
+    if (!leaving && e.isPrimary && e.button === 0 && e.target instanceof Element && !e.target.closest('.slot[aria-hidden]') && sort.down(e, e.target)) { g = null; press.stop(); return; }
     if (!leaving && e.isPrimary && e.button === 0 && e.target instanceof Element && !e.target.closest('.slot[aria-hidden]')) press.down(e, e.target); else press.stop();
     if (g || leaving || !e.isPrimary || !(e.target instanceof Element) || e.target.closest('.slot[aria-hidden]')) return;
     const page = !ANDROID && e.clientX - root.getBoundingClientRect().left <= EDGE ? /** @type {HTMLElement|null} */ (e.target.closest('[data-back]')) : null;
@@ -54,7 +55,7 @@ export function listen(root, on) {
     if (graph) read(g, e.clientX);
   });
   root.addEventListener('pointermove', (e) => {
-    if (press.moved(e)) return;
+    if (sort.moved(e) || press.moved(e)) return;
     if (!g || e.pointerId !== g.id) return;
     // Høyst én avlesing per bilde, så grafen følger fingeren jevnt.
     if (g.kind === 'graph') { x = e.clientX; frame ||= requestAnimationFrame(() => { frame = 0; if (g?.kind === 'graph') read(g, x); }); return; }
@@ -71,7 +72,7 @@ export function listen(root, on) {
   });
   /** @param {PointerEvent} e */
   const up = (e) => {
-    if (press.up(e)) { g = null; return; }
+    if (sort.up(e) || press.up(e)) { g = null; return; }
     if (!g || e.pointerId !== g.id) return;
     const { kind, el, d, speed, on: moved } = g, cancel = e.type === 'pointercancel'; g = null;
     if (kind === 'graph') return unread(el);
@@ -173,6 +174,51 @@ function presses(root, on, taken) {
     dragging: () => !!drag,
   };
 }
+/** Øvelsene i en fast økt dras i håndtaket, og de andre viker. Med tastatur flyttes de med pil opp og ned. @param {HTMLElement} root @param {(from:number, to:number) => void} sort */
+function sorts(root, sort) {
+  /** @type {{id:number, el:HTMLElement, all:HTMLElement[], tops:number[], hs:number[], box:HTMLElement|null, scroll:number, from:number, to:number, y0:number, y:number, frame:number}|null} */ let d = null;
+  const shift = () => (d ? d.y - d.y0 + (d.box ? d.box.scrollTop - d.scroll : 0) : 0);
+  const place = () => {
+    if (!d) return;
+    const { el, all, tops, hs, box, from } = d; if (!el.isConnected) return void drop(false);
+    // Nær kanten ruller lista med.
+    const r = box?.getBoundingClientRect(), v = !box || !r ? 0 : d.y > r.bottom - 90 ? Math.min(9, (d.y - r.bottom + 90) / 8) : d.y < r.top + 70 ? -Math.min(9, (r.top + 70 - d.y) / 8) : 0;
+    if (v && box) box.scrollTop += v;
+    const last = all.length - 1, by = Math.max(tops[0] - tops[from] - 12, Math.min(tops[last] + hs[last] - tops[from] - hs[from] + 12, shift())), a = tops[from] + by, b = a + hs[from];
+    d.to = from; for (let j = 0; j <= last; j++) { const mid = tops[j] + hs[j] / 2; if (j > from && b > mid) d.to = j; if (j < from && a < mid) { d.to = j; break; } }
+    all.forEach((o, j) => { const t = j === from ? `translateY(${by}px)` : d && j > from && j <= d.to ? `translateY(${-hs[from]}px)` : d && j < from && j >= d.to ? `translateY(${hs[from]}px)` : ''; if (o.style.transform !== t) o.style.transform = t; });
+    d.frame = requestAnimationFrame(place);
+  };
+  /** @param {boolean} keep */
+  function drop(keep) {
+    if (!d) return;
+    const { el, all, from, to, frame } = d, was = el.getBoundingClientRect().top, list = el.parentElement; d = null; cancelAnimationFrame(frame);
+    list?.classList.remove('sorting'); el.classList.remove('held'); all.forEach((o) => { o.style.transform = ''; });
+    if (keep) sort(from, to);
+    const now = list?.querySelectorAll('[data-sort]')[keep ? to : from];
+    if (now && !still.matches) now.animate([{ transform: `translateY(${was - now.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+  }
+  root.addEventListener('keydown', (e) => {
+    const h = e.target instanceof Element ? e.target.closest('[data-grab]') : null, n = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!h || !n || d) return;
+    e.preventDefault(); const el = /** @type {HTMLElement} */ (h.closest('[data-sort]')), list = el.parentElement, i = Number(el.dataset.sort); sort(i, i + n);
+    /** @type {HTMLElement|null|undefined} */ (list?.querySelectorAll('[data-sort]')[Math.max(0, Math.min((list?.children.length ?? 1) - 1, i + n))]?.querySelector('[data-grab]'))?.focus();
+  });
+  return {
+    /** @param {PointerEvent} e @param {Element} t */
+    down(e, t) {
+      drop(false); const h = t.closest('[data-grab]'), el = /** @type {HTMLElement|null} */ (h?.closest('[data-sort]') ?? null); if (!el?.parentElement) return false;
+      const all = /** @type {HTMLElement[]} */ ([...el.parentElement.children]), box = /** @type {HTMLElement|null} */ (el.closest('.log-body')), from = all.indexOf(el);
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+      block = true; d = { id: e.pointerId, el, all, tops: all.map((o) => o.offsetTop), hs: all.map((o) => o.offsetHeight), box, scroll: box?.scrollTop ?? 0, from, to: from, y0: e.clientY, y: e.clientY, frame: 0 };
+      try { root.setPointerCapture(e.pointerId); } catch { /* fingeren er alt løftet */ }
+      el.parentElement.classList.add('sorting'); el.classList.add('held'); place(); return true;
+    },
+    /** @param {PointerEvent} e */
+    moved(e) { if (d?.id !== e.pointerId) return false; d.y = e.clientY; return true; },
+    /** @param {PointerEvent} e */
+    up(e) { if (d?.id !== e.pointerId) return false; drop(e.type === 'pointerup'); return true; },
+  };
+}
 /** Mens en økt dras, skal ikke siden rulle. Lytteren ligger bare på uka, så den ikke gjør rulling treg ellers. @type {WeakSet<Element>} */ const held = new WeakSet();
 /** @param {Element|null} el */
 export function holdStill(el) {
@@ -248,14 +294,14 @@ export function closeBar(root, page, bar, done) {
 /** Viser nærmeste punkt, og verdien øverst i kortet. @param {Move} g @param {number} x */
 function read(g, x) {
   const pts = /** @type {[number, number, string][]} */ (JSON.parse(g.el.getAttribute('data-graph') || '[]')), r = g.el.getBoundingClientRect(), at = (x - r.left) / r.width * 326;
-  const card = g.el.closest('.card'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null), cur = g.el.querySelector('.cur');
+  const card = g.el.closest('.card, .hero'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null), cur = g.el.querySelector('.cur');
   if (!pts.length || !card || !out || !cur) return;
   const p = pts.reduce((a, b) => (Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a));
   out.dataset.was ??= out.textContent || ''; out.textContent = p[2]; card.classList.add('reading');
-  cur.querySelector('path')?.setAttribute('d', `M${p[0]} 8V142`); cur.querySelector('circle')?.setAttribute('cx', String(p[0])); cur.querySelector('circle')?.setAttribute('cy', String(p[1]));
+  cur.querySelector('path')?.setAttribute('d', `M${p[0]} 8V${g.el.dataset.low ?? 142}`); cur.querySelector('circle')?.setAttribute('cx', String(p[0])); cur.querySelector('circle')?.setAttribute('cy', String(p[1]));
 }
 /** @param {HTMLElement} el */
 function unread(el) {
-  const card = el.closest('.card'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null); card?.classList.remove('reading');
+  const card = el.closest('.card, .hero'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null); card?.classList.remove('reading');
   if (out && out.dataset.was !== undefined) { out.textContent = out.dataset.was; delete out.dataset.was; }
 }

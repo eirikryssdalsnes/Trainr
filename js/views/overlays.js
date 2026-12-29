@@ -6,7 +6,7 @@ import { MONTHS, dayDate, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, choices, exercise, likeness, matches, shortName } from '../data/program.js';
 import { clock, pace, parse } from '../format.js';
-import { CLASH, D, STAR, esc, fig, headline, line, mins, minutesOf, noteField, num, pic, round, row, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, STAR, esc, fig, headline, line, mins, minutesOf, noteField, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
 import { trained } from './exercise.js';
 
 /** Pulsen gjennom økten, nederst i feltet. @param {import('../calc.js').Workout} w */
@@ -56,7 +56,7 @@ export function list() {
   let month = '';
   const rows = shown.map((w) => {
     const { y, m } = parts(w.date), key = w.date.slice(0, 7), head = key === month ? '' : `<h2 class="l-month">${MONTHS[m - 1][0].toUpperCase() + MONTHS[m - 1].slice(1)} <span class="dim">${y}</span></h2>`;
-    month = key; return head + row(w, when(w.date, S.today));
+    month = key; return head + block(w, `<span class="b-when">${when(w.date, S.today)}</span>`);
   }).join('');
   return `<div class="full detail page list" data-key="list" data-back="close-list"><div class="bar84">${round('close-list', 'Tilbake', D.left)}<span class="mid t17">Alle økter</span></div>
   <div class="chips bleed">${TYPES.map(([k, t]) => `<button class="chip${k === l.type ? ' on' : ''}" data-act="list:${k}" aria-pressed="${k === l.type}">${t}</button>`).join('')}</div>
@@ -148,7 +148,7 @@ export function template() {
   const t = S.tpl; if (!t) return '';
   return `<div class="full log rise" data-key="tpl"${t.dirty ? '' : ' data-exit="tpl-close"'}><div class="bar44">${round('tpl-close', 'Lukk', D.close, 's2')}<div class="mid t17">${t.id ? 'Rediger fast økt' : 'Ny fast økt'}</div><button class="round ac" data-act="tpl-save" aria-label="Lagre"${validTemplate() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
   <div class="log-body"><label class="name">Navn<input data-input="tpl-name" maxlength="30" autocomplete="off" enterkeyhint="done" value="${esc(t.name)}"></label>
-  ${t.exercises.length ? `<div class="ex tpl-ex">${t.exercises.map((id, i) => `<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(exercise(id).name)}</span><button class="step" data-act="tpl-up:${i}" aria-label="Flytt ${esc(exercise(id).name)} opp"${i ? '' : ' disabled'}>${line('M5 15l7-7 7 7')}</button><button class="step" data-act="tpl-drop:${i}" aria-label="Fjern ${esc(exercise(id).name)}">${line(D.close)}</button></div>${plan(t, id, i)}`).join('')}</div>` : ''}
+  ${t.exercises.length ? `<div class="ex tpl-ex">${t.exercises.map((id, i) => `<div class="tpl-i" data-sort="${i}" data-key="${id}-${t.exercises.slice(0, i).filter((x) => x === id).length}"><div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(exercise(id).name)}</span><button class="step" data-act="tpl-drop:${i}" aria-label="Fjern ${esc(exercise(id).name)}">${line(D.close)}</button>${t.exercises.length > 1 ? `<button class="grab" data-grab aria-label="Flytt ${esc(exercise(id).name)}. Dra, eller bruk pil opp og ned">${line('M4 8.500h16M4 15.500h16', 22, 2.4)}</button>` : ''}</div>${plan(t, id, i)}</div>`).join('')}</div>` : ''}
   <button class="add-ex" data-act="picker">Legg til øvelse</button>${t.id ? '<button class="danger" data-act="tpl-delete">Slett fast økt</button>' : ''}</div></div>`;
 }
 
