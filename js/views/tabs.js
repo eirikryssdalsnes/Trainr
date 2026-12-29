@@ -34,26 +34,40 @@ const rows = () => trusted(S.health?.rows ?? NONE);
 const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
 /** Dagene under sju søyler. */
 const letters = (/** @type {string} */ end) => `<div class="seven days7">${[6, 5, 4, 3, 2, 1, 0].map((i) => `<span>${'SMTOTFL'[weekday(addDays(end, -i))]}</span>`).join('')}</div>`;
-/** Siste økt: det viktigste om den, musklene når det er styrke, og setningen når den har noe å si. @param {import('../calc.js').Workout} w */
-function latestCard(w) {
+/** Siste økt: det viktigste om den, musklene når det er styrke, og setningen når den har noe å si. @param {import('../calc.js').Workout} w @param {boolean} old når den er eldre enn grafen over */
+function latestCard(w, old) {
   const [big, unit] = headline(w), min = minutesOf(w), st = w.type === 'styrke', said = insightOf(w), body = st ? crop(w) : '';
   const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''].filter((x) => x).join(', ');
-  return `<button class="last t-${w.type}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
+  return `<button class="last t-${w.type}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${old ? `Siste økt, ${longDate(w.date, S.today)}` : when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
 }
 /** De siste sju dagene. Hver økt er en søyle, og lengden er tiden. Alt over to og en halv time er like høyt, så én lang tur ikke gjør resten små. @param {ReturnType<typeof lastWeek>} W */
 function week(W) {
   const top = Math.max(60, Math.min(150, Math.max(...W.days.map((d) => d.minutes))));
-  return `<div class="w7${W.count ? '' : ' none'}">${W.days.map(({ date, list, minutes }) => {
+  return `<div class="w7${W.count ? '' : ' idle'}">${W.days.map(({ date, list, minutes }) => {
     const now = date === S.today, bars = list.slice(-4).map((w) => { const m = minutesOf(w), h = m / Math.max(top, minutes); return `<button class="w7-b t-${w.type}" style="--h:${h.toFixed(3)}" data-act="open:${w.id}" aria-label="${DAYS[weekday(date)]}: ${esc(titleOf(w))}, ${mins(m)}">${pic(workoutIcon(w), 34)}${h >= 0.36 ? `<b>${m}</b>` : ''}</button>`; }).join('');
     return `<div class="w7-d${now ? ' now' : ''}"${bars ? '' : ` role="img" aria-label="${DAYS[weekday(date)]}: ingen økt"`}><div class="w7-s">${bars || '<i></i>'}</div><span aria-hidden="true">${'SMTOTFL'[weekday(date)]}</span></div>`;
-  }).join('')}</div>`;
+  }).join('')}${W.count ? '' : '<p>Ingen økter denne uka</p>'}</div>`;
+}
+/** Før den første økten: tre veier inn. */
+function begin() {
+  const st = getStatus(), linked = S.link || S.server;
+  // Rett etter innlogging er øktene på vei fra databasen.
+  if (st.signedIn && !st.syncedAt && st.phase === 'syncing') return `<div class="top"><h1 class="total">Henter økter</h1>${me()}</div>`;
+  /** @param {string} type @param {string} act @param {string} name @param {string} text @param {string} icon */
+  const way = (type, act, name, text, icon) => `<button class="last way t-${type}" data-act="${act}"><span class="grow"><b class="last-n">${name}</b><span class="last-f">${text}</span></span>${fig(I[icon], 80)}</button>`;
+  return `<div class="top"><h1 class="total">Kom i gang</h1>${me()}</div>
+  ${way('styrke', 'begin:', 'Styrkeøkt', 'Velg øvelser og logg sett for sett', 'overkropp')}
+  ${way('lop', `add-on:${S.today}`, 'Legg til økt', 'Løping, ski eller noe annet du har gjort', 'lop')}
+  ${linked ? '' : way('annet', st.signedIn ? 'watch' : 'account-view:signup', 'Koble til klokka', st.signedIn ? 'Da kommer øktene av seg selv' : 'Lag en bruker, så kommer øktene av seg selv', 'klokke')}`;
 }
 export function today() {
   const W = lastWeek(S.log, S.today), last = S.log[S.log.length - 1];
+  if (!last) return `<div class="screen" data-key="idag">${begin()}</div>`;
+  const [title, sub] = W.count ? [mins(Math.max(1, W.minutes), 60), `${W.count} ${W.count === 1 ? 'økt' : 'økter'} siste 7 dager`] : ['Siste 7 dager', 'Alle økter'];
   return `<div class="screen" data-key="idag">
-  <div class="top"><div><h1 class="total">${W.count ? mins(Math.max(1, W.minutes), 60) : 'Ingen økter'}</h1>${S.log.length ? `<button class="all" data-act="list:alle" aria-label="Alle økter">${W.count ? `${W.count} ${W.count === 1 ? 'økt' : 'økter'} siste 7 dager` : 'Siste 7 dager'}${line(D.right, 14, 3)}</button>` : '<div class="all">Siste 7 dager</div>'}</div>${me()}</div>
+  <div class="top"><div><h1 class="total">${title}</h1><button class="all" data-act="list:alle" aria-label="Alle økter">${sub}${line(D.right, 14, 3)}</button></div>${me()}</div>
   ${week(W)}
-  ${last ? latestCard(last) : ''}
+  ${latestCard(last, !W.count)}
 </div>`;
 }
 
