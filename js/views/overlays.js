@@ -1,7 +1,7 @@
 // Øktdetaljer, logging, ark og bekreftelser.
 import { S, activeTemplates, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
-import { lapBars, lastDone, previous, suggest, working } from '../calc.js';
+import { hasPace, lapBars, lastDone, previous, suggest, working } from '../calc.js';
 import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
 import { MONTHS, dayDate, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
@@ -35,7 +35,7 @@ export function detail() {
   if (w.type === 'lop' && w.km) stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km');
   if (!(st && n) && unit !== 'min') { if (w.start) stat('Tid', clock(w.durationSec)); else stat('Tid', minutesOf(w), 'min'); }
   if (w.avgHr) stat('Snittpuls', w.avgHr);
-  if (w.km && w.type === 'annet') stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km');
+  if (w.type === 'annet' && hasPace(w)) stat('Tempo', clock(Math.round(w.durationSec / Number(w.km))), '/km');
   // Bakkejustert tempo vises bare når det skiller seg fra det vanlige.
   if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stat('På flat vei', pace(g.gap), '/km');
   if (g.elev && !st) stat('Høydemeter', num(g.elev), 'm');

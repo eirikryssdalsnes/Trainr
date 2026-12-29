@@ -159,3 +159,9 @@ export function trimPlan(plan, today, max = 18000) {
   while (list.length && size() > max) list.shift();
   return list;
 }
+
+/** Hva slags aktivitet det er: Garmins navn på idretten, ellers navnet på økten. @param {Workout} w */
+export const sportOf = (w) => (w.sport && w.sport !== 'other' ? w.sport : w.name);
+const PACED = /walk|hik|gange|gåtur|fottur|fjelltur|turgåing|langrenn|skitur|cross[-_ ]?country[-_ ]?ski|skate[-_ ]?ski|nordic|rulleski|roller[-_ ]?ski/;
+/** Om minutter per km sier noe. Bare for løping, gange og langrenn, ikke for ballspill, alpint, sykling og lignende. @param {Workout} w */
+export const hasPace = (w) => !!w.km && (w.type === 'lop' || (w.type === 'annet' && PACED.test(sportOf(w).toLowerCase())));
