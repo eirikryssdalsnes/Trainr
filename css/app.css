@@ -253,7 +253,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .sheet .stepper input { height: 44px; margin: 0; padding: 0; font-size: 24px; background: none; } .sheet .stepper input.long { font-size: 19px; }
 
 /* Muskelfiguren. Fargene er faste: jo lysere, jo flere sett. */
-:root { --m0: #443a37; --m1: #7d594d; --m2: #b5806f; --m3: #f3baa4; }
+:root { --m0: #3d3431; --m1: #93857e; --m2: #ffd3c0; --m3: #a8634b; }
 .body { display: flex; justify-content: center; gap: 20px; } .body svg { height: 300px; width: auto; aspect-ratio: 172 / 440; overflow: visible; } .body path { pointer-events: none; } .body [data-act] { pointer-events: all; cursor: pointer; }
 .m-out { fill: var(--s2); } .m0 { fill: var(--m0); } .m1 { fill: var(--m1); } .m2 { fill: var(--m2); } .m3 { fill: var(--m3); } .m-hit { fill: none; stroke: transparent; stroke-width: 22; } .m-on { stroke: var(--fg); stroke-width: 2.4; }
 .dot { width: 14px; height: 14px; flex: none; border-radius: 50%; } .dot.m1 { background: var(--m1); } .dot.m2 { background: var(--m2); } .dot.m3 { background: var(--m3); }
@@ -264,7 +264,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 
 /* Siden for en øvelse, og egne øvelser */
 .ex-h1 { margin: 0 4px; font-size: 32px; } .ex-h1 button, .hero-t h1 button { font: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; } .star2 { color: var(--fg2); } .star2.on { color: var(--ac); } .star2.on path { fill: currentColor; } .said.tip { border-radius: 22px; padding: 16px; line-height: 1.45; } .detail .h-hist { margin-bottom: -6px; }
-.name .seg { margin-top: 6px; color: var(--fg); } .name .seg .dot { display: inline-block; margin-right: 8px; vertical-align: -2px; } .m-pick { display: flex; flex-wrap: wrap; gap: 8px; } .chip.on.m3 { background: var(--m3); } .chip.on.m2 { background: var(--m2); }
+.name .seg { margin-top: 6px; color: var(--fg); } .name .seg .dot { display: inline-block; margin-right: 8px; vertical-align: -2px; } .m-pick { display: flex; flex-wrap: wrap; gap: 8px; } .chip.on.m3 { background: var(--m3); color: var(--fg); } .chip.on.m2 { background: var(--m2); }
 .found .add-ex { width: 100%; margin-top: 20px; background: var(--s2); } .f-n .s14 { display: block; } .star.more { margin-right: -4px; color: var(--fg3); }
 .lift { display: flex; align-items: stretch; gap: 8px; } .lift-p { flex: 1; min-width: 0; text-align: left; min-height: 64px; } .lift-v { flex: none; max-width: 50%; min-width: 64px; text-align: right; }
 .detail.guide.welcome { padding-left: 16px; padding-right: 16px; padding-bottom: calc(var(--bottom) + 16px); }
