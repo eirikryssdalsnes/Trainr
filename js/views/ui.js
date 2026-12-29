@@ -15,6 +15,8 @@ export const pic = (i, size) => { const x = i || I.egen; return `<svg width="${s
 export const line = (d, size = 20, w = 2.6) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
 export const D = { left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', down: 'M5 9l7 7 7-7', close: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.5l4.5 5L19 6.5' };
 export const play = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"></path></svg>';
+/** Varsel på en hard løpetur. */
+export const CLASH = `<span class="clash">${line('M12 7v6.500M12 17v.01', 16, 3)}Tung beinøkt dagen før</span>`;
 /** Stjerna for favoritter. */
 export const STAR = 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z';
 /** Figuren til en økt, i fargen til typen. @param {Icon|undefined} i @param {number} [size] */
@@ -40,6 +42,14 @@ export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? [Str
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** @param {Workout} w @param {string} right */
 export const row = (w, right) => { const [big, unit] = headline(w); return `<button class="row t-${w.type}" data-act="open:${w.id}">${fig(workoutIcon(w))}<span class="grow"><span class="row-name">${esc(titleOf(w))}</span><span class="row-big">${big}<small>${unit}</small></span></span><span class="row-when">${right}</span></button>`; };
+/** Store ord øverst, som bytter hva siden viser. @param {[string, string, boolean][]} list navn, handling og om det er valgt */
+export const words = (list) => `<h1 class="words">${list.map(([l, act, on]) => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}">${l}</button>`).join('')}</h1>`;
+/** '55 min' eller '1 t 24 min'. En enkelt økt vises i minutter opp til 100. @param {number} m @param {number} [most] */
+export const mins = (m, most = 100) => (m < most ? `${m} min` : `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ''}`);
+/** Minuttene en økt varte. @param {Workout} w */
+export const minutesOf = (w) => Math.max(1, Math.round(w.durationSec / 60));
+/** En økt som er gjort, fylt med fargen til typen. @param {Workout} w @param {string} mark ikonet til høyre */
+export const block = (w, mark) => { const [big, unit] = headline(w); return `<button class="block done t-${w.type}" data-act="open:${w.id}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(titleOf(w))}</b><span>${unit === 'min' ? '' : `${big} ${unit}, `}${mins(minutesOf(w))}</span></span>${mark}</button>`; };
 /** Tid i pulssone 1 til 5: én søyle delt etter tid, lysere jo høyere sone. @param {number[]} z */
 export function zoneBars(z) {
   const sum = z.reduce((a, b) => a + b, 0) || 1, t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `<span class="nw">${Math.floor(m / 60)} t</span> <span class="nw">${m % 60} min</span>` : `${m} min`; };

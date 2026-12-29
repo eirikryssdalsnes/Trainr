@@ -7,7 +7,6 @@ export function layers() {
   /** @type {string[]} */ const l = [], u = S.watchUi, t = S.intro;
   if (S.tab !== 'idag') l.push('tab:idag');
   if (S.list) l.push('close-list');
-  if (S.planWeek) l.push('plan-close');
   if (S.lifts) l.push('lifts-close');
   if (S.vital) l.push('close-vital');
   if (S.detail) l.push('close-detail');
@@ -16,6 +15,7 @@ export function layers() {
   if (S.picking && (S.lifts || S.tpl || S.draft || (S.session && !S.session.min))) l.push('close-picker');
   if (S.page) l.push('page-close');
   if (S.make) l.push('make-close');
+  if (S.over && S.session && !S.session.min) l.push('over-close');
   if (S.more !== null) l.push('close-more'); else if (S.own) l.push('own-close'); else if (S.rename) l.push('rename-close'); else if (S.adding) l.push('close-add'); else if (S.planAdd) l.push('plan-add-close'); else if (S.planForm) l.push('plan-form-close'); else if (S.form) l.push('close-form');
   if (S.account) l.push('account-close');
   if (u) { l.push('watch-close'); if (u.view === 'guide') for (let i = 0; i <= u.step; i++) l.push('watch-step:-1'); }

@@ -5,27 +5,26 @@ import { STEPS, days } from '../intro.js';
 import { I } from '../data/icons.js';
 import { D, fig, line, logo, num, pic, stack } from './ui.js';
 
-const ring = `<span class="ring">${line(D.check, 14, 4)}</span>`;
 /** @typedef {NonNullable<typeof S.intro>} Intro */
-/** @param {Intro} t */
+/** Samme bilde som under en økt, med eksempeltall. @param {Intro} t */
 function log(t) {
-  const step = (/** @type {string} */ f, /** @type {string} */ v, /** @type {string} */ less, /** @type {string} */ more) => `<div class="stepper"><button class="step" data-act="intro-${f}:-1" aria-label="${less}">${line(D.minus)}</button><b class="i-num">${v}</b><button class="step" data-act="intro-${f}:1" aria-label="${more}">${line(D.plus)}</button></div>`;
-  const sets = [0, 1, 2].map((i) => (i === t.done.length
-    ? `<div class="set-on${i ? ' in' : ''}" data-key="on${i}"><div class="spread set-top"><span>Sett ${i + 1}</span><span>Forrige: 60 kg × 8</span></div><div class="set-in"><div><div class="lab">Kg</div>${step('kg', num(t.kg), 'Mindre vekt', 'Mer vekt')}</div><div><div class="lab">Reps</div>${step('reps', String(t.reps), 'Færre reps', 'Flere reps')}</div></div><button class="main" data-act="intro-set">Sett fullført</button></div>`
-    : `<div class="set${t.done[i] ? ' ok' : ''}${i === t.done.length - 1 ? ' just' : ''}" data-key="s${i}"><span class="no">${i + 1}</span><span class="prev">60 × 8</span><span class="now">${t.done[i] ?? `${num(t.kg)} kg × ${t.reps}`}</span>${ring}</div>`)).join('');
-  return `<div class="ex"><div class="ex-top">${pic(I.benk, 38)}<span class="grow"><span class="ex-name">Benkpress</span><span class="ex-last">${t.done.length ? 'Pausen er i gang' : 'Sist torsdag'}</span></span><span class="ex-n${t.done.length === 3 ? ' all' : ''}">${t.done.length}/3</span></div><div class="sets">${sets}</div></div>`;
+  const n = t.done.length, all = n === 3, bn = (/** @type {string} */ f, /** @type {string} */ v, /** @type {string} */ unit, /** @type {string} */ less, /** @type {string} */ more) => `<div class="bn"><button class="step" data-act="intro-${f}:-1" aria-label="${less}">${line(D.minus, 24)}</button><div class="bn-v"><b>${v}</b><small>${unit}</small></div><button class="step" data-act="intro-${f}:1" aria-label="${more}">${line(D.plus, 24)}</button></div>`;
+  const chips = [0, 1, 2].map((i) => `<div class="${t.done[i] ? 'ok' : i === n ? 'on' : ''}${i === n - 1 ? ' just' : ''}" data-key="c${i}"><span class="fc-n">${t.done[i] ? line(D.check, 13, 4) : ''}${i + 1}</span><b>${(t.done[i] ?? `${num(t.kg)} × ${t.reps}`).replace(' kg', '')}</b></div>`).join('');
+  return `<div class="i-log"><div class="fx-h"><div class="grow"><h2>Benkpress</h2><div>Forrige gang: 60 kg × 8</div></div>${pic(I.benk, 64)}</div>
+  ${all ? '<div class="fx-none">Alle sett er gjort</div>' : `${bn('kg', num(t.kg), 'kg', 'Mindre vekt', 'Mer vekt')}${bn('reps', String(t.reps), 'reps', 'Færre reps', 'Flere reps')}<button class="main b52" data-act="intro-set">Sett ${n + 1} fullført</button>`}
+  <div class="fc n3">${chips}</div></div>`;
 }
 /** @param {Intro} t */
 function calendar(t) {
   const d = days[t.day];
-  return `<div class="card week"><div class="seven">${days.map((x, i) => `<button data-act="intro-day:${i}" aria-pressed="${i === t.day}" aria-label="${x.name}"><span>${x.name[0]}</span><span class="wk${x.type ? ` has t-${x.type}` : ''}${i === t.day ? ' i-sel' : ''}">${pic(I[x.icon], 28)}</span></button>`).join('')}</div></div>
-  <div class="row${d.type ? ` t-${d.type}` : ''}" data-key="d${t.day}">${d.type ? `${fig(I[d.icon])}<span class="grow"><span class="row-name">${d.title}</span><span class="row-big">${d.big}<small>${d.unit}</small></span></span>` : '<span class="grow dim">Ingen økter denne dagen</span>'}<span class="row-when">${d.name}</span></div>`;
+  return `<div class="card cal"><div class="seven names">${days.map((x) => `<span>${x.name[0]}</span>`).join('')}</div><div class="seven cells">${days.map((x, i) => `<button data-act="intro-day:${i}" class="${i === t.day ? 'sel' : ''}" aria-pressed="${i === t.day}" aria-label="${x.name}"><span class="num">${i + 7}</span><span class="marks">${x.type ? `<i class="t-${x.type}">${pic(I[x.icon], 26)}</i>` : ''}</span></button>`).join('')}</div></div>
+  ${d.type ? `<div class="block done t-${d.type}" data-key="d${t.day}">${fig(I[d.icon])}<span class="grow"><b>${d.title}</b><span>${d.big} ${d.unit}</span></span></div>` : `<div class="empty" data-key="d${t.day}">Ingen økter denne dagen</div>`}`;
 }
 /** @param {Intro} t */
 function plan(t) {
-  const item = `<div class="pl-row t-lop"><button class="pl-item" data-act="intro-plan"${t.plan === 2 ? ' disabled' : ''} style="opacity:1">${fig(I.lop)}<span class="grow"><b>Løpetur</b><span class="s14">6 km rolig</span></span></button>${t.plan === 2 ? `<span class="pl-ok">${line(D.check, 18, 3.4)}</span>` : ''}</div>`;
-  return `<div class="card pl"><div class="pl-day"><div class="spread"><b>Tirsdag</b></div><div class="pl-row t-styrke"><div class="pl-item">${fig(I.overkropp)}<span class="grow"><b>Overkropp</b></span></div><span class="pl-ok">${line(D.check, 18, 3.4)}</span></div></div>
-  <div class="pl-day"><div class="spread"><b>Onsdag</b>${t.plan ? '' : `<button class="round i-hot" data-act="intro-plan" aria-label="Planlegg onsdag">${line(D.plus)}</button>`}</div>${t.plan ? item : ''}</div><div class="pl-day"><div class="spread"><b>Torsdag</b></div></div></div>`;
+  const mark = `<span class="mark">${line(D.check, 22, 3)}</span>`, day = (/** @type {number} */ n, /** @type {string} */ l, /** @type {string} */ body) => `<div class="wd"><div class="wd-d"><b>${n}</b><span>${l}</span></div><div class="wd-l">${body}</div></div>`;
+  const run = `${fig(I.lop)}<span class="grow"><b>Løpetur</b><span>6 km rolig</span></span>`, wed = t.plan === 2 ? `<div class="block done t-lop" data-key="gjort">${run}${mark}</div>` : t.plan ? `<div class="block todo t-lop" data-key="plan"><button class="todo-b" data-act="intro-plan">${run}</button></div>` : `<button class="wd-0 i-hot" data-key="tom" data-act="intro-plan" aria-label="Planlegg onsdag">${line(D.plus, 20, 3)}</button>`;
+  return `<div class="wk-l">${day(8, 'tir', `<div class="block done t-styrke">${fig(I.overkropp)}<span class="grow"><b>Overkropp</b><span>16 sett</span></span>${mark}</div>`)}${day(9, 'ons', wed)}${day(10, 'tor', `<div class="wd-0">${line(D.plus, 18)}</div>`)}</div>`;
 }
 const PTS = [[8, 112, '6:12 /km, juli'], [70, 102, '6:05 /km, august'], [132, 106, '6:08 /km, september'], [194, 76, '5:46 /km, oktober'], [256, 54, '5:34 /km, november'], [318, 32, '5:20 /km, desember']];
 const graph = () => { const s = PTS.map((p) => `${p[0]} ${p[1]}`).join('L'), band = `M${PTS.map((p) => `${p[0]} ${Number(p[1]) - 14}`).join('L')}L${[...PTS].reverse().map((p) => `${p[0]} ${Number(p[1]) + 14}`).join('L')}Z`; return `<div class="card runs"><div class="form-top"><div><span>5 km i dag</span><b class="run">25:10</b></div><div><span>Vanlig tur</span><b>5:20<small>/km</small></b></div></div><div class="spread form-l i-form"><span class="dim15 at">Løpeform</span><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 150" data-graph='${JSON.stringify(PTS)}' role="img" aria-label="Eksempel på løpeform som blir bedre fra juli til desember"><path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path><path d="${band}" fill="var(--run)" fill-opacity="0.14"></path><path d="M${s}" fill="none" stroke="var(--run)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="318" cy="32" r="5.5" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle><g class="cur"><path stroke="var(--fg3)" stroke-width="1.5"></path><circle r="6" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle></g></svg><div class="spread axis"><span>Juli</span><span>Desember</span></div></div>`; };
@@ -35,9 +34,9 @@ const watch = () => `<div class="two i-watch"><div class="card"><span class="dis
 const next = (l = 'Neste') => `<button class="main b52" data-act="intro-step:1">${l}</button>`;
 /** @param {Intro} t @param {number} i @returns {{art:string, title:string, text:string, main:string}} */
 function part(t, i) {
-  if (i === 1) return { art: log(t), title: 'Logg sett for sett', text: t.done.length ? 'Pausen starter av seg selv.' : 'Prøv: Trykk på «Sett fullført».', main: next() };
+  if (i === 1) return { art: log(t), title: 'Logg sett for sett', text: t.done.length ? 'I appen starter pausen av seg selv.' : 'Prøv: Trykk på «Sett 1 fullført».', main: next() };
   if (i === 2) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se økten.', main: next() };
-  if (i === 3) return { art: plan(t), title: 'Planlegg uka', text: ['Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen når den er gjort.', 'I appen kommer haken av seg selv. Du finner ukeplanen i Kalender.'][t.plan], main: next() };
+  if (i === 3) return { art: plan(t), title: 'Planlegg uka', text: ['Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen når den er gjort.', 'I appen kommer haken av seg selv. Du finner planen under «Uke» i Kalender.'][t.plan], main: next() };
   if (i === 4) return { art: graph(), title: 'Følg framgangen', text: 'Tallene er justert for bakker, varme og puls, så du ser den egentlige formen din.', main: next() };
   const on = getStatus().signedIn, has = S.server || S.link || S.brand;
   return { art: watch(), title: 'Koble til klokka', text: on ? (has ? 'Du kan bytte klokke under Bruker.' : 'Da kommer økter og søvn av seg selv.') : 'Lag en bruker, så kommer økter og søvn av seg selv.', main: on && has ? '<button class="main b52" data-act="intro-close">Kom i gang</button>' : `<button class="main b52" data-act="${on ? 'intro-watch' : 'intro-signup'}">${on ? 'Velg klokke' : 'Registrer deg'}</button><button class="no-btn" data-act="intro-later">Ikke nå</button>` };

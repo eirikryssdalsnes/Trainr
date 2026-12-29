@@ -17,7 +17,7 @@ import { dismiss, finishLeaving, isLeaving, leave, listen, swallow } from './ges
 import { clock } from './format.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training, vital } from './views/tabs.js';
-import { ask, detail, list, logging, lifts, mini, picker, sheets, template, weekPlan } from './views/overlays.js';
+import { ask, detail, list, logging, lifts, mini, picker, sheets, template } from './views/overlays.js';
 import { make, page } from './views/exercise.js';
 import { line } from './views/ui.js';
 
@@ -32,7 +32,7 @@ function draw(all) {
   if (!S.ready) return;
   // Løpeformen regnes ut i en rolig stund, så den ikke forsinker den første turen som åpnes.
   if (warm !== S.log) { warm = S.log; setTimeout(() => A.vo2Of(), 500); }
-  const m = mini(), layers = [list(), weekPlan(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   // Fanene blir liggende når de er tegnet én gang, så det går fort å bytte.
   renderSlots(root, [...TABS.map(([k]) => ({ covered: top >= 0, html: k === S.tab ? VIEWS[/** @type {keyof typeof VIEWS} */ (k)]() : null })), { covered: top >= 0, html: `<div class="fade"></div>
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
@@ -43,14 +43,14 @@ function draw(all) {
 
 /** @type {Record<string, (...a: string[]) => void>} */
 const ACT = {
-  tab: A.go, day: A.goDay, health: () => { S.dev = 'helse'; A.go('utvikling'); }, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
-  template: (openTemplate) => A.set({ openTemplate }), dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'run-metric': (runMetric) => A.set({ runMetric }), 'form-year': (n) => A.set({ formYear: +n }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
+  tab: A.go, health: () => { S.dev = 'helse'; A.go('utvikling'); }, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
+  dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'run-metric': (runMetric) => A.set({ runMetric }), 'form-year': (n) => A.set({ formYear: +n }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
   list: (type) => A.set({ list: { type, n: 40 } }), 'list-more': () => A.set({ list: S.list && { ...S.list, n: S.list.n + 40 } }), 'close-list': () => A.set({ list: null }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
   vital: (k) => A.set({ vital: /** @type {typeof S.vital} */ (k), vitalPeriod: 28 }), 'close-vital': () => A.set({ vital: null }), 'vital-period': (n) => A.set({ vitalPeriod: +n }),
   open: (detail) => A.set({ detail, muscleOn: null }), 'close-detail': () => A.set({ detail: null, muscleOn: null }), 'muscle-on': (m) => A.set({ muscleOn: S.muscleOn === m ? null : m }), 'muscle-week': (m) => A.set({ muscleWeek: S.muscleWeek === m ? null : m }), keep: A.openKeep,
   page: (page) => A.set({ page, more: null, allHistory: false }), 'page-close': () => A.set({ page: null, allHistory: false }), rename: (what, id) => A.openRename(/** @type {'workout'|'exercise'} */ (what), id), 'rename-close': () => A.set({ rename: null }), 'rename-save': A.saveRename,
   make: (id) => A.openMake(id || null, S.query), 'make-close': A.closeMake, 'make-save': A.saveMake, 'make-delete': A.deleteMake, 'make-muscle': A.makeMuscle, 'make-kind': (k) => A.editMake((m) => { m.kind = /** @type {typeof m.kind} */ (k); }), 'make-role': (role) => { if (S.make) A.set({ make: { ...S.make, role: /** @type {'main'|'help'} */ (role) } }); }, edit: A.editWorkout, delete: A.remove,
-  begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
+  begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, 'rest-more': () => A.moreRest(30000), peek: () => A.set({ peek: !S.peek }), over: () => A.set({ over: true }), 'over-close': () => A.set({ over: false }), go: (i) => A.goExercise(+i), finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
   exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); A.completeSet(+i, +j); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: () => { A.swapExercise(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
@@ -58,7 +58,7 @@ const ACT = {
   lifts: () => A.set({ lifts: true }), 'lifts-close': () => A.set({ lifts: false }), own: A.openOwn, 'own-close': () => A.set({ own: null }), 'own-step': (f, d) => A.stepOwn(/** @type {'kg'|'reps'} */ (f), +d), 'own-save': A.saveOwn, 'own-drop': A.dropFavorite,
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
-  plan: A.openPlan, 'plan-close': () => A.set({ planWeek: null }), 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
+  calendar: A.showCalendar, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
   watch: W.open, 'watch-close': W.close, 'watch-choose': W.choose, 'watch-pick': (b) => W.pick(/** @type {W.Brand} */ (b)), 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, weather: (v) => W.answerWeather(v === '1'), 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
   'install-skip': () => { A.skipInstall().then(W.check); },
   intro: N.open, 'intro-close': () => { N.close(); W.check(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
@@ -72,7 +72,7 @@ function act(name, args) {
   else if (page) leave(page, () => ACT[name](...args), { down: page.classList.contains('log') });
   else ACT[name]?.(...args);
 }
-listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => A.moveMonth(n) });
+listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => (S.planWeek ? A.movePlan(n) : A.moveMonth(n)) });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
 let outside = false, early = false; // early: fingeren kom ned mens noe var på vei ut
 root.addEventListener('pointerdown', (e) => { early = isLeaving(); outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
@@ -135,7 +135,11 @@ setInterval(() => {
   document.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = clock((now - s.start) / 1000); });
   document.querySelectorAll('[data-rest]').forEach((el) => { el.textContent = clock(Math.ceil((s.restUntil - now) / 1000)); });
   document.querySelectorAll('[data-rest-line]').forEach((el) => { /** @type {HTMLElement} */ (el).style.transform = `scaleX(${Math.max(0, Math.min(1, (s.restUntil - now) / (s.restMs || 90000)))})`; });
-  if (resting && !r) { if (s.restUntil && now - s.restUntil < 3000) chime(); draw(); }
+  // Pausen synker, og teksten i den holdes i ro.
+  const left = r ? Math.max(0, Math.min(1, (s.restUntil - now) / (s.restMs || 90000))) : 0;
+  document.querySelectorAll('[data-fall]').forEach((el) => { /** @type {HTMLElement} */ (el).style.transform = `translateY(${(1 - left) * 100}%)`; });
+  document.querySelectorAll('[data-hold]').forEach((el) => { /** @type {HTMLElement} */ (el).style.transform = `translateY(${(left - 1) * 100}%)`; });
+  if (resting && !r) { S.peek = false; if (s.restUntil && now - s.restUntil < 3000) chime(); draw(); }
   resting = r;
 }, 250);
 

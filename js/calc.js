@@ -92,6 +92,16 @@ export function setsFrom(list, workOf, muscle) {
 export const SESSION = [2, 4], WEEK = [4, 10];
 /** Fast skala for fargene: 1 er aktivert, 2 trent og 3 godt trent. @param {number} sets @param {number[]} [limits] */
 export const tone = (sets, limits = SESSION) => (sets >= limits[1] ? 3 : sets >= limits[0] ? 2 : sets > 0 ? 1 : 0);
+/** De siste sju dagene, eldst først, med øktene hver dag. Den siste er i dag. @param {Workout[]} log sortert @param {string} today */
+export function lastWeek(log, today) {
+  const days = Array.from({ length: 7 }, (_, i) => { const date = addDays(today, i - 6), list = log.filter((w) => w.date === date); return { date, list, minutes: totals(list).minutes }; });
+  return { days, ...totals(days.flatMap((d) => d.list)) };
+}
+/** Hvor lang søylen til en runde er, 0–1. Den raskeste er 1, og dobbelt så tregt er 0,5. @param {[number, number, number|null, number?][]} laps */
+export function lapBars(laps) {
+  const p = laps.map(([km, s]) => (km && s / km < 1200 ? s / km : null)), best = Math.min(...p.flatMap((x, i) => (x && !laps[i][3] ? [x] : [])), Infinity);
+  return p.map((x) => (x ? Math.min(1, (best === Infinity ? x : best) / x) : 0));
+}
 /** En økt som er gjort, som fast økt: øvelsene i samme rekkefølge, antall arbeidssett og repsene som ble gjort flest ganger. @param {Workout['exercises']} list @returns {{exercises:string[], plan:Record<string, {sets:number, reps:number}>}} */
 export function asTemplate(list) {
   /** @type {Map<string, number[]>} */ const reps = new Map();

@@ -14,7 +14,7 @@ import { ANDROID, INSTALLED, IOS } from './platform.js';
 
 /** @typedef {import('./calc.js').Workout} Workout */
 /** @typedef {import('./data/program.js').Template} Template */
-/** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean, warm?:boolean}} LiveSet */
+/** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean, warm?:boolean, again?:boolean}} LiveSet again: settet er åpnet igjen for å rettes */
 /** @typedef {{id:string, sets:LiveSet[]}} LiveExercise */
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[], note?:string}} Base */
 /** @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number}} Session */
@@ -35,7 +35,7 @@ export const S = {
   /** @type {Session|null} */ session: null,
   /** @type {Draft|null} */ draft: null,
   tab: 'idag', today, day: today, month: today.slice(0, 7),
-  openTemplate: '', dev: 'styrke',
+  dev: 'styrke',
   /** @type {string|null} */ lift: null,
   metric: 'rm', period: 91, runMetric: 'km', runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
@@ -66,9 +66,11 @@ export const S = {
   /** @type {string|null} */ detail: null,
   /** Da appen sist ble åpnet. */ opened: Date.now(),
   /** @type {Planned[]} */ plan: [],
-  /** Mandagen i uka som vises i ukeplanen. @type {string|null} */ planWeek: null,
+  /** Mandagen i uka som vises i Kalender. null når måneden vises. @type {string|null} */ planWeek: null,
   /** Dagen det planlegges for. @type {string|null} */ planAdd: null,
   /** @type {Planned|null} */ planForm: null,
+  /** Oversikten over hele økten er åpen. */ over: false,
+  /** Settet vises mens pausen går. */ peek: false,
   picking: false, query: '', muscle: 'Favoritter',
   /** Bare det Eirik har endret. Resten følger lista i program.js. @type {Record<string, boolean>} */ favorites: {},
   adding: false,
@@ -208,7 +210,7 @@ export function openKeep(id) {
 function keepAsTemplate(old, name) {
   if (!name || !canKeep(old)) return draw();
   const id = crypto.randomUUID(), w = make({ ...old, templateId: id }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w));
-  S.detail = null; S.list = null; S.tab = 'trening'; S.openTemplate = id; storeTemplates([...S.templates, { id, name, ...asTemplate(old.exercises) }]);
+  S.detail = null; S.list = null; S.tab = 'trening'; storeTemplates([...S.templates, { id, name, ...asTemplate(old.exercises) }]);
 }
 /** @param {string|null} id @param {string} [name] */
 export function openMake(id, name = '') {
@@ -238,8 +240,6 @@ export const deleteMake = () => { const id = S.make?.id; if (id) set({ ask: { ti
 // ---------- navigasjon ----------
 /** @param {string} tab */
 export const go = (tab) => { S.tab = tab; S.monthDir = 0; draw(); };
-/** @param {string} date */
-export const goDay = (date) => { S.tab = 'kalender'; S.monthDir = 0; S.day = date; S.month = date.slice(0, 7); draw(); };
 /** @param {number} n */
 export function moveMonth(n) {
   const m = addMonths(S.month, n), now = S.today.slice(0, 7);
@@ -263,13 +263,25 @@ function start(t) {
   const now = Date.now(), date = dateKey(now);
   S.today = date;
   S.session = { name: t ? t.name : 'Styrke', templateId: t ? t.id : null, date, start: now, open: 0, restUntil: 0, min: false, asked: now, exercises: t ? t.exercises.map((id) => prepare(id, date, false, t.plan?.[id])) : [] };
-  S.detail = null; S.list = null; S.planWeek = null;
+  S.detail = null; S.list = null; S.over = false; S.peek = false;
   if (t) S.picking = false; else openPicker();
   keep('session'); draw();
 }
-export function expand() { if (!S.session) return; S.session.min = false; S.detail = null; keep('session'); draw(); }
-export function minimize() { if (!S.session) return; S.session.min = true; S.picking = false; keep('session'); draw(); }
-export function skipRest() { if (!S.session) return; S.session.restUntil = 0; keep('session'); draw(); }
+export function expand() { if (!S.session) return; S.session.min = false; S.detail = null; S.peek = false; keep('session'); draw(); }
+export function minimize() { if (!S.session) return; S.session.min = true; S.picking = false; S.over = false; keep('session'); draw(); }
+export function skipRest() { if (!S.session) return; S.session.restUntil = 0; S.peek = false; keep('session'); draw(); }
+/** Lengre pause denne gangen. @param {number} ms */
+export function moreRest(ms) { const s = S.session; if (!s || s.restUntil <= Date.now()) return; s.restUntil += ms; s.restMs = (s.restMs || REST * 1000) + ms; keep('session'); draw(); }
+/** Øvelsen som vises i økten: den som er valgt, ellers den første som ikke er ferdig. @param {Session} s */
+export function shownExercise(s) {
+  if (s.exercises[s.open]) return s.open;
+  const i = s.exercises.findIndex((e) => e.sets.some((q) => !q.done));
+  return i < 0 ? s.exercises.length - 1 : i;
+}
+/** Neste øvelse med noe igjen, regnet fra den som vises, eller -1. @param {Session} s @param {number} i */
+export function nextExercise(s, i) { const n = s.exercises.length; for (let k = 1; k < n; k++) { const j = (i + k) % n; if (s.exercises[j].sets.some((q) => !q.done)) return j; } return -1; }
+/** Går til en øvelse i økten. @param {number} i */
+export const goExercise = (i) => { S.over = false; S.peek = true; edit((b) => { b.open = i; }, true); };
 
 // ---------- etterregistrering og redigering ----------
 /** @param {string|null} templateId */
@@ -342,7 +354,10 @@ export function completeSet(i, j) {
   edit(() => {
     const n = /** @type {Session} */ (b), s = n.exercises[i].sets[j];
     s.kg = parse(s.kg); s.reps = parse(s.reps); s.done = true;
-    const ms = restOf(n.exercises[i].id) * 1000; n.restMs = ms; n.restUntil = ms ? Date.now() + ms : 0; n.lastAt = Date.now(); S.justDone = `${i}:${j}`;
+    const again = s.again, all = n.exercises.every((e) => e.sets.every((q) => q.done)), ms = all ? 0 : restOf(n.exercises[i].id) * 1000; delete s.again;
+    // Et sett som bare ble rettet, starter ikke pausen på nytt. Etter det siste settet er det ingen pause.
+    if (!again || all) { n.restMs = ms; n.restUntil = ms ? Date.now() + ms : 0; }
+    n.lastAt = Date.now(); S.justDone = `${i}:${j}`; S.peek = false;
     if (n.exercises[i].sets.every((q) => q.done)) n.open = n.exercises.findIndex((e) => e.sets.some((q) => !q.done));
   });
 }
@@ -350,7 +365,7 @@ export function completeSet(i, j) {
 export function tapSet(i, j) {
   if (S.draft) return edit(() => { const d = /** @type {Draft} */ (S.draft); settle(d); d.sel = [i, j]; }, true);
   if (Date.now() - lastDone < 400) return;
-  if (S.session?.exercises[i].sets[j].done) edit((b) => { b.exercises[i].sets[j].done = false; });
+  if (S.session?.exercises[i].sets[j].done) edit((b) => { const s = b.exercises[i].sets[j]; s.done = false; s.again = true; });
 }
 /** @param {number} i */
 export const addSet = (i) => edit((b) => {
@@ -382,7 +397,7 @@ export const pickExercise = (id) => (S.lifts ? toggleFavorite(id) : S.tpl ? edit
   }
   b.exercises.push(prepare(id, b.date, !!S.draft)); b.open = b.exercises.length - 1; S.picking = false;
 }));
-export const showPicker = () => { openPicker(); draw(); };
+export const showPicker = () => { S.over = false; openPicker(); draw(); };
 // ---------- «Mer» på en øvelse ----------
 /** @param {number|null} i */
 export const showMore = (i) => { S.more = i; draw(); };
@@ -431,7 +446,7 @@ export const stepMinutes = (n) => setMinutes(Math.max(5, Math.round(parse(S.draf
 function store(w, clear) {
   S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog();
   if (clear) S[clear] = null;
-  S.form = null; S.picking = false; S.more = null; S.page = null; S.muscleOn = null; S.detail = w.id; S.monthDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
+  S.form = null; S.picking = false; S.more = null; S.over = false; S.page = null; S.muscleOn = null; S.detail = w.id; if (S.planWeek) S.planWeek = weekStart(w.date); S.monthDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
   guard(db.saveWorkout(w, clear)); draw();
 }
 /** @param {Partial<Workout> & Pick<Workout,'date'|'durationSec'|'type'|'name'>} v @param {string|null} [id] @returns {Workout} */
@@ -443,7 +458,7 @@ function make(v, id) {
 const moved = (old, date) => (old?.start && old.date !== date ? { start: moveTo(old.start, date) } : {});
 export function discard() {
   const d = !!S.draft;
-  set({ ask: { title: d ? 'Forkaste endringene?' : 'Forkaste økten?', yes: 'Forkast', no: d ? 'Fortsett å redigere' : 'Fortsett å trene', bad: true, fn: () => { S[d ? 'draft' : 'session'] = null; S.picking = false; keep(d ? 'draft' : 'session'); draw(); } } });
+  set({ ask: { title: d ? 'Forkaste endringene?' : 'Forkaste økten?', yes: 'Forkast', no: d ? 'Fortsett å redigere' : 'Fortsett å trene', bad: true, fn: () => { S[d ? 'draft' : 'session'] = null; S.picking = false; S.over = false; keep(d ? 'draft' : 'session'); draw(); } } });
 }
 export function closeDraft() { if (S.draft?.dirty) return discard(); S.draft = null; keep('draft'); draw(); }
 /** Er økten glemt, regnes den som ferdig ved siste sett. */
@@ -506,7 +521,7 @@ export function saveTemplate() {
   const t = S.tpl; if (!t || !validTemplate()) return;
   const v = { name: t.name.trim(), exercises: t.exercises, plan: Object.fromEntries(Object.entries(t.plan).filter(([x]) => t.exercises.includes(x))) };
   if (t.id) return storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, ...v } : x)));
-  const id = crypto.randomUUID(); S.openTemplate = id; storeTemplates([...S.templates, { id, ...v }]);
+  storeTemplates([...S.templates, { id: crypto.randomUUID(), ...v }]);
 }
 /** Kalles hvert sekund. */
 export const tick = () => { const had = S.ask; checkForgotten(); if (S.ask !== had) draw(); };
@@ -546,11 +561,23 @@ export const planClashes = (extra) => clashes(extra ? [...S.plan.filter((p) => p
 
 // ---------- ukeplan ----------
 export const PLAN_AHEAD = 8, PLAN_BACK = 12; // uker
-export const openPlan = () => set({ planWeek: weekStart(S.today) });
+/** Kalenderen bytter mellom måned og uke, og blir på dagen som vises. @param {string} view */
+export function showCalendar(view) {
+  S.monthDir = 0;
+  if (view === 'uke') S.planWeek ??= weekStart(S.day);
+  else if (S.planWeek) {
+    const from = S.planWeek, end = addDays(from, 6); S.planWeek = null;
+    if (S.day < from || S.day > end) S.day = from > S.today || (from <= S.today && S.today <= end) ? S.today : end;
+    S.month = S.day.slice(0, 7);
+  }
+  draw();
+}
+/** Legg til en økt som er gjort, på en dag i uka. @param {string} day */
+export const addOn = (day) => set({ day, month: day.slice(0, 7), adding: true });
+/** Bakover til den første økten, fram så langt det kan planlegges. @param {number} n */
+export const planMoves = (n) => { const to = S.planWeek && addDays(S.planWeek, 7 * n), now = weekStart(S.today), back = addDays(now, -7 * PLAN_BACK), first = S.log[0]?.date; return !!to && (to >= back || (!!first && to >= weekStart(first))) && to <= addDays(now, 7 * PLAN_AHEAD); };
 /** @param {number} n */
-export const planMoves = (n) => { const to = S.planWeek && addDays(S.planWeek, 7 * n), now = weekStart(S.today); return !!to && to >= addDays(now, -7 * PLAN_BACK) && to <= addDays(now, 7 * PLAN_AHEAD); };
-/** @param {number} n */
-export const movePlan = (n) => { if (S.planWeek && planMoves(n)) set({ planWeek: addDays(S.planWeek, 7 * n) }); };
+export const movePlan = (n) => { if (S.planWeek && planMoves(n)) set({ planWeek: addDays(S.planWeek, 7 * n), monthDir: n }); };
 /** @param {string} monday */
 export const planOfWeek = (monday) => S.plan.filter((p) => p.date >= monday && p.date <= addDays(monday, 6));
 /** @param {Planned[]} list */
@@ -573,7 +600,8 @@ export function setPlanForm(field, v) {
 export function savePlan() {
   const f = S.planForm; if (!f || !f.name.trim()) return;
   const p = { ...f, id: f.id || planId(), name: f.name.trim(), detail: f.detail?.trim() || undefined };
-  S.planWeek = weekStart(p.date); storePlan([...S.plan.filter((x) => x.id !== p.id), p]);
+  if (S.planWeek) S.planWeek = weekStart(p.date);
+  storePlan([...S.plan.filter((x) => x.id !== p.id), p]);
 }
 export const dropPlan = () => { const f = S.planForm; if (f) storePlan(S.plan.filter((x) => x.id !== f.id)); };
 /** Fyller en tom uke med det samme som uka før. */

@@ -32,7 +32,15 @@ function card(title, list, act, chosen, limits) {
   ${on ? `<div data-key="${on}"><div class="m-head">${dot(level[on])}<b class="grow">${MUSCLE[on]}</b><button class="round" data-act="${act}:${on}" aria-label="Lukk ${MUSCLE[on].toLowerCase()}">${line(D.close, 16)}</button></div>${setsFrom(list, workOf, on).map((x) => `<div class="spread m-from"><span>${esc(exercise(x.id).name)}</span><span>${x.sets} sett</span></div>`).join('')}</div>` : `<div class="m-key" data-key="alle">${[1, 2, 3].map((t) => `<span>${dot(t)}${WORDS[t]}</span>`).join('')}</div>`}</div>`;
 }
 /** Musklene økten trente. @param {import('../calc.js').Workout} w */
-export const trained = (w) => (w.exercises.some((e) => workOf(e.id).main.length) ? card('Muskler trent', w.exercises, 'muscle-on', S.muscleOn, SESSION) : '');
+export const trained = (w) => (w.exercises.some((e) => workOf(e.id).main.length) ? card('', w.exercises, 'muscle-on', S.muscleOn, SESSION) : '');
+const LOW = ['sete', 'innside', 'forside', 'bakside', 'legger'];
+/** Et utsnitt av kroppen der økten traff mest: forfra eller bakfra, øverst eller nederst. Tom når musklene ikke er kjent. @param {import('../calc.js').Workout} w */
+export function crop(w) {
+  const sum = muscleSets(w.exercises, workOf), all = Object.entries(sum); if (!all.length) return '';
+  const of = (/** @type {(k:string) => boolean} */ f) => all.reduce((a, [k, n]) => a + (f(k) ? n : 0), 0), level = Object.fromEntries(all.map(([m, n]) => [m, tone(n, SESSION)]));
+  const back = of((k) => k in BACK && !(k in FRONT)) > of((k) => k in FRONT && !(k in BACK)), low = of((k) => LOW.includes(k)) > of((k) => !LOW.includes(k));
+  return `<span class="crop${low ? ' low' : ''}" aria-hidden="true">${side(back ? BACK : FRONT, level, '', {})}</span>`;
+}
 /** Musklene som er trent de siste sju dagene. Ikke kalenderuka, som er tom hver mandag. */
 export const trainedWeek = () => `<h2 class="h-hist">Muskler siste 7 dager</h2>${card('', S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today).flatMap((w) => w.exercises), 'muscle-week', S.muscleWeek, WEEK)}`;
 

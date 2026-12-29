@@ -45,8 +45,8 @@ export function listen(root, on) {
     if (g || leaving || !e.isPrimary || !(e.target instanceof Element) || e.target.closest('.slot[aria-hidden]')) return;
     const page = !ANDROID && e.clientX - root.getBoundingClientRect().left <= EDGE ? /** @type {HTMLElement|null} */ (e.target.closest('[data-back]')) : null;
     if (page) { g = { kind: 'page', el: page, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 }; return; }
-    const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), cal = e.target.closest('.cal');
-    const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || cal?.querySelector('.cells'));
+    const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), cal = e.target.closest('[data-swipe]');
+    const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || cal?.querySelector('[data-swiped]'));
     if (!el) return;
     g = { kind: bar ? 'sheet' : graph ? 'graph' : 'month', el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 };
     if (graph) read(g, e.clientX);
@@ -82,9 +82,9 @@ export function listen(root, on) {
       if (!cancel && d > 0 && (d > 110 || fast)) return dismiss(el, () => on.close(el.dataset.close || ''), d);
       if (!still.matches) el.animate([{ transform: `translateY(${Math.max(0, d)}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
     } else {
-      const month = root.querySelector('.cells')?.getAttribute('data-key');
+      const month = root.querySelector('[data-swiped]')?.getAttribute('data-key');
       if (!cancel && (Math.abs(d) > 60 || fast)) on.month(d < 0 ? 1 : -1);
-      if (!still.matches && root.querySelector('.cells')?.getAttribute('data-key') === month) el.animate([{ transform: `translateX(${d * 0.5}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      if (!still.matches && root.querySelector('[data-swiped]')?.getAttribute('data-key') === month) el.animate([{ transform: `translateX(${d * 0.5}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
     }
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SESSION, WEEK, asTemplate, bestOneRm, byTime, epley, history, lastDone, ownNow, planDone, previous, runSum, runWeeks, muscleSets, setsFrom, setsVolume, suggest, tone, topSet, totals, trimPlan, zoneSum } from '../js/calc.js';
+import { SESSION, WEEK, asTemplate, bestOneRm, byTime, epley, history, lastDone, ownNow, planDone, previous, runSum, runWeeks, muscleSets, setsFrom, setsVolume, suggest, tone, topSet, totals, trimPlan, zoneSum, lapBars, lastWeek } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -122,4 +122,17 @@ test('økt som er gjort, blir fast økt', () => {
   assert.deepEqual(asTemplate([{ id: 'nedtrekk', sets: [s(10), s(10), s(8)] }, { id: 'benk', sets: [s(8, true), s(6), s(8), s(8)] }, { id: 'curl', sets: [s(12, true)] }, { id: 'nedtrekk', sets: [s(8)] }]),
     { exercises: ['nedtrekk', 'benk'], plan: { nedtrekk: { sets: 4, reps: 10 }, benk: { sets: 3, reps: 8 } } });
   assert.deepEqual(asTemplate([]), { exercises: [], plan: {} });
+});
+
+test('de siste sju dagene: hver økt på sin dag, og i dag sist', () => {
+  const w = (date, min, type = 'lop') => ({ date, durationSec: min * 60, type, km: type === 'lop' ? 5 : null, exercises: [] });
+  const W = lastWeek([w('2026-12-22', 30), w('2026-12-23', 40), w('2026-12-29', 20), w('2026-12-29', 35, 'styrke'), w('2026-12-30', 50)], '2026-12-29');
+  assert.deepEqual(W.days.map((d) => d.date), ['2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29']);
+  assert.deepEqual(W.days.map((d) => d.minutes), [40, 0, 0, 0, 0, 0, 55]); assert.equal(W.count, 3); assert.equal(W.minutes, 95); assert.equal(W.runKm, 10);
+  assert.equal(lastWeek([], '2026-12-29').count, 0);
+});
+test('søylene til rundene følger farten, og pausen bestemmer ikke lengden', () => {
+  assert.deepEqual(lapBars([[1, 300, 150], [1, 600, 140], [1, 400, null]]), [1, 0.5, 0.75]);
+  const b = lapBars([[1, 300, 150], [0.05, 10, 140, 1], [0, 60, 120, 1]]); assert.equal(b[0], 1); assert.equal(b[1], 1); assert.equal(b[2], 0);
+  assert.deepEqual(lapBars([]), []); assert.deepEqual(lapBars([[0.2, 100, 130, 1]]), [1]);
 });

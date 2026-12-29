@@ -47,7 +47,7 @@ export function offer() {
   // De som koblet til Garmin før spørsmålet om været fantes, får det én gang.
   const weather = (S.link?.brand === 'garmin' || S.link?.brand === 'polar') && S.weather === null && !!S.link.syncedAt;
   if (offered || S.server !== false || (!weather && (S.brand || S.watchAsked)) || S.watchUi || !sync.getStatus().signedIn) return;
-  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planWeek || S.picking || S.intro || S.install) return;
+  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planAdd || S.planForm || S.picking || S.intro || S.install) return;
   offered = true; set({ watchUi: { view: weather ? 'weather' : 'pick', brand: weather ? S.link?.brand ?? null : null, step: 0, busy: false, error: '', config: null } });
 }
 export function open() {

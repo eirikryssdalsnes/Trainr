@@ -1,6 +1,6 @@
 // De fire fanene.
-import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planOf, planOfWeek, templateIcon, vo2Now, vo2Of } from '../state.js';
-import { totals, history, planDone, runSum, runWeeks, zoneSum } from '../calc.js';
+import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planClashes, planMoves, planOf, planOfWeek, vo2Now, vo2Of } from '../state.js';
+import { totals, history, lastWeek, planDone, runSum, runWeeks, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { I } from '../data/icons.js';
 import { choices, exercise, shortName } from '../data/program.js';
@@ -9,14 +9,12 @@ import { CLOSED } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
 import { lastDays, lastWhole, latest, mean, spans, trusted } from '../health.js';
 import { me } from './account.js';
-import { trainedWeek } from './exercise.js';
+import { crop, trainedWeek } from './exercise.js';
 import { watchHealth } from './watch.js';
-import { D, esc, fig, headline, line, num, pic, play, round, row, setsText, when, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, block, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, row, setsText, when, words, workoutIcon, zoneBars } from './ui.js';
 
 /** @param {string} id */
 const lastOf = (id) => S.log.filter((w) => w.templateId === id).pop();
-/** @param {import('../data/program.js').Template} t */
-const templateSub = (t) => { const l = lastOf(t.id); return `${t.exercises.length} ${t.exercises.length === 1 ? 'øvelse' : 'øvelser'}${l ? ', sist ' + longDate(l.date, S.today) : ''}`; };
 /** @param {string} text */
 const empty = (text) => `<div class="empty">${text}</div>`;
 /** @param {string} label @param {string} act @param {boolean} on @param {string} [cls] */
@@ -36,75 +34,87 @@ const rows = () => trusted(S.health?.rows ?? NONE);
 const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
 /** Dagene under sju søyler. */
 const letters = (/** @type {string} */ end) => `<div class="seven days7">${[6, 5, 4, 3, 2, 1, 0].map((i) => `<span>${'SMTOTFL'[weekday(addDays(end, -i))]}</span>`).join('')}</div>`;
-/** Siste økt: det viktigste om den, og setningen når den har noe å si. @param {import('../calc.js').Workout} w */
+/** Siste økt: det viktigste om den, musklene når det er styrke, og setningen når den har noe å si. @param {import('../calc.js').Workout} w */
 function latestCard(w) {
-  const [big, unit] = headline(w), min = Math.max(1, Math.round(w.durationSec / 60)), st = w.type === 'styrke' && w.exercises.length > 0, said = insightOf(w);
-  /** @param {string} l @param {string|number} v @param {string} u @param {string} [c] */
-  const stat = (l, v, u, c = '') => `<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`;
-  const time = min < 60 ? [min, 'min'] : [`${Math.floor(min / 60)}<small>t</small> ${min % 60}`, 'min'];
-  const s = st ? [stat('Sett', big, '', 'type'), stat('Øvelser', w.exercises.length, ''), stat('Tid', time[0], String(time[1]))] : w.km ? [stat('Distanse', big, unit, 'type'), w.type === 'lop' ? stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km') : stat('Tid', time[0], String(time[1]))] : [stat('Tid', time[0], String(time[1]), 'type')];
-  if (!st && w.avgHr) s.push(stat('Snittpuls', w.avgHr, 'BPM', 'stress'));
-  return `<button class="card last t-${w.type}" data-act="open:${w.id}"><span class="last-h">${fig(workoutIcon(w))}<span class="grow"><b class="row-name">${esc(titleOf(w))}</b><span class="tile-s">${when(w.date, S.today)}${!st && w.type === 'lop' && w.km ? `, ${min < 60 ? min : `${Math.floor(min / 60)} t ${min % 60}`} min` : ''}</span></span></span><span class="last-s${s.length < 3 ? ' few' : ''}">${s.join('')}</span>${said ? `<span class="said">${esc(said)}</span>` : ''}</button>`;
+  const [big, unit] = headline(w), min = minutesOf(w), st = w.type === 'styrke', said = insightOf(w), body = st ? crop(w) : '';
+  const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''].filter((x) => x).join(', ');
+  return `<button class="last t-${w.type}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
 }
-function tiles() {
-  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6), from = addDays(S.today, -6);
-  const count = S.log.filter((w) => w.date >= from && w.date <= S.today).length; // de samme dagene som søylene
-  const mins = [6, 5, 4, 3, 2, 1, 0].map((i) => { const d = addDays(S.today, -i); return Math.round(S.log.reduce((t, w) => t + (w.date === d ? w.durationSec : 0), 0) / 60) || null; });
-  /** @param {string} title @param {string} color @param {ReturnType<typeof latest>} old */
-  const none = (title, color, old) => `<button class="card tile" data-act="health"><b>${title}</b>${old ? `<span class="tile-s">Sist ${longDate(old.date, S.today)}</span>` : ''}<span class="tile-v ${color}${old ? ' near' : ''}">–</span></button>`;
-  return (sl ? `<button class="card tile" data-act="health"><b>Søvn</b><span class="tile-s">${sl.date === S.today ? (sl.row.sleep_score ? 'Score ' + sl.row.sleep_score : 'I natt') : 'Natt til ' + dayName(sl.date)}</span><span class="tile-v near sleep">${hm(sl.v)}</span>${bars(lastDays(R, 'sleep_s', S.today, 7), 146, 56, 9, 'rec', 'Søvn siste 7 netter')}${letters(S.today)}</button>` : none('Søvn', 'sleep', latest(R, 'sleep_s', S.today)))
-    + `<button class="card tile" data-act="list:alle"><b>Økter</b><span class="tile-s">Siste 7 dager</span><span class="tile-v near week-n">${count}</span>${bars(mins, 146, 56, 9, 'ac', 'Minutter trent per dag, siste 7 dager', 0)}${letters(S.today)}</button>`;
+const TALL = 210; // høyden på den høyeste søylen
+/** De siste sju dagene. Hver økt er en søyle, og lengden er tiden. Alt over to og en halv time er like høyt, så én lang tur ikke gjør resten små. @param {ReturnType<typeof lastWeek>} W */
+function week(W) {
+  const top = Math.max(60, Math.min(150, Math.max(...W.days.map((d) => d.minutes))));
+  return `<div class="w7${W.count ? '' : ' none'}">${W.days.map(({ date, list, minutes }) => {
+    const now = date === S.today, bars = list.slice(-4).map((w) => { const m = minutesOf(w), h = Math.round(m / Math.max(top, minutes) * TALL); return `<button class="w7-b t-${w.type}" style="height:${Math.max(46, h)}px" data-act="open:${w.id}" aria-label="${DAYS[weekday(date)]}: ${esc(titleOf(w))}, ${mins(m)}">${pic(workoutIcon(w), 34)}${h >= 72 ? `<b>${m}</b>` : ''}</button>`; }).join('');
+    return `<div class="w7-d${now ? ' now' : ''}"${bars ? '' : ` role="img" aria-label="${DAYS[weekday(date)]}: ingen økt"`}><div class="w7-s">${bars || '<i></i>'}</div><span aria-hidden="true">${'SMTOTFL'[weekday(date)]}</span></div>`;
+  }).join('')}</div>`;
+}
+function sleepCard() {
+  const R = rows(), sl = latest(R, 'sleep_s', S.today, 6);
+  if (!sl) { const old = latest(R, 'sleep_s', S.today); return `<button class="card spread night none" data-act="health"><span><b>Søvn</b>${old ? `<span class="s14">Sist ${longDate(old.date, S.today)}</span>` : ''}</span><span class="night-v sleep">–</span></button>`; }
+  const m = Math.round(sl.v / 60);
+  return `<button class="night" data-act="health"><span><b>${sl.date === S.today ? 'Søvn i natt' : `Søvn natt til ${dayName(sl.date)}`}</b><span class="night-v">${Math.floor(m / 60)} t ${m % 60} min</span></span>${bars(lastDays(R, 'sleep_s', S.today, 7), 126, 52, 9, 'on', 'Søvn siste 7 netter')}</button>`;
 }
 export function today() {
-  const mon = weekStart(S.today), last = S.log[S.log.length - 1];
-  const week = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-    const d = addDays(mon, i), w = S.log.find((x) => x.date === d), now = d === S.today;
-    return `<button data-act="day:${d}" aria-label="${DAYS[weekday(d)]}: ${w ? esc(titleOf(w)) : 'ingen økt'}"><span>${'MTOTFLS'[i]}</span><span class="wk ${w ? 'has t-' + w.type : now ? 'now' : ''}">${pic(w ? workoutIcon(w) : now ? I.tom : I.hvile, 28)}</span></button>`;
-  }).join('');
+  const W = lastWeek(S.log, S.today), last = S.log[S.log.length - 1];
   return `<div class="screen" data-key="idag">
-  <div class="top"><div><div class="date">${dayDate(S.today, S.today)}</div><h1>Oversikt</h1></div>${me()}</div>
-  <div class="card week"><b>Denne uka</b><div class="seven">${week}</div></div>
-  <div class="two">${tiles()}</div>
-  <h2 class="h-last">Siste økt</h2>
-  ${last ? latestCard(last) : empty('Ingen økter ennå')}
+  <div class="top"><div><h1 class="total">${W.count ? mins(Math.max(1, W.minutes), 60) : 'Ingen økter'}</h1>${S.log.length ? `<button class="all" data-act="list:alle" aria-label="Alle økter">${W.count ? `${W.count} ${W.count === 1 ? 'økt' : 'økter'} siste 7 dager` : 'Siste 7 dager'}${line(D.right, 14, 3)}</button>` : '<div class="all">Siste 7 dager</div>'}</div>${me()}</div>
+  ${week(W)}
+  ${last ? latestCard(last) : ''}
+  ${sleepCard()}
 </div>`;
 }
 
-export function calendar() {
+const CHECK = `<span class="mark">${line(D.check, 22, 3)}</span>`, CHEVRON = `<span class="mark">${line(D.right)}</span>`;
+/** En planlagt økt som ikke er gjort. @param {import('../calc.js').Planned} p @param {Set<string>} clash */
+function planned(p, clash) {
+  const t = activeTemplates().find((x) => x.id === p.templateId), name = t?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p)), go = p.date === S.today && p.type === 'styrke' && !S.session;
+  return `<div class="block todo t-${p.type}${p.date < S.today ? ' gone' : ''}"><button class="todo-b" data-act="plan-edit:${p.id}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(name)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ''}${p.date >= S.today && clash.has(p.id) ? CLASH : ''}</span></button>${go ? `<button class="play" data-act="begin:${t ? t.id : ''}" aria-label="Start ${esc(name)}">${play}</button>` : ''}</div>`;
+}
+/** @param {boolean} wk @param {string} act @param {boolean} back @param {boolean} on */
+const head = (wk, act, back, on) => `<div class="spread cal-top">${words([['Måned', 'calendar:maned', !wk], ['Uke', 'calendar:uke', wk]])}<div class="gap8"><button class="round" data-act="${act}:-1" aria-label="Forrige ${wk ? 'uke' : 'måned'}"${back ? '' : ' disabled'}>${line(D.left)}</button><button class="round" data-act="${act}:1" aria-label="Neste ${wk ? 'uke' : 'måned'}"${on ? '' : ' disabled'}>${line(D.right)}</button></div></div>`;
+const slide = () => (S.monthDir > 0 ? ' in-r' : S.monthDir < 0 ? ' in-l' : '');
+export const calendar = () => `<div class="screen cal-s" data-key="kalender">${S.planWeek ? weekView(S.planWeek) : monthView()}</div>`;
+function monthView() {
   const { y, m } = parts(S.month + '-01'), first = makeKey(y, m, 1), t = totals(S.log.filter((w) => w.date.startsWith(S.month)));
   const name = MONTHS[m - 1], isNow = S.month === S.today.slice(0, 7);
   const cells = '<span></span>'.repeat((weekday(first) + 6) % 7) + Array.from({ length: daysInMonth(y, m) }, (_, i) => {
     const d = makeKey(y, m, i + 1), ws = S.log.filter((w) => w.date === d), figs = [...new Map(ws.map((w) => [workoutIcon(w), w])).values()];
     return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(titleOf(w))).join('')}"><span class="num">${i + 1}</span><span class="marks">${figs.slice(0, 3).map((w) => `<i class="t-${w.type}">${pic(workoutIcon(w), figs.length > 2 ? 16 : figs.length > 1 ? 21 : 26)}</i>`).join('')}</span></button>`;
   }).join('');
-  const day = S.log.filter((w) => w.date === S.day), ahead = S.day >= S.today ? S.plan.filter((p) => p.date === S.day) : [];
-  return `<div class="screen" data-key="kalender">
-  <div class="spread cal-top"><h1>${name[0].toUpperCase() + name.slice(1)} <span class="dim">${y}</span></h1><div class="gap8">${round('month:-1', 'Forrige måned', D.left)}<button class="round" data-act="month:1" aria-label="Neste måned"${isNow ? ' disabled' : ''}>${line(D.right)}</button></div></div>
-  <div class="sums"><div><span>Økter</span><b>${t.count}</b></div><div><span>Tid</span><b>${Math.floor(t.minutes / 60)}<small>t</small> ${t.minutes % 60}<small>min</small></b></div><div><span>Løping</span><b class="run">${num(t.runKm, 1)}<small>km</small></b></div></div>
-  <div class="card cal"><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${S.monthDir > 0 ? ' in-r' : S.monthDir < 0 ? ' in-l' : ''}" data-key="${S.month}">${cells}</div>
-  <div class="legend"><span><i class="t-styrke">${pic(I.overkropp, 24)}</i>Styrke</span><span><i class="t-lop">${pic(I.lop, 24)}</i>Løping</span><span><i class="t-annet">${pic(I.klokke, 24)}</i>Annet</span></div></div>
-  ${planCard()}
-  <div class="spread day-head"><h2>${dayDate(S.day, S.today)}</h2>${S.day <= S.today ? `<button class="round" data-act="add" aria-label="Legg til økt denne dagen">${line(D.plus, 22)}</button>` : ''}</div>
-  ${day.map((w) => row(w, headline(w)[1] === 'min' ? '' : Math.max(1, Math.round(w.durationSec / 60)) + ' min')).join('') || empty(ahead.length ? `Planlagt: ${ahead.map((p) => esc(activeTemplates().find((t) => t.id === p.templateId)?.name ?? p.name) + (p.detail ? `, ${esc(p.detail)}` : '')).join('<br>')}` : 'Ingen økter denne dagen')}
-</div>`;
+  const day = S.log.filter((w) => w.date === S.day), ahead = S.day >= S.today, mine = ahead ? S.plan.filter((p) => p.date === S.day) : [], done = planDone(mine, S.log), left = mine.filter((p) => !done.has(p.id)), clash = left.length ? planClashes() : new Set();
+  const sums = t.count ? [`${t.count} ${t.count === 1 ? 'økt' : 'økter'}`, mins(t.minutes, 60), t.runKm ? `${num(t.runKm, 1)} km løping` : ''].filter((x) => x).join(', ') : 'Ingen økter';
+  return `${head(false, 'month', true, !isNow)}
+  <div class="cal-h"><h2>${name[0].toUpperCase() + name.slice(1)} ${y}</h2><div>${sums}</div></div>
+  <div class="card cal" data-swipe><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${slide()}" data-swiped data-key="${S.month}">${cells}</div></div>
+  <div class="spread day-head"><h2>${dayDate(S.day, S.today)}</h2><button class="round" data-act="${S.day <= S.today ? 'add' : `plan-add:${S.day}`}" aria-label="${S.day <= S.today ? 'Legg til økt' : 'Planlegg'} denne dagen">${line(D.plus, 22)}</button></div>
+  ${day.map((w) => block(w, CHEVRON)).join('')}${left.map((p) => planned(p, clash)).join('')}${day.length || left.length ? '' : empty(ahead && S.day > S.today ? 'Ingenting planlagt' : 'Ingen økter denne dagen')}`;
+}
+/** Uka: det som er gjort er fylt, det som er planlagt har bare kant. @param {string} mon */
+function weekView(mon) {
+  const mine = planOfWeek(mon), done = planDone(mine, S.log), clash = planClashes(), end = addDays(mon, 6), copy = mon >= weekStart(S.today) && !mine.length && planOfWeek(addDays(mon, -7)).length;
+  const near = parts(mon).y === parts(S.today).y || parts(end).y === parts(S.today).y ? end : S.today, range = mon.slice(0, 7) === end.slice(0, 7) ? `${parts(mon).d}.–${longDate(end, near)}` : `${longDate(mon, mon)}–${longDate(end, near)}`;
+  const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+    const d = addDays(mon, i), ws = S.log.filter((w) => w.date === d), left = mine.filter((p) => p.date === d && !done.has(p.id)), past = d < S.today, act = `${past ? 'add-on' : 'plan-add'}:${d}`, label = `${past ? 'Legg til økt' : 'Planlegg'} ${DAYS[weekday(d)].toLowerCase()}`, full = ws.length + left.length;
+    const date = `<b>${parts(d).d}</b><span>${d === S.today ? 'i dag' : DAYS[weekday(d)].slice(0, 3).toLowerCase()}</span>`;
+    return `<div class="wd${d === S.today ? ' now' : ''}">${full ? `<button class="wd-d" data-act="${act}" aria-label="${label}">${date}${line(D.plus, 16, 3)}</button>` : `<div class="wd-d">${date}</div>`}<div class="wd-l">${ws.map((w) => block(w, CHECK)).join('')}${left.map((p) => planned(p, clash)).join('')}${full ? '' : `<button class="wd-0" data-act="${act}" aria-label="${label}">${line(D.plus, 18)}</button>`}</div></div>`;
+  }).join('');
+  return `${head(true, 'plan-week', planMoves(-1), planMoves(1))}
+  <div class="cal-h"><h2>${range}</h2>${mine.length ? `<div>${done.size} av ${mine.length} gjort</div>` : ''}</div>
+  <div class="wk-v" data-swipe><div class="wk-l${slide()}" data-swiped data-key="${mon}">${days}</div></div>${copy ? '<button class="wide" data-act="plan-copy">Kopier uka før</button>' : ''}`;
 }
 
-function planCard() {
-  const mine = planOfWeek(weekStart(S.today)), n = planDone(mine, S.log).size;
-  return `<button class="row plan-link" data-act="plan"><span class="grow"><b>Ukeplan</b><span class="s14">${mine.length ? `${n} av ${mine.length} gjort denne uka` : 'Ingenting planlagt denne uka'}</span></span>${line(D.right)}</button>`;
-}
-function liftCard() {
-  const n = choices().filter(isFavorite).length;
-  return `<button class="row plan-link" data-act="lifts"><span class="grow"><b>Øvelser</b><span class="s14">${n ? `${n} ${n === 1 ? 'favoritt' : 'favoritter'}` : 'Ingen favoritter'}</span></span>${line(D.right)}</button>`;
+/** @param {import('../data/program.js').Template} t */
+function templateCard(t) {
+  const l = lastOf(t.id), n = t.exercises.length, ago = l ? daysBetween(l.date, S.today) : 0;
+  return `<div class="tpl"><div class="tpl-top"><button class="grow" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}"><b class="tpl-name">${esc(t.name)}</b><span class="sub">${l ? (ago ? `Sist ${when(l.date, S.today).toLowerCase()}` : 'Gjort i dag') : `${n} ${n === 1 ? 'øvelse' : 'øvelser'}`}</span></button><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
+  <button class="tpl-x" data-act="tpl-edit:${t.id}" tabindex="-1">${t.exercises.map((id) => { const x = exercise(id), p = planOf(t, id); return `<span>${pic(I[id], 44)}<span class="tpl-l">${esc(shortName(id))}</span><b>${p.sets} × ${p.reps}${x.kind === 'time' ? ' s' : ''}</b></span>`; }).join('')}</button></div>`;
 }
 export function training() {
-  return `<div class="screen" data-key="trening"><h1 class="alone">Trening</h1>
-  ${liftCard()}
-  ${activeTemplates().map((t) => { const open = S.openTemplate === t.id; return `<div class="card tpl"><div class="tpl-top">${pic(I[templateIcon(t)], 46)}<div class="grow"><div class="tpl-name">${esc(t.name)}</div><div class="sub">${templateSub(t)}</div></div><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
-  <div class="tpl-btns"><button class="tpl-btn" data-act="template:${open ? '' : t.id}" aria-expanded="${open}">${open ? 'Skjul øvelser' : 'Vis øvelser'}</button><button class="tpl-btn" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}">Rediger</button></div>
-  ${open ? `<div class="tpl-list">${t.exercises.map((id) => { const x = exercise(id), n = planOf(t, id); return `<div class="ex-line"><span class="grow">${esc(x.name)}</span><span class="sub">${n.sets} × ${n.reps}${x.kind === 'time' ? ' sek' : ''}</span></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}
-  <button class="wide" data-act="begin:">Start tom økt</button>
-  <button class="wide" data-act="tpl-edit:">Lag fast økt</button></div>`;
+  const n = choices().filter(isFavorite).length;
+  return `<div class="screen" data-key="trening"><div class="spread tr-top"><h1>Trening</h1><button class="pill" data-act="tpl-edit:">Ny fast økt</button></div>
+  ${activeTemplates().map(templateCard).join('')}
+  <div class="two"><button class="card go" data-act="begin:"><b>Tom økt</b><span class="s14">Velg underveis</span></button><button class="card go" data-act="lifts"><b>Øvelser</b><span class="s14">${n ? `${n} ${n === 1 ? 'favoritt' : 'favoritter'}` : 'Ingen favoritter'}</span></button></div></div>`;
 }
 
 /** @param {{date:string, v:number}[]} pts @param {number} [H] @param {number} [t] @param {number} [b] @param {number} [least] minste spenn, så små utslag ikke ser store ut */
@@ -248,5 +258,5 @@ export function vital() {
 }
 export function progress() {
   const k = S.dev;
-  return `<div class="screen dev" data-key="utvikling"><h1 class="alone">Statistikk</h1><div class="seg three">${choice('Styrke', 'dev:styrke', k === 'styrke')}${choice('Løping', 'dev:lop', k === 'lop')}${choice('Helse', 'dev:helse', k === 'helse')}</div><div class="dev-body ${k === 'styrke' ? '' : 'tight'}" data-key="${k}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
+  return `<div class="screen dev" data-key="utvikling">${words([['Styrke', 'dev:styrke', k === 'styrke'], ['Løping', 'dev:lop', k === 'lop'], ['Helse', 'dev:helse', k === 'helse']])}<div class="dev-body ${k === 'styrke' ? '' : 'tight'}" data-key="${k}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
 }
