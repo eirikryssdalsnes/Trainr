@@ -62,12 +62,12 @@ test('runder', () => {
 });
 
 test('bakkejustert tempo på løpeturer, og mølle merkes', () => {
-  const a = { activityId: 5, activityType: { typeKey: 'running' }, avgGradeAdjustedSpeed: 3.2 };
+  const a = { activityId: 5, activityType: { typeKey: 'running' }, avgGradeAdjustedSpeed: 3.2, movingDuration: 1790.4 };
   assert.equal(metrics(a).gap, 313); assert.equal(metrics({ activityType: { typeKey: 'running' } }).gap, null);
-  assert.deepEqual(metrics({ activityType: { typeKey: 'treadmill_running' } }), { gap: null, in: 1 });
+  assert.deepEqual(metrics({ activityType: { typeKey: 'treadmill_running' } }), { gap: null, mv: null, in: 1 });
   // Eldre turer får tallet, og beholder det de har. Etterpå letes det ikke igjen.
   const [w] = addMetrics([a], [{ id: 'x', type: 'lop', garminActivityId: '5', gm: { temp: 12 }, updatedAt: 1 }]);
-  assert.deepEqual([w.gm.gap, w.gm.temp, w.updatedAt], [313, 12, 2]); assert.deepEqual(addMetrics([a], [w]), []);
+  assert.deepEqual([w.gm.gap, w.gm.mv, w.gm.temp, w.updatedAt], [313, 1790, 12, 2]); assert.deepEqual(addMetrics([a], [w]), []);
 });
 test('været hentes for avrundet sted, midt i turen', () => {
   const a = { startTimeGMT: '2026-01-05 10:10:00', duration: 3600, startLatitude: 60.12345, startLongitude: 5.98765 }, q = weatherUrl(a, Date.UTC(2026, 11, 1));

@@ -34,7 +34,8 @@ test('følger med når formen blir bedre', () => {
 });
 test('uten nok turer, eller lenge siden sist, vises ingenting', () => {
   assert.equal(capacityAt(est([...peak(), ...easy(5, 3, 48)]), day(20)), null); assert.deepEqual(estimates([], [], null), []);
-  const l = est([...peak(), ...easy(5, 20, 48)]); assert.ok(fiveK(l, day(85))); assert.equal(fiveK(l, day(85 + 130)), null);
+  const l = est([...peak(), ...easy(5, 20, 48)]); assert.equal(fiveK(l, day(85)), null, 'vanlige turer er ikke nok til 5 km');
+  const h = est([...peak(), ...easy(5, 20, 48), race(88, 48, 10000), ...easy(92, 5, 48)]); assert.equal(fiveK(h, day(110)).date, day(88)); assert.equal(fiveK(h, day(110)).time, fiveK(h, day(90)).time); assert.equal(fiveK(h, day(87)), null); assert.equal(fiveK(h, day(88 + 121)), null);
   assert.ok(capacityAt(l, day(120)).sd > capacityAt(l, day(82)).sd);
 });
 test('5 km er i samsvar med opptaket, og varme holdes utenfor', () => {

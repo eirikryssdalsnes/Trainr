@@ -34,7 +34,7 @@ export function reading(w, max, rest, form) {
   const part = (form.hr - rest) / (max - rest);
   return t >= 12 && part > 0.4 && part < 0.95 ? { v: (cost(60000 / Math.exp(form.even(w))) - 3.5) / part + 3.5, sd: TUNE.easy, hard: false } : null;
 }
-/** @typedef {{date:string, v:number, sd:number}} Estimate */
+/** @typedef {{date:string, v:number, sd:number, hard:boolean}} Estimate */
 /** VO2-maks etter hver tur, eldst først. Formen endrer seg litt fra dag til dag, så nye turer teller mer enn gamle.
  * b er hvor mye vanlige turer bommer for denne personen. Den læres når det finnes harde turer å måle mot.
  * @param {Workout[]} log sortert @param {{resting_hr:number|null}[]} rows @param {Form|null} form @returns {Estimate[]} */
@@ -51,7 +51,7 @@ export function estimates(log, rows, form) {
     const kx = (xx + h * xb) / s, kb = (xb + h * bb) / s; // en tur som skiller seg mye ut, teller mindre
     x += kx * g * e; b += kb * g * e;
     const c = xx + h * xb, d = xb + h * bb; xx -= kx * c; xb -= kx * d; bb -= kb * d;
-    out.push({ date: w.date, v: x, sd: Math.sqrt(xx) });
+    out.push({ date: w.date, v: x, sd: Math.sqrt(xx), hard: r.hard });
   }
   return out;
 }
@@ -63,8 +63,10 @@ export function capacityAt(list, date) {
   const l = list[i], sd = Math.sqrt(l.sd ** 2 + TUNE.drift * daysBetween(l.date, date));
   return sd > UNSURE ? null : { v: l.v, sd, date: l.date };
 }
-/** 5 km i dag, i sekunder, og hvor mye det kan bomme. @param {Estimate[]} list @param {string} today */
+/** 5 km i sekunder, ut fra den siste harde turen, og hvor mye det kan bomme. Vanlige turer bommer med over ett minutt og er ikke nok alene.
+ * @param {Estimate[]} list @param {string} today */
 export function fiveK(list, today) {
-  const e = capacityAt(list, today); if (!e || e.date < addDays(today, -120)) return null;
-  const time = raceTime(e.v, 5000); return { time, off: (raceTime(e.v - e.sd, 5000) - raceTime(e.v + e.sd, 5000)) / 2 };
+  let i = list.length - 1; while (i >= 0 && !(list[i].hard && list[i].date <= today)) i--;
+  const e = list[i]; if (i < 5 || e.date < addDays(today, -120) || e.sd > UNSURE) return null;
+  return { date: e.date, time: raceTime(e.v, 5000), off: (raceTime(e.v - e.sd, 5000) - raceTime(e.v + e.sd, 5000)) / 2 };
 }

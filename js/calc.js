@@ -22,7 +22,7 @@ import { gather, pairsIn } from './superset.js';
  * @property {string} [sport] Garmins navn på aktiviteten
  * @property {number|null} [avgHr]
  * @property {number|null} [maxHr]
- * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle. null betyr at det ikke finnes
+ * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number, mv?:number|null}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, mv er sekunder i bevegelse, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle. null betyr at det ikke finnes
  * @property {[number, number, number|null, number?][]} [laps] runder: km, sekunder, snittpuls, 1 ved pause
  * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
  * @property {string} [raw] navnet fra klokka, når brukeren har skrevet et eget
@@ -38,8 +38,10 @@ export const working = (sets) => sets.filter((s) => !s.warm);
 export const setsVolume = (sets) => working(sets).reduce((a, s) => a + s.kg * s.reps, 0);
 /** Beregnet 1RM etter Epley. @param {number} kg @param {number} reps */
 export const epley = (kg, reps) => (reps > 0 ? kg * (1 + reps / 30) : 0);
-/** Høyeste beregnede 1RM blant settene. @param {DoneSet[]} sets */
-export const bestOneRm = (sets) => working(sets).reduce((a, s) => Math.max(a, epley(s.kg, s.reps)), 0);
+/** Med flere reps enn dette bommer formelen for mye. */
+export const RM_REPS = 10;
+/** Høyeste beregnede 1RM blant settene med høyst ti reps. 0 når det ikke er noen. @param {DoneSet[]} sets */
+export const bestOneRm = (sets) => working(sets).filter((s) => s.reps <= RM_REPS).reduce((a, s) => Math.max(a, epley(s.kg, s.reps)), 0);
 
 /** Eldst først. Samme dag: rekkefølgen de ble startet eller lagt inn. @param {Workout} a @param {Workout} b */
 export const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start ?? a.createdAt) - (b.start ?? b.createdAt));

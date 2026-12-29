@@ -1,9 +1,9 @@
 // Løpeform: tempo ved samme puls, justert for bakker, varme og distanse. Rene funksjoner, dekket av tests/form.test.js.
-import { addDays, parts } from './dates.js';
+import { addDays, daysBetween } from './dates.js';
 /** @typedef {import('./calc.js').Workout} Workout */
 
 export const WARM = 15; // grader. Under dette påvirker ikke varmen tempoet merkbart
-export const MIN_RUNS = 6; // så mange turer må en periode ha for å vises
+export const MIN_RUNS = 6; // så mange turer må til før formen vises
 /** Sekunder per km for hver høydemeter per km, for turer der klokka ikke har regnet ut bakkejustert tempo. */
 const CLIMB = 0.7;
 
@@ -14,8 +14,8 @@ export function flatPace(w) {
 }
 /** Turer som kan sammenlignes. Mølle, korte turer og turer uten puls holdes utenfor. @param {Workout} w */
 export const comparable = (w) => { const p = w.km ? w.durationSec / w.km : 0; return w.type === 'lop' && !w.gm?.in && !!w.avgHr && w.avgHr > 100 && Number(w.km) >= 2 && w.durationSec >= 600 && p > 150 && p < 720; };
-/** Kvartalet, som '2026-2'. @param {string} date */
-const quarter = (date) => { const { y, m } = parts(date); return `${y}-${Math.ceil(m / 3)}`; };
+/** Tempo på flat vei uten tid man sto stille eller gikk, når klokka har målt det. @param {Workout} w */
+const movingPace = (w) => { const part = (w.gm?.mv ?? 0) / w.durationSec; return flatPace(w).v * (part >= 0.5 && part < 1 ? part : 1); };
 
 /** Den inverse matrisen, eller null. @param {number[][]} A */
 function invert(A) {
@@ -35,55 +35,70 @@ function invert(A) {
  */
 const PRIOR = /** @type {[number, number][]} */ ([[-0.007, 0.003], [0.03, 0.03], [0, 0.01]]);
 
-/** Ett punkt i formgrafen: tempoet på den tenkte turen, og usikkerheten. @typedef {{date:string, n:number, pace:number, se:number}} Point */
+/** Ett punkt i formgrafen: tempoet på den tenkte turen, og usikkerheten. n er turene det bygger på. @typedef {{date:string, n:number, pace:number, se:number}} Point */
 const YEARS = 1100; // dager
-const WINDOW = 90; // dager med turer bak hvert punkt
-/** Formen ut fra alle turene. null når det er for få. @param {Workout[]} log */
+const FRESH = 90; // så mange dager etter siste tur vises formen
+const SIGMA = 0.06; // hvor mye én tur vanligvis bommer. Læres av turene når det er nok av dem
+/** Hvor fort formen endrer seg per dag (varians). Valgt slik at grafen ikke følger tilfeldigheter fra enkeltturer. */
+const DRIFT = 5e-6;
+/** @typedef {{m:number[], P:number[][]}} State formen, og hva puls, distanse og varme betyr, med usikkerhet */
+/** @param {number[][]} A @param {number[][]} B */
+const times = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((a, q, k) => a + q * B[k][j], 0)));
+/** Formen ut fra alle turene. null når det er for få. Nye turer teller mer enn gamle, og turer som skiller seg mye ut, teller mindre. @param {Workout[]} log */
 export function runForm(log) {
   // Bare de siste tre årene. Eldre turer sier lite om formen nå, og hva puls og varme betyr, endrer seg over tid.
   const every = log.filter(comparable), last = every.length ? addDays(every[every.length - 1].date, -YEARS) : '', runs = every.filter((w) => w.date > last); if (runs.length < MIN_RUNS) return null;
   const mid = (/** @type {number[]} */ l) => [...l].sort((a, b) => a - b)[l.length >> 1];
   const hr = Math.round(mid(runs.map((w) => Number(w.avgHr))) / 10) * 10, km = runs.reduce((a, w) => a + Number(w.km), 0) / runs.length >= 9 ? 10 : 8;
-  const keys = [...new Set(runs.map((w) => quarter(w.date)))].sort(), K = keys.length, N = K + PRIOR.length;
   /** @param {Workout} w */
   const x = (w) => [Number(w.avgHr) - hr, Math.log(Number(w.km) / km), Math.max(0, (w.gm?.temp ?? WARM) - WARM)];
-  const rows = runs.map((w) => ({ k: keys.indexOf(quarter(w.date)), x: x(w), y: Math.log(flatPace(w).v) }));
-  let sigma = 0.08, /** @type {number[][]} */ cov = [], /** @type {number[]} */ b = [];
+  const rows = runs.map((w) => ({ date: w.date, f: [1, ...x(w)], y: Math.log(movingPace(w)) })), prior = [[mid(rows.map((r) => r.y)), 0.2], ...PRIOR], N = prior.length;
+  let sigma = SIGMA, weight = rows.map(() => 1), /** @type {State[]} */ S = [];
   for (let turn = 0; turn < 4; turn++) {
-    const A = Array.from({ length: N }, () => new Array(N).fill(0)), v = new Array(N).fill(0);
-    PRIOR.forEach(([m, s], i) => { A[K + i][K + i] += 1 / s ** 2; v[K + i] += m / s ** 2; });
-    for (let i = 0; i < K; i++) A[i][i] += 1e-6;
-    for (const r of rows) {
-      const f = [...keys.map((_, i) => (i === r.k ? 1 : 0)), ...r.x];
-      // Turer som skiller seg mye ut, teller mindre.
-      const e = b.length ? Math.abs(r.y - f.reduce((a, q, i) => a + q * b[i], 0)) / sigma : 0, w = (e > 2.5 ? 2.5 / e : 1) / sigma ** 2;
-      for (let i = 0; i < N; i++) if (f[i]) { v[i] += w * f[i] * r.y; for (let j = 0; j < N; j++) A[i][j] += w * f[i] * f[j]; }
+    // Framover: hver tur flytter estimatet, og formen kan endre seg litt mellom turene.
+    let m = prior.map((p) => p[0]), P = prior.map((p, i) => prior.map((_, j) => (i === j ? p[1] ** 2 : 0)));
+    /** @type {State[]} */ const before = [];
+    /** @type {State[]} */ const after = [];
+    rows.forEach((r, i) => {
+      if (i) { P = P.map((q) => [...q]); P[0][0] += DRIFT * daysBetween(rows[i - 1].date, r.date); }
+      before.push({ m, P });
+      const g = P.map((q) => q.reduce((a, c, j) => a + c * r.f[j], 0)), v = g.reduce((a, c, j) => a + c * r.f[j], 0) + sigma ** 2 / weight[i], e = r.y - m.reduce((a, c, j) => a + c * r.f[j], 0);
+      m = m.map((c, j) => c + g[j] / v * e); P = P.map((q, j) => q.map((c, k) => c - g[j] * g[k] / v)); after.push({ m, P });
+    });
+    // Bakover: turene etterpå sier også noe om formen da.
+    S = [...after];
+    for (let i = rows.length - 2; i >= 0; i--) {
+      const inv = invert(before[i + 1].P); if (!inv) return null;
+      const A = after[i], B = before[i + 1], G = times(A.P, inv), d = S[i + 1].m.map((c, j) => c - B.m[j]), D = times(times(G, S[i + 1].P.map((q, j) => q.map((c, k) => c - B.P[j][k]))), G[0].map((_, j) => G.map((q) => q[j])));
+      S[i] = { m: A.m.map((c, j) => c + G[j].reduce((a, q, k) => a + q * d[k], 0)), P: A.P.map((q, j) => q.map((c, k) => c + D[j][k])) };
     }
-    const inv = invert(A); if (!inv) return null;
-    cov = inv; b = inv.map((r) => r.reduce((a, q, j) => a + q * v[j], 0));
-    const sum = rows.reduce((a, r) => { const e = r.y - b[r.k] - r.x.reduce((c, q, i) => c + q * b[K + i], 0); return a + Math.min(e * e, 6.25 * sigma * sigma); }, 0);
-    sigma = Math.min(0.2, Math.max(0.03, Math.sqrt(sum / Math.max(4, rows.length - K - 2))));
+    const off = rows.map((r, i) => Math.abs(r.y - r.f.reduce((a, c, j) => a + c * S[i].m[j], 0)));
+    sigma = Math.sqrt((10 * SIGMA ** 2 + off.reduce((a, e) => a + Math.min(e, 2.5 * sigma) ** 2, 0)) / (10 + Math.max(0, rows.length - N)));
+    weight = off.map((e) => (e > 2 * sigma ? 2 * sigma / e : 1));
   }
+  const b = S[S.length - 1].m.slice(1), first = rows[0].date;
   /** Logaritmen av tempoet, regnet om til den tenkte turen. @param {Workout} w */
-  const even = (w) => Math.log(flatPace(w).v) - x(w).reduce((a, q, i) => a + q * b[K + i], 0);
+  const even = (w) => Math.log(movingPace(w)) - x(w).reduce((a, q, i) => a + q * b[i], 0);
   const share = (/** @type {(w:Workout) => boolean} */ f) => runs.filter(f).length / runs.length;
+  /** Formen på en dato, som logaritmen av tempoet. Mellom to turer brukes begge. @param {string} date */
+  const level = (date) => {
+    let i = rows.length - 1; while (i > 0 && rows[i].date > date) i--;
+    const p = S[i], n = S[i + 1], gone = Math.max(0, daysBetween(rows[i].date, date)); if (!n) return { m: p.m[0], v: p.P[0][0] + DRIFT * gone };
+    const all = daysBetween(rows[i].date, rows[i + 1].date), k = all ? gone / all : 0;
+    return { m: p.m[0] * (1 - k) + n.m[0] * k, v: (Math.sqrt(p.P[0][0]) * (1 - k) + Math.sqrt(n.P[0][0]) * k) ** 2 + DRIFT * all * k * (1 - k) };
+  };
   return {
-    hr, km, sigma, heat: b[K + 2], even,
+    hr, km, sigma, heat: b[2], even,
     /** Om bakker og vær er kjent for nesten alle turene. */ flat: share((w) => flatPace(w).flat) > 0.8, weather: share((w) => typeof w.gm?.temp === 'number') > 0.8,
-    /** Formen på en dato, ut fra de siste tre månedene. null når det er for få turer. @param {string} date @returns {Point|null} */
+    /** Formen på en dato. null før det er seks turer, og når siste tur er mer enn tre måneder gammel. @param {string} date @returns {Point|null} */
     at(date) {
-      const from = addDays(date, -WINDOW), near = runs.filter((w) => w.date > from && w.date <= date), n = near.length; if (n < MIN_RUNS) return null;
-      const v = near.map(even), m = mid(v), lim = 2.5 * sigma, y = v.reduce((a, q) => a + m + Math.max(-lim, Math.min(lim, q - m)), 0) / n;
-      // Usikkerheten i selve justeringen kommer i tillegg når turene skiller seg fra den tenkte turen.
-      const c = near.map(x).reduce((a, r) => a.map((q, i) => q + r[i] / n), [0, 0, 0]); let extra = 0;
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) extra += c[i] * c[j] * cov[K + i][K + j];
-      return { date, n, pace: Math.exp(y), se: Math.exp(y) * Math.sqrt(sigma ** 2 / n + Math.max(0, extra)) };
+      const past = runs.filter((w) => w.date <= date), n = past.length; if (date < first || n < MIN_RUNS || daysBetween(past[n - 1].date, date) > FRESH) return null;
+      const { m, v } = level(date), pace = Math.exp(m); return { date, n, pace, se: pace * Math.sqrt(v) };
     },
     /** Én tur mot det som er vanlig for perioden: sekunder bakker og varme kostet, og hvor langt den lå fra det ventede. @param {Workout} w */
     look(w) {
-      const at = keys.indexOf(quarter(w.date)), raw = w.durationSec / Number(w.km), flat = flatPace(w).v, f = x(w), warm = flat * (1 - Math.exp(-Math.max(0, b[K + 2]) * f[2]));
-      const near = rows.filter((r) => r.k === at).length;
-      return { hills: raw - flat, warm, even: flat - warm, off: at < 0 || near < MIN_RUNS ? null : (Math.log(flat) - b[at] - f.reduce((a, q, i) => a + q * b[K + i], 0)) / sigma };
+      const raw = w.durationSec / Number(w.km), flat = flatPace(w).v, warm = flat * (1 - Math.exp(-Math.max(0, b[2]) * x(w)[2]));
+      return { hills: raw - flat, warm, even: flat - warm, off: runs.filter((r) => r.date <= w.date).length < MIN_RUNS || w.date < first ? null : (even(w) - level(w.date).m) / sigma };
     },
   };
 }

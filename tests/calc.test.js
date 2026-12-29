@@ -16,7 +16,8 @@ test('volum er summen av kg × reps', () => {
 });
 test('beregnet 1RM følger Epley og bruker høyeste sett', () => {
   near(epley(90, 10), 120); near(epley(80, 8), 80 * 38 / 30); assert.equal(epley(80, 0), 0);
-  near(bestOneRm([s(100, 1), s(80, 12), s(90, 5)]), 112);
+  near(bestOneRm([s(100, 1), s(80, 10), s(90, 5)]), 80 * 4 / 3);
+  near(bestOneRm([s(80, 11), s(90, 5)]), 105); assert.equal(bestOneRm([s(80, 12)]), 0); // over ti reps bommer formelen for mye
   assert.equal(bestOneRm([]), 0);
 });
 test('forrige gang: siste økt på eller før datoen, og bare før økten som redigeres', () => {

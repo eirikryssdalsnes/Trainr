@@ -30,11 +30,11 @@ export function metrics(a) {
   const zones = [1, 2, 3, 4, 5].map((n) => int(a[`hrTimeInZone_${n}`]) ?? 0);
   const out = Object.fromEntries(Object.entries({ ...v, zones: zones.some((z) => z) ? zones : null }).filter(([, x]) => x !== null)), key = a.activityType?.typeKey ?? '';
   if (typeOf(key) !== 'lop') return out;
-  // Bakkejustert tempo i sekunder per km. null når klokka ikke har regnet det ut, så det ikke letes etter igjen.
-  const gap = pos(a.avgGradeAdjustedSpeed); return { ...out, gap: gap ? Math.round(1000 / gap) : null, ...(/treadmill|indoor|virtual/.test(key) ? { in: 1 } : {}) };
+  // Bakkejustert tempo i sekunder per km, og sekunder i bevegelse. null når klokka ikke har regnet det ut, så det ikke letes etter igjen.
+  const gap = pos(a.avgGradeAdjustedSpeed); return { ...out, gap: gap ? Math.round(1000 / gap) : null, mv: int(a.movingDuration), ...(/treadmill|indoor|virtual/.test(key) ? { in: 1 } : {}) };
 }
 /** Mangler økten tall fra Garmin? */
-export const lacksMetrics = (w) => !w.deletedAt && !!w.garminActivityId && (!w.gm || (w.type === 'lop' && w.gm.gap === undefined));
+export const lacksMetrics = (w) => !w.deletedAt && !!w.garminActivityId && (!w.gm || (w.type === 'lop' && (w.gm.gap === undefined || w.gm.mv === undefined)));
 /** Løpeturer ute som mangler temperatur, nyeste først. */
 export const needTemp = (workouts) => workouts.filter((w) => !w.deletedAt && w.type === 'lop' && w.garminActivityId && w.gm && !w.gm.in && w.gm.temp === undefined).sort((a, b) => b.start - a.start);
 /** Adressen til været midt i turen, eller null uten sted. Stedet rundes av til omtrent 10 km. Ferske turer ligger bare i varselet. */
@@ -53,7 +53,7 @@ export function lapsOf(list) {
 /** Legger tall fra Garmin på økter som mangler dem. updatedAt økes med ett, så det Eirik endrer på telefonen alltid vinner. */
 export const addMetrics = (activities, workouts) => {
   const by = new Map(activities.map((a) => [String(a.activityId), a]));
-  return workouts.flatMap((w) => { const a = lacksMetrics(w) ? by.get(w.garminActivityId) : null; return a ? [{ ...w, gm: { ...w.gm, ...(w.type === 'lop' ? { gap: null } : {}), ...metrics(a) }, updatedAt: w.updatedAt + 1 }] : []; });
+  return workouts.flatMap((w) => { const a = lacksMetrics(w) ? by.get(w.garminActivityId) : null; return a ? [{ ...w, gm: { ...w.gm, ...(w.type === 'lop' ? { gap: null, mv: null } : {}), ...metrics(a) }, updatedAt: w.updatedAt + 1 }] : []; });
 };
 /** Løpeturer som mangler runder, nyeste først. */
 export const needLaps = (workouts, from) => workouts.filter((w) => !w.deletedAt && w.type === 'lop' && w.garminActivityId && !w.laps && w.start >= from).sort((a, b) => b.start - a.start);
