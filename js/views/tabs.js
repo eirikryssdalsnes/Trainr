@@ -167,25 +167,13 @@ const soon = () => !S.server && !S.link && !!S.brand && CLOSED.includes(S.brand)
 const monthEnd = (y, m) => { const n = y * 12 + m - 1, yy = Math.floor(n / 12), mm = n % 12 + 1; return makeKey(yy, mm, daysInMonth(yy, mm)); };
 function running() {
   if (!S.log.some((w) => w.type === 'lop' && w.km)) return empty('Ingen løpeturer ennå');
-  const W = runWeeks(S.log, S.today, S.runPeriod), now = runSum(S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today)), all = runSum(S.log.filter((w) => w.date >= W[0].from)), k = S.runMetric;
+  const W = runWeeks(S.log, S.today, S.runPeriod), now = runSum(S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today)), all = runSum(S.log.filter((w) => w.date >= W[0].from));
   const zones = zoneSum(S.log.filter((w) => w.date > addDays(S.today, -28) && w.date <= S.today));
-  let graph = '', head = '', mid = '';
-  if (k === 'km') {
-    const hi = Math.max(...W.map((w) => w.km)), c = columns(W.map((w) => w.km), 326, 6, 142);
-    graph = `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, W.map((x) => `${num(x.km, 1)} km, ${weekName(x)}`))} role="img" aria-label="Løpte km per uke, mest ${num(hi, 1)}"><path d="${c.stubs}" fill="var(--s3)"></path><path d="${c.bars.join('')}" fill="var(--run)"></path>${cursor('run')}</svg>`;
-    head = `Snitt ${num(all.km / W.length, 1)} km`; mid = hi ? `Mest ${num(hi, 1)} km` : '';
-  } else {
-    // Raskere tempo vises høyere oppe.
-    const P = W.flatMap((x) => { const v = k === 'pace' ? x.pace : x.hr; return v === null ? [] : [{ date: x.from, v: k === 'pace' ? -v : v, w: x }]; }), t = (/** @type {number} */ v) => (k === 'pace' ? pace(Math.abs(v)) + ' /km' : Math.round(v) + ' bpm'), avg = k === 'pace' ? all.pace : all.hr;
-    if (P.length) {
-      const c = chart(P), bare = (/** @type {number} */ v) => t(v).split(' ')[0];
-      graph = `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, P.map((x) => `${t(x.v)}, ${weekName(x.w)}`))} role="img" aria-label="${k === 'pace' ? 'Tempo' : 'Puls'} per uke">${GRID}<path d="${c.s}" fill="none" stroke="var(--run)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle>${cursor('run')}</svg>`;
-      mid = c.lo === c.hi ? t(c.lo) : `${bare(k === 'pace' ? c.hi : c.lo)}–${t(k === 'pace' ? c.lo : c.hi)}`; head = avg ? `Snitt ${t(avg)}` : '';
-    }
-  }
+  const hi = Math.max(...W.map((w) => w.km)), c = columns(W.map((w) => w.km), 326, 14, 142);
   return `<div class="run-top"><b class="total run"><i class="tm">${num(now.km, 1)}<small>km</small></i></b><span>${now.count ? `${now.count} ${now.count === 1 ? 'tur' : 'turer'}` : 'Ingen turer'} siste 7 dager</span></div>
-  <div class="card runs"><div class="spread"><div class="metric">${choice('Km', 'run-metric:km', k === 'km')}${choice('Tempo', 'run-metric:pace', k === 'pace')}${choice('Puls', 'run-metric:hr', k === 'hr')}</div><span class="delta">${head}</span></div>
-  ${graph ? `${graph}<div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${mid}</span><span>Denne uka</span></div>` : '<div class="chart-empty">Ingen data i perioden</div>'}
+  <div class="card runs"><div class="spread"><b>Km per uke</b><span class="delta">Snitt ${num(all.km / W.length, 1)} km</span></div>
+  <svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, W.map((x) => `${num(x.km, 1)} km, ${weekName(x)}`))} role="img" aria-label="Løpte km per uke, mest ${num(hi, 1)}"><path d="${c.stubs}" fill="var(--s3)"></path><path d="${c.bars.join('')}" fill="var(--run)"></path>${cursor('run')}</svg>
+  <div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${hi ? `Mest ${num(hi, 1)} km` : ''}</span><span>Denne uka</span></div>
   <div class="periods">${[[13, '3 mnd'], [26, '6 mnd'], [52, '1 år']].map(([n, l]) => choice(String(l), 'run-period:' + n, S.runPeriod === n)).join('')}</div></div>
   ${runningForm()}${zones ? `<h2 class="h-hist">Pulssoner siste 4 uker</h2><div class="card">${zoneBars(zones)}</div>` : ''}
   <div class="spread head"><h2>Siste turer</h2><button class="link" data-act="list:lop">Vis alle</button></div>
