@@ -44,6 +44,8 @@ export const when = (date, today) => { const n = daysBetween(date, today); retur
 export const words = (list) => `<h1 class="words">${list.map(([l, act, on]) => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}">${l}</button>`).join('')}</h1>`;
 /** '55 min' eller '1 t 24 min'. En enkelt økt vises i minutter opp til 100. @param {number} m @param {number} [most] */
 export const mins = (m, most = 100) => (m < most ? `${m} min` : `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ''}`);
+/** Det samme med store tall og små enheter. Brukes overalt der timer og minutter er et stort tall. @param {number} m @param {number} [most] */
+export const bigMins = (m, most = 60) => { const h = m < most ? 0 : Math.floor(m / 60), r = m - h * 60; return `<i class="tm">${h ? `${h}<small>t</small>` : ''}${r || !h ? `${r}<small>min</small>` : ''}</i>`; };
 /** Minuttene en økt varte. @param {Workout} w */
 export const minutesOf = (w) => Math.max(1, Math.round(w.durationSec / 60));
 /** En økt som er gjort, fylt med fargen til typen. @param {Workout} w @param {string} mark ikonet til høyre */

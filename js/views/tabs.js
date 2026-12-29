@@ -11,7 +11,7 @@ import { lastDays, lastWhole, latest, mean, spans, trusted } from '../health.js'
 import { me } from './account.js';
 import { crop, trainedWeek } from './exercise.js';
 import { watchHealth } from './watch.js';
-import { CLASH, D, block, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, when, words, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, bigMins, block, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, when, words, workoutIcon, zoneBars } from './ui.js';
 
 /** @param {string} id */
 const lastOf = (id) => S.log.filter((w) => w.templateId === id).pop();
@@ -31,7 +31,7 @@ function columns(v, W, top, base) {
 /** En myk linje gjennom punktene, som aldri går over eller under dem. @param {number[][]} xy */
 const smooth = (xy) => xy.map(([x, y], i) => { if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const [a, b] = xy[i - 1], m = ((a + x) / 2).toFixed(1); return `C${m} ${b.toFixed(1)} ${m} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join('');
 /** @param {number} s */
-const hm = (s) => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}<small>t</small> ${m % 60}<small>min</small>`; };
+const hm = (s) => bigMins(Math.round(s / 60));
 /** @type {import('../health.js').Day[]} */ const NONE = [];
 const rows = () => trusted(S.health?.rows ?? NONE);
 /** 'i dag', 'i går', ukedag eller dato. @param {string} d */
@@ -65,7 +65,7 @@ function begin() {
 export function today() {
   const W = lastWeek(S.log, S.today), last = S.log[S.log.length - 1];
   if (!last) return `<div class="screen" data-key="idag">${begin()}</div>`;
-  const [title, sub] = W.count ? [mins(Math.max(1, W.minutes), 60), `${W.count} ${W.count === 1 ? 'økt' : 'økter'} siste 7 dager`] : ['Siste 7 dager', 'Alle økter'];
+  const [title, sub] = W.count ? [bigMins(Math.max(1, W.minutes)), `${W.count} ${W.count === 1 ? 'økt' : 'økter'} siste 7 dager`] : ['Siste 7 dager', 'Alle økter'];
   return `<div class="screen" data-key="idag">
   <div class="top"><div><h1 class="total">${title}</h1><button class="all" data-act="list:alle" aria-label="Alle økter">${sub}${line(D.right, 14, 3)}</button></div>${me()}</div>
   ${week(W)}
@@ -166,8 +166,8 @@ const soon = () => !S.server && !S.link && !!S.brand && CLOSED.includes(S.brand)
 /** Siste dag i måneden. m kan være 0 eller mindre, og er da i et tidligere år. @param {number} y @param {number} m */
 const monthEnd = (y, m) => { const n = y * 12 + m - 1, yy = Math.floor(n / 12), mm = n % 12 + 1; return makeKey(yy, mm, daysInMonth(yy, mm)); };
 function running() {
-  if (!S.log.some((w) => w.type === 'lop' && w.km)) return empty('Ingen løpeturer ennå');
-  const W = runWeeks(S.log, S.today, S.runPeriod), now = runSum(S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today)), four = runSum(S.log.filter((w) => w.date > addDays(S.today, -28) && w.date <= S.today)), all = runSum(S.log.filter((w) => w.date >= W[0].from)), k = S.runMetric;
+  const last = S.log.filter((w) => w.type === 'lop' && w.km).pop(); if (!last) return empty('Ingen løpeturer ennå');
+  const W = runWeeks(S.log, S.today, S.runPeriod), now = runSum(S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today)), all = runSum(S.log.filter((w) => w.date >= W[0].from)), k = S.runMetric;
   /** @param {string} l @param {string|null} v @param {string} u @param {string} s @param {string} [c] */
   const stat = (l, v, u, s, c = '') => `<div><span>${l}</span><b class="${c}">${v === null ? '–' : v + '<small>' + u + '</small>'}</b><em>${s}</em></div>`;
   const zones = zoneSum(S.log.filter((w) => w.date > addDays(S.today, -28) && w.date <= S.today));
@@ -185,7 +185,7 @@ function running() {
       mid = c.lo === c.hi ? t(c.lo) : `${bare(k === 'pace' ? c.hi : c.lo)}–${t(k === 'pace' ? c.lo : c.hi)}`; head = avg ? `Snitt ${t(avg)}` : '';
     }
   }
-  return `<div class="stats3 runs">${stat('Siste 7 dager', num(now.km, 1), 'km', now.count === 1 ? '1 tur' : now.count + ' turer', 'run')}${stat('Tempo', four.pace ? pace(four.pace) : null, '/km', 'snitt 4 uker')}${stat('Puls', four.hr ? String(Math.round(four.hr)) : null, 'BPM', 'snitt 4 uker')}</div>
+  return `<div class="stats3 runs">${stat('Siste 7 dager', num(now.km, 1), 'km', now.count === 1 ? '1 tur' : now.count + ' turer', 'run')}${stat('Tempo', pace(last.durationSec / Number(last.km)), '/km', 'siste tur')}${stat('Puls', last.avgHr ? String(Math.round(last.avgHr)) : null, 'BPM', 'siste tur')}</div>
   <div class="card runs"><div class="spread"><div class="metric">${choice('Km', 'run-metric:km', k === 'km')}${choice('Tempo', 'run-metric:pace', k === 'pace')}${choice('Puls', 'run-metric:hr', k === 'hr')}</div><span class="delta">${head}</span></div>
   ${graph ? `${graph}<div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${mid}</span><span>Denne uka</span></div>` : '<div class="chart-empty">Ingen data i perioden</div>'}
   <div class="periods">${[[13, '3 mnd'], [26, '6 mnd'], [52, '1 år']].map(([n, l]) => choice(String(l), 'run-period:' + n, S.runPeriod === n)).join('')}</div></div>

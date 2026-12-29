@@ -6,7 +6,7 @@ import { MONTHS, dayDate, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, choices, exercise, likeness, matches, shortName } from '../data/program.js';
 import { clock, pace, parse } from '../format.js';
-import { CLASH, D, STAR, esc, fig, headline, line, mins, minutesOf, noteField, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, minutesOf, noteField, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
 import { trained } from './exercise.js';
 
 /** Pulsen gjennom økten, nederst i feltet. @param {import('../calc.js').Workout} w */
@@ -44,7 +44,7 @@ export function detail() {
   return `<div class="full detail hd page t-${w.type}" data-key="${w.id}" data-back="close-detail">
   <div class="hero"><div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span></span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
   <div class="hero-t"><h1><button data-act="rename:workout:${w.id}" aria-label="${esc(titleOf(w))}. Trykk for å endre navnet">${esc(titleOf(w))}</button></h1><div>${dayDate(w.date, S.today)}${from ? ` ${from}` : ', logget manuelt'}${origin}</div></div>
-  <div class="hero-n"><div><b>${big}<small>${unit}</small></b>${st && n ? `<span>${n} ${n === 1 ? 'øvelse' : 'øvelser'} på ${mins(minutesOf(w))}</span>` : ''}</div>${w.type === 'lop' ? '' : pic(workoutIcon(w), 100)}</div>${curve}</div>
+  <div class="hero-n"><div><b>${unit === 'min' ? bigMins(minutesOf(w), 100) : `${big}<small>${unit}</small>`}</b>${st && n ? `<span>${n} ${n === 1 ? 'øvelse' : 'øvelser'} på ${mins(minutesOf(w))}</span>` : ''}</div>${w.type === 'lop' ? '' : pic(workoutIcon(w), 100)}</div>${curve}</div>
   ${stats.length ? `<div class="d-stats">${stats.join('')}</div>` : ''}
   ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && n ? `${trained(w)}<div><h2>Øvelser</h2>${w.exercises.map((e) => `<div class="ex-line d">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}</div>`;
 }
