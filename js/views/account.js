@@ -33,6 +33,14 @@ function pauseRow() {
   const p = pauseAlert();
   return `<button class="opt" type="button" role="switch" aria-checked="${p.on}" data-act="pause-alert"${p.busy ? ' disabled' : ''}><span class="grow"><b>Varsel når pausen er over</b><span class="s14">${p.error ? `<span role="alert">${p.error}</span>` : 'Når Trainr ikke er åpen'}</span></span><span class="switch${p.on ? ' on' : ''}"></span></button>`;
 }
+/** Spørsmålet om varselet, første gang man er logget inn på telefonen. */
+export function pauseAsk() {
+  if (!S.pauseAsk) return '';
+  const { busy, error } = pauseAlert(), title = 'Varsel når pausen er over?';
+  return `<div class="shade" data-outside="pause-no"><div class="sheet form" data-close="pause-no" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar44 p0">${round('pause-no', 'Lukk', D.close, 's3')}<span class="mid t17">${title}</span></div>
+  <p>Er du i en annen app når pausen er over, sier telefonen fra. Det kan endres under Bruker.</p>${error ? `<p class="form-error" role="alert">${error}</p>` : ''}
+  <button class="main b52" data-act="pause-yes"${busy ? ' disabled' : ''}>Ja, varsle meg</button><button class="no-btn" data-act="pause-no">Nei takk</button></div></div>`;
+}
 export function account() {
   const a = S.account; if (!a) return '';
   const st = getStatus(), profile = a.view === 'profile' || a.view === 'signup', p = S.profile;

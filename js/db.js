@@ -132,7 +132,7 @@ export const joinUser = (userId) => enqueue((t) => {
   const kv = t.objectStore('kv'), owner = kv.get('syncUser');
   owner.onsuccess = () => {
     // Profilen og klokka til en tidligere bruker skal ikke havne hos denne.
-    if (owner.result && owner.result !== userId) { t.objectStore('docs').delete(DOCS.profile); t.objectStore('outbox').delete(`profile:${DOCS.profile}`); t.objectStore('docs').delete(DOCS.watch); t.objectStore('outbox').delete(`watch:${DOCS.watch}`); for (const k of ['health', 'watch', 'server', 'watchAsked', 'pending', 'guide']) kv.delete(k); }
+    if (owner.result && owner.result !== userId) { t.objectStore('docs').delete(DOCS.profile); t.objectStore('outbox').delete(`profile:${DOCS.profile}`); t.objectStore('docs').delete(DOCS.watch); t.objectStore('outbox').delete(`watch:${DOCS.watch}`); for (const k of ['health', 'watch', 'server', 'watchAsked', 'pauseAsked', 'pending', 'guide']) kv.delete(k); }
     const w = t.objectStore('workouts').getAllKeys(); w.onsuccess = () => w.result.forEach((id) => wait(t, 'workouts', String(id)));
     for (const [store, id] of Object.entries(DOCS)) { const r = t.objectStore('docs').get(id); r.onsuccess = () => { if (r.result) wait(t, store, id); }; }
     kv.put(userId, 'syncUser'); kv.put(0, 'syncCursor');

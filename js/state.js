@@ -61,6 +61,7 @@ export const S = {
   /** Velkomsten i nettleseren, som ber nye åpne appen fra hjemskjermen. */ install: false,
   /** Introen. done er settene man har prøvd å fullføre. @type {{step:number, dir:number, kg:number, reps:number, done:string[], day:number, plan:number}|null} */ intro: null,
   /** Spørsmålet om klokke er lukket før. */ watchAsked: false,
+  /** Spørsmålet om varsel når pausen er over, er åpent. */ pauseAsk: false,
   /** Om telefonen får hente været til løpeturene. null til det er besvart. @type {boolean|null} */ weather: null,
   /** @type {{view:'pick'|'guide'|'status'|'weather', brand:import('./watch/watch.js').Brand|null, step:number, dir?:number, busy:boolean, error:string, note?:string, config:{polar:string|null, whoop:string|null}|null}|null} */ watchUi: null,
   /** @type {string|null} */ detail: null,

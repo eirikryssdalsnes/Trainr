@@ -1,12 +1,13 @@
 // Varsel når pausen er over mens Trainr ikke er åpen. Telefonen kan ikke varsle selv når appen ligger i bakgrunnen, så serveren får beskjed når appen forlates midt i en pause, og sender varselet.
-import { S, redraw } from './state.js';
+import { S, redraw, set } from './state.js';
 import * as db from './db.js';
 import * as api from './sync/api.js';
 import * as sync from './sync/sync.js';
-import { IOS, INSTALLED } from './platform.js';
+import { pending } from './watch/watch.js';
+import { ANDROID, IOS, INSTALLED } from './platform.js';
 
 /** Adressen til denne telefonen når varselet er på. @type {string|null} */ let device = null;
-let busy = false, error = '', armed = false, /** @type {Promise<unknown>} */ queue = Promise.resolve();
+let busy = false, error = '', armed = false, ready = false, asked = false, /** @type {Promise<unknown>} */ queue = Promise.resolve();
 const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const pauseAlert = () => ({ on: !!device, busy, error });
 
@@ -29,14 +30,25 @@ export async function togglePauseAlert() {
   if (busy) return;
   error = '';
   if (!device && !can()) { error = IOS && !INSTALLED ? 'Åpne Trainr fra hjemskjermen for å slå på varselet.' : 'Telefonen støtter ikke varsler fra Trainr.'; return redraw(); }
-  const asked = device ? null : Notification.requestPermission(); busy = true; redraw();
+  const answer = device ? null : Notification.requestPermission(); busy = true; done(); redraw();
   try {
     if (device) await leave();
-    else if ((await asked) !== 'granted') error = 'Varsler fra Trainr er slått av på telefonen. Slå dem på i innstillingene, og prøv igjen.';
+    else if ((await answer) !== 'granted') error = 'Varsler fra Trainr er slått av på telefonen. Slå dem på i innstillingene, og prøv igjen.';
     else await join();
   } catch { error = 'Fikk ikke slått på varselet. Sjekk nettet og prøv igjen.'; }
   busy = false; redraw();
 }
+/** Spørsmålet kommer én gang per telefon. */
+function done() { if (!asked) { asked = true; db.saveKv('pauseAsked', true).catch(() => {}); } }
+/** Spør om varselet første gang man er logget inn, etter spørsmålene om klokke og vær, og aldri mens noe annet er åpent. Bare der varsler virker, så den som åpner appen i nettleseren på iPhone, får spørsmålet fra hjemskjermen. */
+export function offerPauseAlert() {
+  if (!ready || asked || device || !(IOS || ANDROID) || !can() || Notification.permission === 'denied' || document.visibilityState !== 'visible') return;
+  if (!sync.getStatus().signedIn || pending() || S.watchUi || S.pauseAsk) return;
+  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.vital || S.lifts || S.page || S.make || S.tpl || S.account || S.planAdd || S.planForm || S.picking || S.intro || S.install) return;
+  error = ''; set({ pauseAsk: true });
+}
+export async function acceptPauseAlert() { await togglePauseAlert(); if (device) set({ pauseAsk: false }); }
+export function declinePauseAlert() { done(); error = ''; set({ pauseAsk: false }); }
 /** Før utlogging, mens innloggingen fortsatt gjelder. */
 export const stopPauseAlert = () => (device ? leave().catch(() => {}) : Promise.resolve());
 
@@ -55,7 +67,7 @@ function changed() {
   if (device) navigator.serviceWorker.ready.then((r) => r.getNotifications()).then((l) => l.forEach((n) => n.close())).catch(() => {});
 }
 export async function startPauseAlert() {
-  device = await db.getKv('pauseAlert') ?? null;
+  device = await db.getKv('pauseAlert') ?? null; asked = !!device || !!(await db.getKv('pauseAsked')); ready = true;
   document.addEventListener('visibilitychange', changed);
   if (!device) return;
   // Ble appen lukket midt i pausen, kan et varsel fortsatt vente.

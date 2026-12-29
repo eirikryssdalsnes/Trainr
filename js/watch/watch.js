@@ -42,11 +42,14 @@ const ask = (body) => sync.withToken((t) => api.watch(t, body));
 let offered = false;
 /** Venter med spørsmålet til neste gang appen åpnes. */
 export const later = () => { offered = true; };
+/** De som koblet til Garmin før spørsmålet om været fantes, får det én gang. */
+const askWeather = () => (S.link?.brand === 'garmin' || S.link?.brand === 'polar') && S.weather === null && !!S.link.syncedAt;
+/** Står det igjen et spørsmål om klokka eller været? Er serveren ikke spurt ennå, vet vi ikke. */
+export const pending = () => S.server === null || (!offered && !S.server && (askWeather() || (!S.brand && !S.watchAsked)));
 /** Spør om klokke én gang når den mangler, og aldri mens noe annet er åpent. */
 export function offer() {
-  // De som koblet til Garmin før spørsmålet om været fantes, får det én gang.
-  const weather = (S.link?.brand === 'garmin' || S.link?.brand === 'polar') && S.weather === null && !!S.link.syncedAt;
-  if (offered || S.server !== false || (!weather && (S.brand || S.watchAsked)) || S.watchUi || !sync.getStatus().signedIn) return;
+  const weather = askWeather();
+  if (offered || S.server !== false || (!weather && (S.brand || S.watchAsked)) || S.watchUi || S.pauseAsk || !sync.getStatus().signedIn) return;
   if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.tpl || S.account || S.planAdd || S.planForm || S.picking || S.intro || S.install) return;
   offered = true; set({ watchUi: { view: weather ? 'weather' : 'pick', brand: weather ? S.link?.brand ?? null : null, step: 0, busy: false, error: '', config: null } });
 }

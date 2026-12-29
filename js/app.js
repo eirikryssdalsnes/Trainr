@@ -3,11 +3,11 @@ import * as A from './state.js';
 import * as U from './account.js';
 import * as sync from './sync/sync.js';
 import * as W from './watch/watch.js';
-import { account } from './views/account.js';
+import { account, pauseAsk } from './views/account.js';
 import { watch } from './views/watch.js';
 import * as N from './intro.js';
 import * as back from './back.js';
-import { startPauseAlert, togglePauseAlert } from './pause.js';
+import { acceptPauseAlert, declinePauseAlert, offerPauseAlert, startPauseAlert, togglePauseAlert } from './pause.js';
 import './platform.js';
 import { install } from './views/install.js';
 import { intro } from './views/intro.js';
@@ -33,7 +33,7 @@ function draw(all) {
   if (!S.ready) return;
   // Løpeformen regnes ut i en rolig stund, så den ikke forsinker den første turen som åpnes.
   if (warm !== S.log) { warm = S.log; setTimeout(() => A.vo2Of(), 500); }
-  const m = mini(), layers = [list(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), sheets(), account(), watch(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), sheets(), account(), watch(), pauseAsk(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   // Fanene blir liggende når de er tegnet én gang, så det går fort å bytte.
   renderSlots(root, [...TABS.map(([k]) => ({ covered: top >= 0, html: k === S.tab ? VIEWS[/** @type {keyof typeof VIEWS} */ (k)]() : null })), { covered: top >= 0, html: `<div class="fade"></div>
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
@@ -43,6 +43,8 @@ function draw(all) {
   back.follow();
 }
 
+/** Er alt annet besvart og lukket, kommer spørsmålet om varselet. */
+const next = () => { setTimeout(offerPauseAlert, 700); };
 /** @type {Record<string, (...a: string[]) => void>} */
 const ACT = {
   tab: A.go, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
@@ -61,10 +63,10 @@ const ACT = {
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false }), 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
   calendar: A.showCalendar, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
-  watch: W.open, 'watch-close': W.close, 'watch-choose': W.choose, 'watch-pick': (b) => W.pick(/** @type {W.Brand} */ (b)), 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, weather: (v) => W.answerWeather(v === '1'), 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
+  watch: W.open, 'watch-close': () => { W.close(); next(); }, 'watch-choose': W.choose, 'watch-pick': (b) => { W.pick(/** @type {W.Brand} */ (b)); next(); }, 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, weather: (v) => { W.answerWeather(v === '1'); next(); }, 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
   'install-skip': () => { A.skipInstall().then(W.check); },
-  intro: N.open, 'intro-close': () => { N.close(); W.check(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
-  'pause-alert': () => { togglePauseAlert(); }, yes: () => A.answer(true), no: () => A.answer(false),
+  intro: N.open, 'intro-close': () => { N.close(); W.check(); next(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
+  'pause-alert': () => { togglePauseAlert(); }, 'pause-yes': () => { acceptPauseAlert(); }, 'pause-no': declinePauseAlert, yes: () => A.answer(true), no: () => A.answer(false),
 };
 /** Økten som ble åpnet fra en søyle på Oversikt. */ let fromBar = '';
 /** @param {string} id */
@@ -155,7 +157,7 @@ setInterval(() => {
 
 A.onChange(() => draw());
 back.start((key) => { const [name, ...args] = key.split(':'); act(name, args); });
-A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') W.check(); }, data: A.reload }); await startPauseAlert(); }).catch(() => {});
+A.init().then(async () => { await W.start().catch(() => {}); await sync.start({ status: () => { draw(); if (sync.getStatus().phase === 'idle') { W.check(); offerPauseAlert(); } }, data: A.reload }); await startPauseAlert(); offerPauseAlert(); }).catch(() => {});
 
 // Ny versjon tas i bruk når appen ligger i bakgrunnen, aldri mens den er i bruk.
 if ('serviceWorker' in navigator) {
@@ -163,7 +165,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !((S.session?.restUntil ?? 0) > Date.now()) && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.intro && !S.install) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !((S.session?.restUntil ?? 0) > Date.now()) && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.pauseAsk && !S.intro && !S.install) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

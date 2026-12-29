@@ -20,6 +20,7 @@ export function layers() {
   if (S.account) l.push('account-close');
   if (u) { l.push('watch-close'); if (u.view === 'guide') for (let i = 0; i <= u.step; i++) l.push('watch-step:-1'); }
   if (t) { l.push('intro-close'); for (let i = 0; i < t.step; i++) l.push('intro-step:-1'); }
+  if (S.pauseAsk) l.push('pause-no');
   if (S.ask) l.push('no');
   return l;
 }
