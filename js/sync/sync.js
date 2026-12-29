@@ -55,25 +55,26 @@ async function exchange() {
     await db.markSent(list);
   }
 }
-const GARMIN_AGE = 30 * 60000;
+// Så gamle får tallene være før nye hentes. TICK er litt lengre, så hver runde rekker å bli gammel nok.
+const GARMIN_AGE = 5 * 60000, TICK = GARMIN_AGE + 30000;
 /** Helsedata går bare én vei. De hentes når serveren har noe nyere enn det telefonen har. */
 async function garmin() {
   const have = await db.getKv('health'), st = await authorized(api.garminStatus);
   // Bare Eirik hentes av serveren. For andre henter telefonen selv, se js/watch.
   if ((await db.getKv('server')) !== !!st) { await db.saveKv('server', !!st); await tell.data(); }
-  if (!st) return;
+  served = !!st; if (!st) return;
   const info = { syncedAt: st.synced_at ? Date.parse(st.synced_at) : null, error: st.error, expires: st.key_expires };
   if (!have || have.syncedAt !== info.syncedAt || have.error !== info.error) {
     const rows = have && have.syncedAt === info.syncedAt ? have.rows : await authorized((t) => api.dailyHealth(t, new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10)));
     await db.saveKv('health', { ...info, rows }); await tell.data();
   }
   // Er det en stund siden, bes serveren hente nytt. Svaret kommer med ny synk.
-  if (!asking && Date.now() - (info.syncedAt ?? 0) > GARMIN_AGE && Date.now() - askedAt > GARMIN_AGE) {
-    asking = true; askedAt = Date.now();
-    authorized(api.askGarmin).then(() => later(0), () => later(0)).finally(() => { asking = false; });
+  if (document.visibilityState === 'visible' && !asking && Date.now() - (info.syncedAt ?? 0) > GARMIN_AGE && Date.now() - askedAt > GARMIN_AGE) {
+    asking = true; askedAt = Date.now(); tell.status();
+    authorized(api.askGarmin).catch(() => {}).finally(() => { asking = false; tell.status(); later(0); });
   }
 }
-let asking = false, askedAt = 0, failed = false;
+let served = false, asking = false, askedAt = 0, failed = false;
 /** Henter fra Garmin med en gang. */
 export async function fetchGarmin() {
   if (asking || !auth) return;
@@ -133,5 +134,7 @@ export async function start(listeners) {
   window.addEventListener('online', () => sync());
   // Send det som venter før iOS fryser appen, og hent nytt når den åpnes igjen.
   document.addEventListener('visibilitychange', () => { if (auth) sync(); });
+  // Står appen åpen, holdes tallene fra klokka ferske.
+  setInterval(() => { if (auth && served && document.visibilityState === 'visible') sync(); }, TICK);
   sync();
 }

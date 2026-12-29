@@ -269,7 +269,7 @@ Runder (`laps`) hentes for løpeturer fra og med 2025, høyst 20 turer per henti
 
 Dette ligger i `garmin_raw`, men brukes ikke: steglengde, watt, raskeste 1, 5 og 10 km, leggetid og oppvåkning, søvnbehov, pust, HRV-status og normalområde, etasjer og intensitetsminutter. Søvn og HRV manglet etter 12. november 2026 da dette ble sjekket 27. desember, så det er lite å bygge på der ennå.
 
-Slik henger det sammen: `supabase/functions/garmin` henter og oversetter (`map.js`, dekket av `tests/garmin.test.js`). `pg_cron` kaller den hver time på dagtid, og appen ber om henting når den åpnes og det er over 30 minutter siden sist. Endres funksjonen, må den legges ut i Supabase på nytt.
+Slik henger det sammen: `supabase/functions/garmin` henter og oversetter (`map.js`, dekket av `tests/garmin.test.js`). `pg_cron` kaller den hver time på dagtid, og appen ber om henting når den åpnes, og jevnlig mens den står åpen, når det er over 5 minutter siden sist (endret fra 30 den 29. desember 2026). En henting tar rundt 4 sekunder. Tallene er aldri nyere enn det klokka sist sendte til Garmin Connect. Endres funksjonen, må den legges ut i Supabase på nytt.
 
 Regler for henting:
 
