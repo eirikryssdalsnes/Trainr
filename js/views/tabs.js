@@ -8,7 +8,7 @@ import { choices, exercise, shortName } from '../data/program.js';
 import { clock, pace } from '../format.js';
 import { CLOSED } from '../watch/watch.js';
 import { getStatus } from '../sync/sync.js';
-import { lastDays, lastWhole, latest, mean, spans, trusted } from '../health.js';
+import { lastDays, lastWhole, latest, mean, periodsOf, spans, trusted } from '../health.js';
 import { me } from './account.js';
 import { crop, trainedWeek } from './exercise.js';
 import { watchHealth } from './watch.js';
@@ -259,10 +259,10 @@ export function vital() {
   const R = rows(), until = lastWhole(k, S.today), last = latest(R, k, S.today), sleep = k === 'sleep_s', steps = k === 'steps', [title, unit] = { steps: ['Skritt', ''], sleep_s: ['Søvn', ''], resting_hr: ['Hvilepuls', 'BPM'], hrv: ['HRV', 'ms'] }[k];
   const about = k === 'hrv' ? 'HRV er variasjonen mellom hjerteslagene. Høyere enn vanlig tyder på at du er uthvilt.' : k === 'resting_hr' ? 'Er den høyere enn vanlig i flere dager, kan du være sliten eller i ferd med å bli syk.' : '';
   const plain = (/** @type {number} */ v) => (sleep ? long(v) : num(v, 0));
-  const P = spans(R, k, S.today, S.vitalPeriod), day = S.vitalPeriod === 28, year = S.vitalPeriod === 365, V = P.map((p) => p.v), nums = V.flatMap((v) => v ?? []), hi = Math.max(...nums), lo = Math.min(...nums);
+  const P = spans(R, k, S.today, S.vitalPeriod), day = S.vitalPeriod <= 30, year = S.vitalPeriod === 365, V = P.map((p) => p.v), nums = V.flatMap((v) => v ?? []), hi = Math.max(...nums), lo = Math.min(...nums);
   const name = (/** @type {{from:string, to:string}} */ p) => (day ? shortDate(p.from) : year ? monthName(p.from) : weekName(p));
   // Snittet regnes av dagene, ikke av ukene eller månedene.
-  const avg = (/** @type {number} */ n, /** @type {string} */ l) => { const d = lastDays(R, k, until, n), v = mean(d), c = d.filter((x) => x !== null).length; return `<div><span>Snitt ${l}</span><b>${v === null ? '–' : sleep ? hm(v) : num(v, 0)}</b>${v !== null && c < n * 0.7 ? `<em>${c} ${steps ? (c === 1 ? 'dag' : 'dager') : c === 1 ? 'natt' : 'netter'} målt</em>` : ''}</div>`; };
+  const avg = (/** @type {number} */ n, /** @type {string} */ l) => { const d = lastDays(R, k, until, n), v = mean(d), c = d.filter((x) => x !== null).length; return `<div><span>Snitt ${l}</span><b>${v === null ? '–' : hm(v)}</b>${v !== null && c < n * 0.7 ? `<em>${c} ${c === 1 ? 'natt' : 'netter'} målt</em>` : ''}</div>`; };
   let graph = '', list = '';
   if (sleep) {
     // Nettene som liggende søyler, som rundene på en løpetur. Netter uten måling er ikke med.
@@ -277,13 +277,13 @@ export function vital() {
     const body = steps ? `<g transform="translate(16 0)"><path class="hero-a" d="${c.stubs}"></path><path d="${c.bars.slice(0, -1).join('')}" fill="var(--on)" fill-opacity="0.45"></path><path d="${c.bars[c.bars.length - 1]}" fill="var(--on)"></path></g>` : `${full ? `<path class="hero-a" d="${smooth(a)}V180H-4Z"></path>` : ''}${runs.map((l) => (l.length > 1 ? `<path d="${smooth(l)}" fill="none" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"></path>` : `<circle cx="${l[0][0].toFixed(1)}" cy="${l[0][1].toFixed(1)}" r="3" fill="var(--on)"></circle>`)).join('')}<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5" fill="var(--on)"></circle>`;
     graph = `<svg class="chart" width="100%" viewBox="0 0 326 150" data-low="118" ${points(xy, on.map((p) => p.t))} role="img" aria-label="${title}, fra ${plain(lo)} til ${plain(hi)}">${body}${cursor('on')}</svg><div class="spread vt-x"><span>${year ? monthName(P[0].from) : shortDate(P[0].from)}</span><span>${lo === hi ? plain(lo) : steps ? `Mest ${plain(hi)}` : `${plain(lo)}–${plain(hi)}`}</span><span>${day ? (steps ? 'I dag' : 'I natt') : year ? 'Denne måneden' : 'Denne uka'}</span></div>`;
   }
-  const whole = mean(lastDays(R, k, until, day ? 28 : daysBetween(P[0].from, until) + 1));
+  const whole = mean(lastDays(R, k, until, daysBetween(P[0].from, until) + 1));
   return `<div class="full detail hd page vt" data-key="vital-${k}" data-back="close-vital">
   <div class="hero"><div class="bar84">${round('close-vital', 'Tilbake', D.left)}<span></span><span></span></div>
-  <div class="spread vt-t"><b>${title}${last ? ` ${steps ? dayName(last.date) : night(last.date)}` : ''}</b><span class="delta">${sleep ? (last?.row.sleep_score ? `Score ${last.row.sleep_score}` : '') : whole === null ? '' : `Snitt ${plain(whole)}`}</span></div>
+  <div class="spread vt-t"><b>${title}${last ? ` ${steps ? dayName(last.date) : night(last.date)}` : ''}</b><span class="delta">${sleep ? (last?.row.sleep_score ? `Score ${last.row.sleep_score}` : '') : whole === null || nums.length < 2 ? '' : `Snitt ${plain(whole)}`}</span></div>
   <div class="hero-n"><div><b>${last ? (sleep ? hm(last.v) : `${num(last.v, 0)}<small>${unit}</small>`) : '–'}</b></div></div>${sleep ? (last ? `<div class="vt-p">${phases(last.row)}</div>` : '') : graph}</div>
-  <div class="periods">${[[28, '4 uker'], [91, '3 mnd'], [365, '1 år']].map(([n, l]) => choice(String(l), 'vital-period:' + n, S.vitalPeriod === n)).join('')}</div>
-  <div class="d-stats">${avg(7, steps ? '7 dager' : '7 netter')}${avg(28, '4 uker')}</div>
+  <div class="periods">${periodsOf(k).map(([n, l]) => choice(l, 'vital-period:' + n, S.vitalPeriod === n)).join('')}</div>
+${sleep ? `<div class="d-stats">${avg(7, '7 netter')}${avg(28, '4 uker')}</div>` : ''}
   ${list}${about ? `<p class="about">${about}</p>` : ''}</div>`;
 }
 export function progress() {

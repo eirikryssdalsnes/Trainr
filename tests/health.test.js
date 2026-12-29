@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lastDays, latest, mean, spans, trusted } from '../js/health.js';
+import { lastDays, latest, mean, periodsOf, spans, trusted } from '../js/health.js';
 const r = (date, v) => ({ date, sleep_s: null, steps: null, resting_hr: null, hrv: null, ...v });
 const R = [r('2026-12-10', { resting_hr: 52 }), r('2026-12-15', { sleep_s: 27000, resting_hr: 50 }), r('2026-12-17', { steps: 30, resting_hr: 48 })];
 test('siste verdi og alder', () => {
@@ -17,6 +17,7 @@ test('hvilepuls og HRV brukes bare når klokka var på om natten', () => {
 test('perioder: dager, uker og måneder', () => {
   const S = [r('2026-11-30', { steps: 4000 }), r('2026-12-15', { steps: 6000 }), r('2026-12-16', { steps: 8000 }), r('2026-12-17', { steps: 100 })], T = '2026-12-17';
   const d = spans(S, 'steps', T, 28); assert.equal(d.length, 28); assert.deepEqual([d[27], d[26].v, d[0].from, d[0].v], [{ from: T, to: T, v: 100 }, 8000, '2026-11-20', null]);
+  const u = spans(S, 'steps', T, 7); assert.deepEqual([u.length, u[0].from, u[6].v, spans(S, 'steps', T, 30).length], [7, '2026-12-11', 100, 30]); assert.deepEqual(['hrv', 'sleep_s'].map((k) => periodsOf(k).map((p) => p[0])), [[7, 30, 365], [28, 91, 365]]);
   const w = spans(S, 'steps', T, 91); assert.equal(w.length, 13); assert.deepEqual(w[12], { from: '2026-12-14', to: '2026-12-20', v: 7000 }, 'dagen i dag er ikke ferdig og teller ikke'); assert.equal(w[10].v, 4000); assert.equal(w[11].v, null);
   const y = spans(S, 'steps', T, 365); assert.deepEqual([y.length, y[0].from, y[11].v, y[10], y[9].v], [12, '2026-01-01', 7000, { from: '2026-11-01', to: '2026-11-30', v: 4000 }, null]);
   assert.equal(spans(R, 'resting_hr', '2026-12-17', 91)[12].v, 49, 'andre målinger tar med i dag'); assert.equal(spans([{ date: T }], 'steps', T, 28)[27].v, null, 'eldre rader mangler feltet');
