@@ -15,7 +15,8 @@ import { addDays, dateKey } from '../dates.js';
 /** @typedef {'garmin'|'polar'|'whoop'|'apple'|'none'} Brand */
 /** @typedef {{brand:Brand, v4?:boolean, named?:boolean, deepAt?:number, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
-const AGE = 30 * 60000, SOON = 60000;
+/** Så gamle får tallene være før nye hentes. Under en økt hentes det sjeldnere, siden det er telefonen selv som gjør jobben. TICK er litt lengre enn AGE, så hver runde rekker å bli gammel nok. */
+const AGE = 5 * 60000, AGE_TRAINING = 30 * 60000, TICK = AGE + 30000, SOON = 60000;
 /** Klokker som er stengt for nye. Ingen nå. @type {Brand[]} */
 export const CLOSED = [];
 /** Stengt for nye. Den som alt er koblet til, kan koble til på nytt, og Eirik kan prøve innloggingen. @param {Brand} b */
@@ -231,8 +232,8 @@ async function whoop(l) {
 }
 /** Bare én fane henter om gangen. @param {() => Promise<void>} fn */
 const alone = async (fn) => { if (navigator.locks) await navigator.locks.request('trainr-watch', { ifAvailable: true }, async (lock) => { if (lock) await fn(); }); else await fn(); };
-/** Henter når det er en stund siden sist. */
-export async function refresh() { const l = S.link; if (l && !S.server && l.error !== 'key' && Date.now() - Math.max(l.syncedAt ?? 0, l.triedAt) > AGE) await fetchNow(); }
+/** Henter når det er en stund siden sist, og bare mens appen vises. */
+export async function refresh() { const l = S.link; if (l && document.visibilityState === 'visible' && !S.server && l.error !== 'key' && Date.now() - Math.max(l.syncedAt ?? 0, l.triedAt) > (S.session ? AGE_TRAINING : AGE)) await fetchNow(); }
 export async function fetchNow() {
   if (busy || !sync.getStatus().signedIn) return;
   busy = true; redraw();
@@ -252,6 +253,7 @@ export async function fetchNow() {
 export function check() { offer(); refresh().catch(() => {}); }
 /** Fortsetter veiledningen hvis iPhone startet appen på nytt underveis. */
 export async function start() {
+  setInterval(() => { refresh().catch(() => {}); }, TICK);
   const search = location.search;
   if (/[?&](code|error)=/.test(search)) { history.replaceState(null, '', location.pathname); await returned(search); return; }
   const g = await db.getKv('guide'); if (!g) return;

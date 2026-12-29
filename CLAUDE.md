@@ -228,7 +228,7 @@ Bestemt av Eirik 28. desember 2026. Garmin tillater ikke kall fra nettlesere, og
 - Polar er bygget ferdig, men stengt med `CLOSED` i `js/watch/watch.js` (bestemt av Eirik 28. desember 2026). Brukere med Polar ser «Kommer snart». Før det åpnes, må det prøves med en ekte Polar-bruker. Fra hver nye økt hentes puls gjennom økten, høyde, distanse, kadens og startsted. Bakkejustert tempo regnes ut fra høyden (Minetti 2002). Ruten stopper på serveren, og telefonen får bare avrundet startsted.
 - Polar gir bare økter lastet opp etter tilkobling, og ikke eldre enn 30 dager. Polar skal nevnes som kilde i øktdetaljene.
 - Apple Watch: kan ikke hentes av en nettapp. Veiledningen viser manuell logging.
-- Hentes når appen åpnes og det er over 30 minutter siden sist, eller med «Hent nå». Første gang fra Garmin: ett år helsedata og alle økter.
+- Hentes når appen åpnes, og jevnlig mens den står åpen, når det er over 5 minutter siden sist (bestemt av Eirik 29. desember 2026), eller med «Hent nå». Mens en økt er i gang, er grensen 30 minutter. Første gang fra Garmin: ett år helsedata og alle økter.
 - Øktene lagres i `records` som vanlig, med `source` garmin, polar eller whoop. `garminActivityId` er da et fast tall laget av id-en hos Polar eller WHOOP.
 - Klokkevalget (`watch`) synkes. Nøkkel, tilgang og helsedata gjør det ikke, og slettes når en annen bruker logger inn på telefonen.
 
