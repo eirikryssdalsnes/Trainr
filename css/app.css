@@ -208,7 +208,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 /* Sidene er egne lag hele tiden, så teksten ikke hopper når bevegelsen starter og slutter. Den korte ventetiden gjør at alt er tegnet før det begynner å gli. */
 .full { will-change: transform; }
 @media (prefers-reduced-motion: no-preference) { .page { animation: page 0.26s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } .rise { animation: up 0.26s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } .push { animation: page 0.34s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } .under.go { animation: away 0.34s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } }
-.i-art { display: flex; flex-direction: column; gap: 12px; } 
+.i-art { display: flex; flex-direction: column; gap: 12px; } .i-art .look-t > div, .i-art .look .body svg { max-height: calc(100dvh - 400px); } .i-art .film video { object-fit: contain; }
 .i-watch .card { display: flex; flex-direction: column; gap: 12px; padding: 24px 16px; align-items: center; text-align: center; color: var(--run); } .i-watch .card.sleep { color: var(--ac); } .i-watch b { color: var(--fg); } .i-watch .disc { background: var(--s2); color: inherit; width: 60px; height: 60px; }
 
 /* Hjemskjerm, og topp og bunn der iPhones statuslinje ikke ligger over appen */

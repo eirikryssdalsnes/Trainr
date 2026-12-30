@@ -1,8 +1,9 @@
-// Introen: en forside og fem steg der man prøver appen med eksempeltall. Ingenting av dette lagres.
+// Introen: en forside og seks steg der man prøver appen med eksempeltall. Ingenting av dette lagres.
 import { S } from '../state.js';
 import { getStatus } from '../sync/sync.js';
-import { STEPS, days } from '../intro.js';
+import { FILM, STEPS, days } from '../intro.js';
 import { I } from '../data/icons.js';
+import { look } from './exercise.js';
 import { D, fig, line, logo, num, pic, stack } from './ui.js';
 
 /** @typedef {NonNullable<typeof S.intro>} Intro */
@@ -27,17 +28,18 @@ function plan(t) {
   return `<div class="wk-l">${day(8, 'tir', `<div class="block done t-styrke">${fig(I.overkropp)}<span class="grow"><b>Overkropp</b><span>16 sett</span></span>${mark}</div>`)}${day(9, 'ons', wed)}${day(10, 'tor', `<div class="wd-0">${line(D.plus, 18)}</div>`)}</div>`;
 }
 const PTS = [[8, 112, '6:12 /km, juli'], [70, 102, '6:05 /km, august'], [132, 106, '6:08 /km, september'], [194, 76, '5:46 /km, oktober'], [256, 54, '5:34 /km, november'], [318, 32, '5:20 /km, desember']];
-const graph = () => { const s = PTS.map((p) => `${p[0]} ${p[1]}`).join('L'), band = `M${PTS.map((p) => `${p[0]} ${Number(p[1]) - 14}`).join('L')}L${[...PTS].reverse().map((p) => `${p[0]} ${Number(p[1]) + 14}`).join('L')}Z`; return `<div class="card runs"><div class="form-top"><div><span>5 km i dag</span><b class="run">25:10</b></div><div><span>Vanlig tur</span><b>5:20<small>/km</small></b></div></div><div class="spread form-l i-form"><span class="dim15 at">Løpeform</span><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 150" data-graph='${JSON.stringify(PTS)}' role="img" aria-label="Eksempel på løpeform som blir bedre fra juli til desember"><path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path><path d="${band}" fill="var(--run)" fill-opacity="0.14"></path><path d="M${s}" fill="none" stroke="var(--run)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="318" cy="32" r="5.5" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle><g class="cur"><path stroke="var(--fg3)" stroke-width="1.5"></path><circle r="6" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle></g></svg><div class="spread axis"><span>Juli</span><span>Desember</span></div></div>`; };
+const graph = () => { const s = PTS.map((p) => `${p[0]} ${p[1]}`).join('L'), band = `M${PTS.map((p) => `${p[0]} ${Number(p[1]) - 14}`).join('L')}L${[...PTS].reverse().map((p) => `${p[0]} ${Number(p[1]) + 14}`).join('L')}Z`; return `<div class="card runs"><div class="form-top"><div><span>5 km</span><b class="run">25:10</b><em>Fra 14. nov</em></div><div><span>Vanlig tur</span><b>5:20<small>/km</small></b><em>desember</em></div></div><div class="spread form-l i-form"><span class="dim15 at">Løpeform</span><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 150" data-graph='${JSON.stringify(PTS)}' role="img" aria-label="Eksempel på løpeform som blir bedre fra juli til desember"><path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path><path d="${band}" fill="var(--run)" fill-opacity="0.14"></path><path d="M${s}" fill="none" stroke="var(--run)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="318" cy="32" r="5.5" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle><g class="cur"><path stroke="var(--fg3)" stroke-width="1.5"></path><circle r="6" fill="var(--run)" stroke="var(--s1)" stroke-width="2.5"></circle></g></svg><div class="spread axis"><span>Juli</span><span>Desember</span></div></div>`; };
 const PULSE = 'M3 12h4l2.500-6 5 12 2.500-6h4', MOON = 'M19 14.500a7.500 7.500 0 1 1-9.500-9.500a6 6 0 0 0 9.500 9.500Z';
 const watch = () => `<div class="two i-watch"><div class="card"><span class="disc">${line(PULSE, 26, 2.2)}</span><b>Økter og puls</b></div><div class="card sleep"><span class="disc">${line(MOON, 26, 2.2)}</span><b>Søvn</b></div></div>`;
 
 const next = (l = 'Neste') => `<button class="main b52" data-act="intro-step:1">${l}</button>`;
 /** @param {Intro} t @param {number} i @returns {{art:string, title:string, text:string, main:string}} */
 function part(t, i) {
-  if (i === 1) return { art: log(t), title: 'Logg sett for sett', text: t.done.length ? 'I appen starter pausen av seg selv.' : 'Prøv: Trykk på «Sett 1 fullført».', main: next() };
-  if (i === 2) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se økten.', main: next() };
-  if (i === 3) return { art: plan(t), title: 'Planlegg uka', text: ['Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen når den er gjort.', 'I appen kommer haken av seg selv. Du finner planen under «Uke» i Kalender.'][t.plan], main: next() };
-  if (i === 4) return { art: graph(), title: 'Følg framgangen', text: 'Tallene er justert for bakker, varme og puls, så du ser den egentlige formen din.', main: next() };
+  if (i === 1) return { art: log(t), title: 'Logg sett for sett', text: t.done.length === 3 ? 'Vil du veksle mellom to øvelser, lager du et supersett under «Mer».' : t.done.length ? 'I appen starter pausen av seg selv.' : 'Prøv: Trykk på «Sett 1 fullført».', main: next() };
+  if (i === FILM) return { art: `<div class="card trained">${look('benk')}</div>`, title: 'Se øvelsen på film', text: S.look === 'film' ? 'Sveip for å se musklene. Mange av øvelsene har film, men ikke alle.' : 'Du finner dette under «Øvelser» i Trening, og under «Mer» i en økt.', main: next() };
+  if (i === 3) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se økten.', main: next() };
+  if (i === 4) return { art: plan(t), title: 'Planlegg uka', text: ['Planen ligger under «Uke» i Kalender. Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen når den er gjort.', 'I appen kommer haken av seg selv. En planlagt økt flyttes ved å holde den inne og dra.'][t.plan], main: next() };
+  if (i === 5) return { art: graph(), title: 'Følg framgangen', text: 'Tallene er justert for bakker, varme og puls, så du ser den egentlige formen din.', main: next() };
   const on = getStatus().signedIn, has = S.server || S.link || S.brand;
   return { art: watch(), title: 'Koble til klokka', text: on ? (has ? 'Du kan bytte klokke under Bruker.' : 'Da kommer økter og søvn av seg selv.') : 'Lag en bruker, så kommer økter og søvn av seg selv.', main: on && has ? '<button class="main b52" data-act="intro-close">Kom i gang</button>' : `<button class="main b52" data-act="${on ? 'intro-watch' : 'intro-signup'}">${on ? 'Velg klokke' : 'Registrer deg'}</button><button class="no-btn" data-act="intro-later">Ikke nå</button>` };
 }

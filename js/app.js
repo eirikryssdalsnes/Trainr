@@ -42,7 +42,7 @@ function draw(all) {
   if (shown !== S.tab) { shown = S.tab; const s = root.querySelector('.slot:not([hidden]) > .screen'); if (s?.scrollTop) s.scrollTop = 0; }
   holdStill(root.querySelector('.wk-v'));
   back.follow();
-  film.follow(root, S.look === 'film', () => A.set({ look: 'muskler' }));
+  film.follow(root, S.look === 'film' && (!S.intro || S.intro.step === N.FILM), () => A.set({ look: 'muskler' }));
 }
 
 /** Er alt annet besvart og lukket, kommer spørsmålet om varselet. */

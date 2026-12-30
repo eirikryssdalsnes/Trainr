@@ -46,8 +46,8 @@ export function crop(w) {
 /** Musklene som er trent de siste sju dagene. Ikke kalenderuka, som er tom hver mandag. */
 export const trainedWeek = () => `<h2 class="h-hist">Muskler siste 7 dager</h2>${card('', S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today).flatMap((w) => w.exercises), 'muscle-week', S.muscleWeek, WEEK)}`;
 
-/** Filmen og musklene ligger klare ved siden av hverandre, og glir når man trykker på ordene eller sveiper. Ingenting bygges på nytt da. Uten film vises bare musklene. @param {string} id @param {string} body */
-function look(id, body) {
+/** Filmen og musklene ligger klare ved siden av hverandre, og glir når man trykker på ordene eller sveiper. Ingenting bygges på nytt da. Uten film vises bare musklene. @param {string} id @param {string} [body] */
+export function look(id, body = figure(roles(workOf(id)))) {
   if (!FILMS[id]) return body;
   const film = S.look === 'film', word = (/** @type {string} */ k, /** @type {string} */ l, /** @type {boolean} */ on) => `<button class="${on ? 'on' : ''}" data-act="look:${k}" aria-pressed="${on}">${l}</button>`;
   return `<div class="looks"><div class="look-w">${word('film', 'Bevegelse', film)}${word('muskler', 'Muskler', !film)}</div>
@@ -61,7 +61,7 @@ export function page() {
   const row = (/** @type {number} */ t, /** @type {string} */ label, /** @type {string[]} */ l) => (l.length ? `<div class="m-row2">${dot(t)}<span>${label}</span><b class="grow">${names(l)}</b></div>` : '');
   return `<div class="full detail page" data-key="ex-${id}" data-back="page-close"><div class="spread">${round('page-close', 'Tilbake', D.left)}<button class="round star2${fav ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${fav}" aria-label="Favoritt">${line(STAR, 24, 1.9)}</button></div>
   <h1 class="ex-h1"><button data-act="${own ? `make:${id}` : `rename:exercise:${id}`}" aria-label="${esc(x.name)}. Trykk for å endre navnet">${esc(x.name)}</button></h1>
-  ${w.main.length ? `<div class="card trained">${look(id, figure(roles(w)))}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
+  ${w.main.length ? `<div class="card trained">${look(id)}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
   ${steps ? `<div class="card how"><h2>Slik gjør du</h2><ol>${steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${w.tip ? `<p>${esc(w.tip)}</p>` : ''}</div>` : w.tip ? `<p class="said tip">${esc(w.tip)}</p>` : ''}
   ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${H.slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, x.kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}
   <button class="wide" data-act="${own ? `make:${id}` : `rename:exercise:${id}`}">${own ? 'Rediger øvelsen' : 'Endre navn'}</button></div>`;

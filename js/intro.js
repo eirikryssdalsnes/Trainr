@@ -2,11 +2,13 @@
 import { S, redraw, set } from './state.js';
 import * as db from './db.js';
 import { num } from './format.js';
-/** Forsiden og fem steg. */
-export const STEPS = 6;
+/** Forsiden og seks steg. */
+export const STEPS = 7;
+/** Steget med filmen av en øvelse. Den spilles bare mens steget vises. */
+export const FILM = 2;
 /** Eksempeluka i kalendersteget. @type {{name:string, icon:string, type?:'styrke'|'lop'|'annet', title?:string, big?:string, unit?:string}[]} */
 export const days = [{ name: 'Mandag', icon: 'lop', type: 'lop', title: 'Rolig løpetur', big: '6,2', unit: 'km' }, { name: 'Tirsdag', icon: 'overkropp', type: 'styrke', title: 'Overkropp', big: '16', unit: 'sett' }, { name: 'Onsdag', icon: 'hvile' }, { name: 'Torsdag', icon: 'bein', type: 'styrke', title: 'Bein', big: '14', unit: 'sett' }, { name: 'Fredag', icon: 'hvile' }, { name: 'Lørdag', icon: 'ski', type: 'annet', title: 'Skitur', big: '14', unit: 'km' }, { name: 'Søndag', icon: 'hvile' }];
-export const open = () => set({ account: null, intro: { step: 0, dir: 1, kg: 60, reps: 8, done: [], day: 1, plan: 0 } });
+export const open = () => set({ account: null, look: 'film', intro: { step: 0, dir: 1, kg: 60, reps: 8, done: [], day: 1, plan: 0 } });
 export function close() { S.intro = null; db.saveKv('introSeen', true).catch(() => {}); redraw(); }
 /** @param {number} n */
 export function step(n) { const t = S.intro, to = (t?.step ?? 0) + n; if (!t || to < 0 || to >= STEPS) return; t.step = to; t.dir = n; redraw(); }
