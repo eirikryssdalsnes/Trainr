@@ -2,7 +2,7 @@
 /** @type {Record<string, string>} */
 export const FILMS = {
   beinpress: '29b86a2e',
-  kneboy: '55556d82',
   benk: '73d1ddfc',
   kabelrotasjon: '04967092',
+  kneboy: '55556d82',
 };

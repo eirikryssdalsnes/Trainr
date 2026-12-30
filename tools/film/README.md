@@ -1,0 +1,21 @@
+# Filmene av øvelsene
+
+Koden som lager figuren og bevegelsene i `film/`. Appen laster ikke noe herfra.
+
+**Trenger:** Python 3, `pip install bpy==5.3.1 numpy pillow`, og `ffmpeg`. Kroppsmodellen er MakeHuman (CC0) og hentes av `lag.sh` første gang.
+
+**Lage film:** `bash tools/film/lag.sh beinpress` tegner 30 bilder (5–8 minutter), setter dem sammen, legger filmen i `film/` og oppdaterer `js/data/film.js`. Kjør så `node tools/build-sw.mjs` og testene.
+
+**Se på start, midt og bunn først:** `python3 anim.py beinpress prove 480 12 0,15,29` i denne mappa. `KAMV="(-60,10,2.0,(0,0,.9))"` foran prøver en annen vinkel: retning, høyde, utsnitt og midtpunkt.
+
+| Fil | Innhold |
+|---|---|
+| `kropp.py` | Kroppen, leddene og hvordan de bøyes |
+| `stil.py` | Lys, farger og materialer |
+| `figur.py` | Figuren: formen etter omrisset i `js/data/body.js`, hodet og de 17 muskelfeltene |
+| `anim.py` | Øvelsene: apparatet, bevegelsen, vinkelen og hvilke muskler som farges |
+| `film.py`, `legg_inn.py` | Setter sammen filmen og legger den inn i appen |
+
+Ny øvelse: legg den i `MUS` og `KAM` i `anim.py`, og lag en funksjon med samme navn som id-en, der `u` går fra 0 (start) til 1 (snuing). Musklene må være de samme som i `js/data/muscles.js`.
+
+Valgt av Eirik 29. og 30. desember 2026: figuren uten ansikt med svak hake (hode A), primære muskler mørke og sekundære lyse som i muskelfiguren, og rask tegning.

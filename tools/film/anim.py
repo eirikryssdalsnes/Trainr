@@ -1,0 +1,125 @@
+# python3 anim.py <ovelse> <mappe> <res> <samples> <bilder: alle|0,17,35>
+import sys
+OV,UTM,RESA,SMPA,BI=sys.argv[1:6]
+MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','korsrygg'),'benk':('bryst','fremreskulder,triceps'),'kabelrotasjon':('skramage','mage')}[OV]
+sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
+import os; os.makedirs(UTM,exist_ok=True); NB=30; RP=int(RESA)
+KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'benk':(-155,42,2.04,(.02,.12,.66)),'kabelrotasjon':(-16,9,2.12,(.44,0,.90))}[OV]
+if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
+VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
+def kam(az,el,sk,mal):
+    c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=sk; k=bpy.data.objects.new('c',c); sc.collection.objects.link(k); sc.camera=k; a,e=math.radians(az),math.radians(el); m=Vector(mal)
+    k.location=m+5*Vector((math.sin(a)*math.cos(e),-math.cos(a)*math.cos(e),math.sin(e))); k.rotation_euler=(m-k.location).to_track_quat('-Z','Y').to_euler(); sc.render.resolution_x=sc.render.resolution_y=RP
+kam(*KAM)
+M1,M2,M3=mat('s1','#8d827b',.35,spec=.5),mat('s2','#3a302c',.6),mat('s3','#4a403c',.8)
+def boks(x,y,z,dx,dy,dz,m,b=.012):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(x,y,z)); q=bpy.context.object; q.scale=(dx,dy,dz); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); f=q.modifiers.new('b','BEVEL'); f.width=b; f.segments=4; q.data.materials.append(m); q.data.shade_smooth(); q.modifiers.new('w','WEIGHTED_NORMAL'); return q
+def ror(r,m):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius=r,depth=1); q=bpy.context.object; q.data.shade_smooth(); q.data.materials.append(m); q.modifiers.new('e','EDGE_SPLIT'); return q
+def strekk(q,a,b): a,b=Vector(a),Vector(b); q.location=(a+b)/2; q.rotation_euler=(b-a).to_track_quat('Z','Y').to_euler(); q.scale=(1,1,(b-a).length)
+def nullstill():
+    for b in p.pb: b.matrix_basis=Matrix.Identity(4)
+    p.up()
+mix=lambda a,b,u:a+(b-a)*u
+def flate(vel,f):
+    dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); r=f(v.co[2] for v in me.vertices if vel(v.co)); e.to_mesh_clear(); return r
+AN=p.pb['foot.L'].bone.head_local.copy()
+if OV in('kneboy','benk'):
+    ST=stang(Vector((0,0,0)),(M1,M2)); S0=[Vector(q.location) for q in ST]
+    def flytt(b):
+        for q,l in zip(ST,S0): q.location=l+Vector((0,b.y,b.z))
+def kneboy(u):
+    lean=mix(2,41,u); kn=p.L('lowerleg01.L','lowerleg02.L'); th=p.L('upperleg01.L','upperleg02.L'); hz=mix(AN.z+(kn+th)*.992,AN.z+kn*.80,u); hy=AN.y; mf=AN.y-.055
+    nullstill(); p.rot('root',(1,0,0),lean*.92); 
+    for i in range(3):
+        hip=(p.head('upperleg01.L')+p.head('upperleg01.R'))/2; p.move(Vector((0,hy,hz))-hip); spine(p,lean,look=mix(0,6,u)); 
+        c7=p.head('neck01'); a=(c7-p.head('spine03')).normalized(); bk=Vector((0,a.z,-a.y)); bk=bk if bk.y>0 else -bk; bar=c7+bk*.060-a*.035; bar.x=0; hy+=mf-bar.y
+    bar.y=mf
+    hip=(p.head('upperleg01.L')+p.head('upperleg01.R'))/2; p.move(Vector((0,hy,hz))-hip); 
+    for S,s in(('L',1),('R',-1)):
+        p.leg(S,Vector((s*.165,AN.y,AN.z)),(s*.42,-1,.25),(s*.36,-1,0))
+        g=lean-41; ro=Matrix.Rotation(math.radians(-g),3,'X') if False else Matrix.Rotation(math.radians(g),3,'X')
+        p.arm(S,bar+Vector((s*.37,0,0))+ro@Vector((0,.045,-.075)),Vector((s*.25,mix(.55,1,u),-1.1)),hand=ro@Vector((-s*.12,-.35,.9)),palm=ro@Vector((0,-1,-.35)),curl=1)
+    p.up(); flytt(bar)
+BZ=.44
+if OV=='benk':
+    boks(0,.10,BZ-.035,.29,1.22,.07,M3,.03)
+    for y in(-.36,.56): boks(0,y,.20,.05,.05,.36,M2); boks(0,y,.02,.44,.06,.04,M2)
+    LO=[None]
+def benk(u):
+    nullstill(); p.rot('root',(1,0,0),-90); spine(p,-90,look=-90)
+    sh=(p.head('upperarm01.L')+p.head('upperarm01.R'))/2; p.move(Vector((0,.30,.56))-sh)
+    if LO[0] is None:
+        bak=flate(lambda c:abs(c.x)<.10 and -.10<c.y<.34,min); LO[0]=BZ-bak-.004; p.move((0,0,LO[0])); ys=.30-.125; LO.append(flate(lambda c:abs(c.x)<.06 and abs(c.y-ys)<.02,max))
+    else: p.move((0,0,LO[0]))
+    sh=(p.head('upperarm01.L')+p.head('upperarm01.R'))/2; hip=(p.head('upperleg01.L')+p.head('upperleg01.R'))/2; G=.36; R=(p.L('upperarm01.L','upperarm02.L')+p.L('lowerarm01.L','lowerarm02.L'))*.985
+    hd=Vector((0,.10,1)).normalized(); pm=Vector((0,-1,.10)).normalized(); off=hd*.078+pm*.022
+    top=sh.z+math.sqrt(R*R-(G-abs(p.head('upperarm01.L').x))**2)+off.z; bar=Vector((0,mix(sh.y-.02,sh.y-.125,u),mix(top,LO[1]+.018,u)))
+    for S,s in(('L',1),('R',-1)):
+        p.leg(S,Vector((s*.25,hip.y-.36,AN.z)),(s*.25,-1,1.2),(s*.35,-1,0))
+        p.arm(S,bar+Vector((s*G,0,0))-off,(s*.75,-.55,-1),hand=hd,palm=pm,curl=1)
+    p.up(); flytt(bar)
+if OV=='kabelrotasjon':
+    TX=1.13; PY=-.34; PZ=1.24
+    boks(TX+.09,PY,.90,.09,.11,1.80,M3,.015); boks(TX+.09,PY,.03,.26,.42,.06,M2,.02); boks(TX+.03,PY,PZ,.09,.15,.14,M2,.02)
+    tr=ror(.045,M1); strekk(tr,(TX-.02,PY-.012,PZ),(TX-.02,PY+.012,PZ)); kab=ror(.0055,M1); hnd=ror(.0125,M3)
+def kabelrotasjon(u):
+    yt=mix(58,-52,u); yh=mix(24,-26,u); lean=6; nullstill(); p.rot('root',(0,0,1),yh)
+    hip=(p.head('upperleg01.L')+p.head('upperleg01.R'))/2; Lb=p.L('lowerleg01.L','lowerleg02.L')+p.L('upperleg01.L','upperleg02.L'); p.move(Vector((mix(.03,-.03,u),AN.y+.02,AN.z+Lb*.945))-hip)
+    for b in('spine05','spine04','spine03','spine02','spine01'): p.rot(b,(0,0,1),(yt-yh)/5)
+    for b in('neck01','neck02','neck03','head'): p.rot(b,(0,0,1),-(yt-yh)*.10)
+    for S,s in(('L',1),('R',-1)):
+        ty=(mix(14,-42,u) if S=='L' else mix(20,-14,u)); a0=Vector((s*.20,AN.y,AN.z)); ball=a0+Vector((0,-.13,0)); d=Matrix.Rotation(math.radians(ty),3,'Z')@Vector((0,-1,0)); an=ball-d*.13; an.z=AN.z; 
+        k=Matrix.Rotation(math.radians(yh*.6),3,'Z')@Vector((s*.18,-1,0)); p.leg(S,an,k,d)
+    sl,sr=p.head('upperarm01.L'),p.head('upperarm01.R'); m=(sl+sr)/2; ly=(sl-sr); ly.z=0; ly.normalize(); fr=Vector((ly.y,-ly.x,0)); 
+    grep=m+fr*.53+Vector((0,0,-.07))
+    for S,s in(('L',1),('R',-1)):
+        hd=(fr-ly*s*.12).normalized(); w=grep-hd*.08+ly*s*.034+Vector((0,0,s*.012)); p.arm(S,w,(ly*s*.25+Vector((0,0,-1))),hand=hd,palm=-ly*s,curl=.95)
+        tx=Vector((0,0,1)).cross(fr).normalized()
+        for jn,gr in((1,22),(2,38),(3,34)): p.rot(f'finger1-{jn}.{S}',tx,gr)
+    p.up(); strekk(hnd,grep+Vector((0,0,-.07)),grep+Vector((0,0,.07))); strekk(kab,(TX-.02,PY,PZ+.0),grep+fr*.03)
+sc.render.use_persistent_data=True; sc.cycles.max_bounces=4
+if os.environ.get('RASK','1')=='1':   # halve tiden, malt mot fasit 29.12.2026
+    o.modifiers['sub'].levels=o.modifiers['sub'].render_levels=1; c=sc.cycles; c.max_bounces=2; c.diffuse_bounces=1; c.glossy_bounces=1; c.use_adaptive_sampling=False; c.denoising_prefilter='FAST'; c.denoising_quality='BALANCED'; SMPA=12
+if OV=='beinpress':
+    # 45 graders beinpress. SR: veien sleden går, TR: langs plata (opp), DR: langs ryggen, BR: ut av ryggen
+    SR=Vector((0,-1,1)).normalized(); TR=Vector((0,1,1)).normalized(); RL=-52; DR=Vector((0,-math.sin(math.radians(RL)),math.cos(math.radians(RL)))); BR=Vector((0,DR.z,-DR.y)); HP=Vector((0,0,.47)); BYGD={}
+    def skra(m,dx,dy,dz,z,mt,b=.012):
+        """boks med midten i m, tykkelsen dz langs z (i yz-planet) og dy på tvers"""
+        q=boks(0,0,0,dx,dy,dz,mt,b); z=Vector(z).normalized(); y=Vector((0,z.z,-z.y)); q.matrix_world=Matrix.Translation(m)@Matrix((Vector((1,0,0)),y,z)).transposed().to_4x4(); return q
+    def stag(a,b,t,mt):
+        a,b=Vector(a),Vector(b); return skra((a+b)/2,t,t,(b-a).length,b-a,mt,.010)
+def beinpress(u):
+    nullstill(); p.rot('root',(1,0,0),RL*.96); hip=lambda:(p.head('upperleg01.L')+p.head('upperleg01.R'))/2; p.move(HP-hip()); spine(p,RL,look=-34); p.move(HP-hip())
+    L=p.L('lowerleg01.L','lowerleg02.L')+p.L('upperleg01.L','upperleg02.L'); of=.045; D=mix(math.sqrt((L*.982)**2-of**2),L*.685,u)
+    for S,s in(('L',1),('R',-1)):
+        ank=HP+SR*D+TR*of+Vector((s*.135,0,0)); p.leg(S,ank,TR+Vector((s*mix(.30,.42,u),0,0)),TR+Vector((s*.22,0,0)))
+        rf=p.pb['foot.'+S].bone; rd=(rf.tail_local-rf.head_local).normalized(); r0=math.atan2(rd.x,-rd.y); p.aim('foot.'+S,Matrix.Rotation(math.radians(-135),3,'X')@Matrix.Rotation(math.radians(s*13)-r0,3,'Z')@rd,side=-SR,restside=(0,0,1))
+        sh=p.head('upperarm01.'+S); a=Vector((s*.13,-.70,-.70)).normalized(); w=sh+a*.452; p.arm(S,w,(s*.7,.6,-.5),hand=a,palm=Vector((-s,0,0)),curl=1); BYGD['g'+S]=w+a*.082+Vector((-s*.026,0,0))
+    p.up(); PL=HP+SR*(D+AN.z+.004)
+    if 'pl' not in BYGD:
+        dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); V=np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co',V); V=V.reshape(-1,3); e.to_mesh_clear(); q=V-np.array(HP); al,ut=q@np.array(DR),q@np.array(BR); m=(abs(V[:,0])<.09)
+        bak=ut[m&(al>.12)&(al<.50)].max()-.006; sete=al[(abs(V[:,0])<.16)&(ut>-.06)&(ut<.10)].min()+.012
+        skra(HP+DR*.40+BR*(bak+.040),.34,.84,.08,BR,M3,.034); skra(HP+DR*(sete-.035)+BR*(bak-.135),.33,.26,.07,DR,M3,.030)     # rygg og sete
+        yb=(HP+DR*.62+BR*(bak+.09)).y
+        for x in(-.36,.36):
+            A0=HP-TR*.30; f=lambda k:Vector((x,(A0+SR*k).y,(A0+SR*k).z)); k0=-(A0.z-.05)/SR.z; stag(f(k0),f(1.30),.055,M2); T=f(1.24); stag((x,T.y,.035),T-Vector((0,0,.012)),.048,M2); boks(x,(T.y+yb)/2,.028,.060,yb-T.y+.075,.050,M2)
+        yb=(HP+DR*.62+BR*(bak+.09)).y; boks(0,yb,.028,.70,.052,.042,M2); boks(0,T.y,.028,.70,.052,.042,M2); boks(0,T.y,T.z-.055,.70,.040,.040,M2)
+        R1=HP+DR*.62+BR*(bak+.09); stag((0,R1.y,.035),R1,.046,M2); R2=HP+DR*(sete-.045)+BR*(bak-.12); 0; stag((0,R2.y,.035),R2,.046,M2); boks(0,R2.y,.028,.70,.052,.042,M2)
+        for S,s in(('L',1),('R',-1)):
+            g=BYGD['g'+S]; h=ror(.0135,M1); strekk(h,g-SR*.075,g+SR*.075); k=ror(.012,M2); n=g-SR*.07; strekk(k,n,(s*.36,n.y,.05))
+        d=[]
+        d.append((skra((0,0,0),.60,.50,.030,SR,M3,.012),SR*.015+TR*.06))
+        for x in(-.27,.27): d.append((skra((0,0,0),.05,.46,.05,SR,M2),SR*.055+TR*.02+Vector((x,0,0))))
+        for x in(-.36,.36): d.append((skra((0,0,0),.082,.082,.16,SR,M3,.02),SR*.10-TR*.30+Vector((x,0,0))))
+        d.append((skra((0,0,0),.76,.05,.05,SR,M2),SR*.10-TR*.235))
+        ak=ror(.022,M1); ak.rotation_euler=(0,math.pi/2,0); ak.scale=(1,1,1.22); d.append((ak,SR*.32+TR*.02))
+        for x in(-.27,.27): d.append((skra((0,0,0),.042,.044,.27,SR,M2),SR*.185+TR*.02+Vector((x,0,0))))
+        for s in(1,-1):
+            for x,rr in((.455,.205),(.505,.205)):
+                bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
+        BYGD['pl']=d
+    for q,l in BYGD['pl']: q.location=PL+l
+ALLE=range(NB) if BI=='alle' else [int(x) for x in BI.split(',')]
+for i in ALLE:
+    t=i/(NB-1); u=.5-.5*math.cos(math.pi*t); globals()[OV](u); tegn(f'{os.getcwd()}/{UTM}/{i:02d}.png',SMPA)

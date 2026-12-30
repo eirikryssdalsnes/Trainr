@@ -3,7 +3,7 @@ import { FILMS } from './data/film.js';
 const TIMES = 3, WAIT = 340; // siden får gli inn først
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 /** @type {HTMLVideoElement|null} */ let now = null;
-let left = 0, blob = '';
+let left = 0, blob = '', on = false;
 /** Safari krever at en film kan hentes i biter. Derfor hentes hele fila, som er liten, og spilles fra minnet. @param {string} id */
 async function source(id) {
   const file = `film/${id}.mp4`, url = `${file}?v=${FILMS[id]}`;
@@ -17,9 +17,17 @@ async function source(id) {
     return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' }));
   } catch { return url; }
 }
-/** Kalles etter hver tegning. Starter filmen når den er ny på skjermen. @param {HTMLElement} root @param {() => void} fail filmen kan ikke hentes, for eksempel uten nett */
-export function follow(root, fail) {
-  const v = /** @type {HTMLVideoElement|null} */ (root.querySelector('video[data-film]')); if (v === now) return;
+/** Kalles etter hver tegning. Starter filmen når den er ny på skjermen. @param {HTMLElement} root @param {boolean} shown filmen vises, og ikke musklene ved siden av @param {() => void} fail filmen kan ikke hentes, for eksempel uten nett */
+export function follow(root, shown, fail) {
+  const v = /** @type {HTMLVideoElement|null} */ (root.querySelector('video[data-film]')); 
+  if (v === now) {
+    if (!v || shown === on) return;
+    on = shown; v.pause();
+    // Den fortsetter der den var, når den har glidd inn igjen. Er den ferdig, spilles den på nytt.
+    if (on && v.src && !still.matches) setTimeout(() => { if (v !== now || !on || !v.paused) return; if (left > 0) v.play().catch(() => {}); else play(); }, WAIT);
+    return;
+  }
+  on = shown;
   now?.pause(); now = v; if (blob) { URL.revokeObjectURL(blob); blob = ''; }
   if (!v) return;
   v.muted = true; left = 0;
@@ -29,7 +37,7 @@ export function follow(root, fail) {
   ready.then(async (src) => {
     await slid; if (v !== now) { if (src.startsWith('blob:')) URL.revokeObjectURL(src); return; }
     if (src.startsWith('blob:')) blob = src;
-    v.src = src; if (left || !still.matches) play();
+    v.src = src; if (on && (left || !still.matches)) play();
   });
 }
 /** Spiller fra start. Nekter telefonen, for eksempel i strømsparing, blir bildet stående til man trykker. */

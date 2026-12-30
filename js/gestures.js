@@ -36,8 +36,8 @@ export function leave(el, done, { from = 0, down = false } = {}) {
   then(a, () => { done(); a.cancel(); b?.cancel(); el.style.transform = ''; if (next) next.style.transform = ''; });
 }
 const EDGE = 28; // så langt inn fra venstre kant kan sveipet starte. Android har sin egen tilbakebevegelse, se back.js
-/** @typedef {{kind:'sheet'|'month'|'graph'|'page'|'step', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
-/** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, month:(n:number) => void, step:(n:number) => void, repeat:(act:string) => void, move:(id:string, day:string) => void, sort:(from:number, to:number) => void}} on */
+/** @typedef {{kind:'sheet'|'month'|'graph'|'page'|'step'|'slide', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
+/** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, month:(n:number) => void, step:(n:number) => void, slide:(n:number) => void, repeat:(act:string) => void, move:(id:string, day:string) => void, sort:(from:number, to:number) => void}} on */
 export function listen(root, on) {
   /** @type {Move|null} */ let g = null, x = 0, frame = 0;
   const press = presses(root, on, () => { g = null; }), sort = sorts(root, on.sort);
@@ -48,10 +48,10 @@ export function listen(root, on) {
     if (g || leaving || !e.isPrimary || !(e.target instanceof Element) || e.target.closest('.slot[aria-hidden]')) return;
     const page = !ANDROID && e.clientX - root.getBoundingClientRect().left <= EDGE ? /** @type {HTMLElement|null} */ (e.target.closest('[data-back]')) : null;
     if (page) { g = { kind: 'page', el: page, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 }; return; }
-    const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), cal = e.target.closest('[data-swipe]'), step = /** @type {HTMLElement|null} */ (e.target.closest('[data-steps]'));
-    const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || cal?.querySelector('[data-swiped]') || (e.target === document.activeElement ? null : step));
+    const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), cal = e.target.closest('[data-swipe]'), step = /** @type {HTMLElement|null} */ (e.target.closest('[data-steps]')), slide = /** @type {HTMLElement|null} */ (e.target.closest('.look')?.querySelector('[data-slide]') ?? null);
+    const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || cal?.querySelector('[data-swiped]') || slide || (e.target === document.activeElement ? null : step));
     if (!el) return;
-    g = { kind: bar ? 'sheet' : graph ? 'graph' : cal ? 'month' : 'step', el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 };
+    g = { kind: bar ? 'sheet' : graph ? 'graph' : cal ? 'month' : slide ? 'slide' : 'step', el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 };
     if (graph) read(g, e.clientX);
   });
   root.addEventListener('pointermove', (e) => {
@@ -67,6 +67,7 @@ export function listen(root, on) {
     }
     g.speed = (d - g.d) / Math.max(1, e.timeStamp - g.at); g.at = e.timeStamp; g.d = d;
     if (still.matches) return;
+    if (g.kind === 'slide') { g.el.style.transition = 'none'; g.el.style.transform = `translateX(${rest(g.el) + (Number(g.el.dataset.slide) === (d < 0 ? 1 : 2) ? d : d * 0.2)}px)`; return; }
     g.el.style.transform = sheet ? `translateY(${Math.max(0, d)}px)` : `translateX(${g.kind === 'page' ? Math.max(0, d) : g.kind === 'step' ? pull(g.el, d) : d * 0.5}px)`;
     const next = g.kind === 'page' && beside(g.el); if (next) next.style.transform = LEFT(Math.max(0, d));
   });
@@ -77,7 +78,10 @@ export function listen(root, on) {
     const { kind, el, d, speed, on: moved } = g, cancel = e.type === 'pointercancel'; g = null;
     if (kind === 'graph') return unread(el);
     if (!moved) return;
-    block = !cancel; el.style.transform = '';
+    block = !cancel;
+    // Fra der fingeren slapp, glir den videre med overgangen i css.
+    if (kind === 'slide') { el.style.transition = ''; el.style.transform = ''; const fast = Math.abs(speed) > 0.3 && Math.sign(speed) === Math.sign(d) && Math.abs(d) > 16; if (!cancel && Number(el.dataset.slide) === (d < 0 ? 1 : 2) && (fast || Math.abs(d) > el.offsetWidth / 8)) on.slide(d < 0 ? 1 : -1); return; }
+    el.style.transform = '';
     const fast = Math.abs(speed) > 0.4 && Math.sign(speed) === Math.sign(d) && Math.abs(d) > 24 && e.timeStamp - 80 < performance.now();
     if (kind === 'page') {
       if (!cancel && d > 0 && (d > el.offsetWidth / 3 || fast)) return leave(el, () => on.back(el.dataset.back || ''), { from: d });
@@ -98,6 +102,8 @@ export function listen(root, on) {
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
 }
+/** Der sporet med filmen og musklene hviler. Det er dobbelt så bredt som det som vises. @param {HTMLElement} el */
+const rest = (el) => (el.dataset.slide === '2' ? -el.offsetWidth / 2 : 0);
 /** Hvor langt øvelsen følger fingeren. data-steps: 1 når det finnes en neste, 2 når det finnes en forrige. Uten noe å gå til holder den igjen. @param {HTMLElement} el @param {number} d */
 const pull = (el, d) => (Number(el.dataset.steps) & (d < 0 ? 1 : 2) ? d : d * 0.2);
 /** Øvelsen glir helt ut, og den neste kommer inn fra andre siden. @param {HTMLElement} el @param {number} from @param {() => void} done */

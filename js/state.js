@@ -49,7 +49,7 @@ export const S = {
   /** Øvelsen som skal ha en ny øvelse i supersett. @type {number|null} */ pairPick: null,
   /** Settet som nettopp ble fullført, til bevegelsen. */ justDone: '',
   /** Det brukeren har valgt per øvelse: pausetid, vekt lagt inn utenom øktene (own), eget navn og egne øvelser (make). Under «*» ligger det appen har lært om «i» og «på». Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own, word?:Record<string, string>} & import('./data/program.js').Mine>} */ settings: {},
-  /** Siden for én øvelse. @type {string|null} */ page: null, /** Det øverst på siden. @type {'film'|'muskler'} */ look: 'film', /** Hvilken vei det glir inn. */ lookDir: 0,
+  /** Siden for én øvelse. @type {string|null} */ page: null, /** Det øverst på siden. @type {'film'|'muskler'} */ look: 'film',
   /** Muskelen som er trykket på i øktdetaljene. @type {string|null} */ muscleOn: null,
   /** Den samme, i figuren for uka i Statistikk. @type {string|null} */ muscleWeek: null,
   /** Navnet som skrives inn. template: økten som lagres som fast økt. @type {{what:'workout'|'exercise'|'template', id:string, name:string}|null} */ rename: null,

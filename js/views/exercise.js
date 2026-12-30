@@ -46,12 +46,12 @@ export function crop(w) {
 /** Musklene som er trent de siste sju dagene. Ikke kalenderuka, som er tom hver mandag. */
 export const trainedWeek = () => `<h2 class="h-hist">Muskler siste 7 dager</h2>${card('', S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today).flatMap((w) => w.exercises), 'muscle-week', S.muscleWeek, WEEK)}`;
 
-/** Filmen eller musklene. Man bytter med ordene eller ved å sveipe. Uten film vises bare musklene. @param {string} id @param {string} body */
+/** Filmen og musklene ligger klare ved siden av hverandre, og glir når man trykker på ordene eller sveiper. Ingenting bygges på nytt da. Uten film vises bare musklene. @param {string} id @param {string} body */
 function look(id, body) {
   if (!FILMS[id]) return body;
   const film = S.look === 'film', word = (/** @type {string} */ k, /** @type {string} */ l, /** @type {boolean} */ on) => `<button class="${on ? 'on' : ''}" data-act="look:${k}" aria-pressed="${on}">${l}</button>`;
   return `<div class="looks"><div class="look-w">${word('film', 'Bevegelse', film)}${word('muskler', 'Muskler', !film)}</div>
-  <div class="look${S.lookDir > 0 ? ' in-r' : S.lookDir < 0 ? ' in-l' : ''}" data-key="look-${S.look}" data-steps="${film ? 1 : 2}">${film ? `<button class="film" data-act="film" aria-label="Spill filmen igjen"><video data-key="film-${id}" data-film="${id}" poster="film/${id}.jpg?v=${FILMS[id]}" muted playsinline preload="none"></video></button>` : body}</div></div>`;
+  <div class="look"><div class="look-t${film ? '' : ' on2'}" data-slide="${film ? 1 : 2}"><div${film ? '' : ' aria-hidden="true"'}><button class="film" data-act="film" aria-label="Spill filmen igjen"${film ? '' : ' tabindex="-1"'}><video data-key="film-${id}" data-film="${id}" poster="film/${id}.jpg?v=${FILMS[id]}" muted playsinline preload="none"></video></button></div><div${film ? ' aria-hidden="true"' : ''}>${body}</div></div></div></div>`;
 }
 
 /** Siden for én øvelse: filmen, musklene, stegene, rådet og historikken. */

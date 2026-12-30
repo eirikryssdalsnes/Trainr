@@ -1,0 +1,8 @@
+mh/
+f_*/
+side/
+prove/
+*.log
+*.npy
+*.png
+__pycache__/
