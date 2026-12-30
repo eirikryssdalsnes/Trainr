@@ -10,8 +10,10 @@ export const FILM = 5;
 export const days = [{ name: 'Mandag', icon: 'lop', type: 'lop', title: 'Rolig løpetur', big: '6,2', unit: 'km' }, { name: 'Tirsdag', icon: 'overkropp', type: 'styrke', title: 'Overkropp', big: '16', unit: 'sett' }, { name: 'Onsdag', icon: 'hvile' }, { name: 'Torsdag', icon: 'bein', type: 'styrke', title: 'Bein', big: '14', unit: 'sett' }, { name: 'Fredag', icon: 'hvile' }, { name: 'Lørdag', icon: 'ski', type: 'annet', title: 'Skitur', big: '14', unit: 'km' }, { name: 'Søndag', icon: 'hvile' }];
 export const open = () => set({ account: null, look: 'film', intro: { step: 0, dir: 1, kg: 60, reps: 8, done: [], day: 1, plan: 0 } });
 export function close() { S.intro = null; db.saveKv('introSeen', true).catch(() => {}); redraw(); }
-/** @param {number} n */
-export function step(n) { const t = S.intro, to = (t?.step ?? 0) + n; if (!t || to < 0 || to >= STEPS) return; t.step = to; t.dir = n; redraw(); }
+/** Forsiden er bare en velkomst, og man går ikke tilbake til den. @param {number} n */
+export function step(n) { const t = S.intro, to = (t?.step ?? 0) + n; if (!t || to < 1 || to >= STEPS) return; t.step = to; t.dir = n; redraw(); }
+/** Etter et sveip er steget alt på plass, og skal ikke gli inn en gang til. @param {number} n */
+export function turn(n) { step(n); if (S.intro && n > 0) { S.intro.dir = 0; redraw(); } }
 /** @param {(t: NonNullable<typeof S.intro>) => void} fn */
 const edit = (fn) => { if (S.intro) { fn(S.intro); redraw(); } };
 /** @param {number} d */

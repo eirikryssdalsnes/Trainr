@@ -288,5 +288,5 @@ ${sleep ? `<div class="d-stats">${avg(7, '7 netter')}${avg(28, '4 uker')}</div>`
 }
 export function progress() {
   const k = S.dev;
-  return `<div class="screen dev" data-key="utvikling">${words([['Styrke', 'dev:styrke', k === 'styrke'], ['Løping', 'dev:lop', k === 'lop'], ['Helse', 'dev:helse', k === 'helse']])}<div class="dev-body ${k === 'styrke' ? '' : 'tight'}" data-key="${k}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
+  return `<div class="screen dev" data-key="utvikling">${words([['Styrke', 'dev:styrke', k === 'styrke'], ['Løping', 'dev:lop', k === 'lop'], ['Helse', 'dev:helse', k === 'helse']])}<div class="dev-body ${k === 'styrke' ? '' : 'tight'}${S.devDir > 0 ? ' in-r' : S.devDir < 0 ? ' in-l' : ''}" data-key="${k}" data-steps="${k === 'styrke' ? 1 : k === 'lop' ? 3 : 2}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
 }

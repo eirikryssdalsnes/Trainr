@@ -60,11 +60,11 @@ export const noteField = (field, v) => `<label class="name">Notat<textarea data-
 /** Appens merke, på velkomst og hjemskjerm. */
 export const logo = () => `<div class="i-app"><span>${line('M8 12h8M8 6.500v11M16 6.500v11M4.500 9v6M19.500 9v6', 52, 3.4)}</span></div>`;
 /** Steg ved siden av hverandre. Toppen står stille, og bare innholdet glir. Det forrige steget ligger klart til venstre, så det følger med når man sveiper tilbake.
- * @param {{key:string, step:number, count:number, dir:number, back:string, close:string, first:boolean, cover?:boolean}} o first: om det første steget kan gå tilbake. cover: det første er en forside, som ikke telles @param {(i:number) => string} body */
+ * @param {{key:string, step:number, count:number, dir:number, back:string, close:string, first:boolean, cover?:boolean, swipe?:boolean}} o first: om det første steget kan gå tilbake. cover: det første er en forside, som ikke telles, og som man ikke kommer tilbake til. swipe: det neste steget ligger klart til høyre, så man kan sveipe @param {(i:number) => string} body */
 export function stack(o, body) {
-  const i = o.step, fwd = o.dir > 0, n = o.count - (o.cover ? 1 : 0), at = i + (o.cover ? 0 : 1), back = ` data-back="${o.back}"`;
+  const i = o.step, fwd = o.dir > 0, n = o.count - (o.cover ? 1 : 0), at = i + (o.cover ? 0 : 1), back = ` data-back="${o.back}"`, prev = i > (o.cover ? 1 : 0), more = !!o.swipe && i < o.count - 1, off = IOS || ANDROID ? 'aria-hidden="true"' : 'inert';
   const one = (/** @type {number} */ k, /** @type {string} */ attrs) => `<div data-key="${o.key}-${k}"${attrs}>${body(k)}</div>`;
-  return `<div class="full detail guide${!i && fwd ? ' page' : ''}" data-key="${o.key}"${!i && o.first ? back : ''} data-exit="${o.close}"><div class="bar44">${i || o.first ? round(o.back, 'Tilbake', D.left) : '<span></span>'}${at ? `<div class="dots" role="img" aria-label="Steg ${at} av ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k < at ? 'on' : ''}"></i>`).join('')}</div>` : '<span></span>'}${round(o.close, 'Lukk', D.close)}</div>
-  <div class="g-view">${i ? one(i - 1, ` class="g-step under${fwd ? ' go' : ''}" ${IOS || ANDROID ? 'aria-hidden="true"' : 'inert'}`) : ''}${one(i, ` class="g-step${i && fwd ? ' push' : ''}"${i ? back : ''}`)}</div></div>`;
+  return `<div class="full detail guide${!i && fwd ? ' page' : ''}" data-key="${o.key}"${!i && o.first ? back : ''} data-exit="${o.close}"><div class="bar44">${prev || o.first ? round(o.back, 'Tilbake', D.left) : '<span></span>'}${at ? `<div class="dots" role="img" aria-label="Steg ${at} av ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k < at ? 'on' : ''}"></i>`).join('')}</div>` : '<span></span>'}${round(o.close, 'Lukk', D.close)}</div>
+  <div class="g-view">${i ? one(i - 1, ` class="g-step under${fwd ? ' go' : ''}" ${off}`) : ''}${one(i, ` class="g-step${i && fwd ? ' push' : ''}"${prev ? back : ''}${o.swipe ? ` data-turn="${(more ? 1 : 0) + (prev ? 2 : 0)}"` : ''}`)}${more ? one(i + 1, ` class="g-step ahead" ${off}`) : ''}</div></div>`;
 }
 export { esc, num, setsText };

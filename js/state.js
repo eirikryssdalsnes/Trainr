@@ -37,7 +37,7 @@ export const S = {
   /** @type {Session|null} */ session: null,
   /** @type {Draft|null} */ draft: null,
   tab: 'idag', today, day: today, month: today.slice(0, 7),
-  dev: 'styrke',
+  dev: 'styrke', /** Hvilken vei Statistikk bladde sist. */ devDir: 0,
   /** @type {string|null} */ lift: null,
   metric: 'rm', period: 91, runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
@@ -247,7 +247,7 @@ export const deleteMake = () => { const id = S.make?.id; if (id) set({ ask: { ti
 
 // ---------- navigasjon ----------
 /** @param {string} tab */
-export const go = (tab) => { S.tab = tab; S.monthDir = 0; draw(); };
+export const go = (tab) => { S.tab = tab; S.monthDir = 0; S.devDir = 0; draw(); };
 /** @param {number} n */
 export function moveMonth(n) {
   const m = addMonths(S.month, n), now = S.today.slice(0, 7);

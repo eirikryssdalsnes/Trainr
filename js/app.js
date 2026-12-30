@@ -50,7 +50,7 @@ const next = () => { setTimeout(offerPauseAlert, 700); };
 /** @type {Record<string, (...a: string[]) => void>} */
 const ACT = {
   tab: A.go, 'pick-day': (day) => A.set({ day }), month: (n) => A.moveMonth(+n),
-  dev: (dev) => A.set({ dev }), lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'form-year': (n) => A.set({ formYear: +n }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
+  dev: showDev, lift: (lift) => A.set({ lift, allHistory: false }), 'all-history': () => A.set({ allHistory: true }), 'form-year': (n) => A.set({ formYear: +n }), 'run-period': (n) => A.set({ runPeriod: +n }), 'fetch-garmin': () => { sync.fetchGarmin(); },
   list: (type) => A.set({ list: { type, n: 40 } }), 'list-more': () => A.set({ list: S.list && { ...S.list, n: S.list.n + 40 } }), 'close-list': () => A.set({ list: null }), metric: (metric) => A.set({ metric }), period: (p) => A.set({ period: +p }),
   vital: (k) => A.openVital(/** @type {NonNullable<typeof S.vital>} */ (k)), 'close-vital': () => A.set({ vital: null }), 'vital-period': (n) => A.set({ vitalPeriod: +n }),
   open: (detail) => A.set({ detail, muscleOn: null }), 'close-detail': () => A.set({ detail: null, muscleOn: null }), 'muscle-on': (m) => A.set({ muscleOn: S.muscleOn === m ? null : m }), 'muscle-week': (m) => A.set({ muscleWeek: S.muscleWeek === m ? null : m }), keep: A.openKeep,
@@ -70,23 +70,29 @@ const ACT = {
   intro: N.open, 'intro-close': () => { N.close(); W.check(); next(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
   'pause-alert': () => { togglePauseAlert(); }, 'pause-yes': () => { acceptPauseAlert(); }, 'pause-no': declinePauseAlert, yes: () => A.answer(true), no: () => A.answer(false),
 };
-/** Økten som ble åpnet fra en søyle på Oversikt. */ let fromBar = '';
+const PARTS = ['styrke', 'lop', 'helse'];
+/** Bytter mellom Styrke, Løping og Helse. Den nye delen kommer fra siden den ligger på, og vises fra toppen. @param {string} dev */
+function showDev(dev) {
+  if (dev === S.dev) return;
+  A.set({ dev, devDir: Math.sign(PARTS.indexOf(dev) - PARTS.indexOf(S.dev)) }); const s = root.querySelector('.screen.dev'); if (s?.scrollTop) s.scrollTop = 0;
+}
+/** Økten som ble åpnet fra en søyle på Oversikt eller en farget blokk. */ let fromBar = '';
 /** @param {string} id */
-const barOf = (id) => /** @type {HTMLElement|null} */ (id ? root.querySelector(`.slot:not([hidden]) .w7-b[data-act="open:${CSS.escape(id)}"]`) : null);
+const barOf = (id) => /** @type {HTMLElement|null} */ (id ? root.querySelector(`${S.list ? '.list .block' : S.tab === 'idag' ? '.slot:not([hidden]) > .screen .w7-b' : '.slot:not([hidden]) > .screen .block'}[data-act="open:${CSS.escape(id)}"]`) : null);
 /** Ark og sider glir ut før de lukkes. @param {string} name @param {string[]} args @param {Element} [b] det som ble trykket på */
 function act(name, args, b) {
   if (name === 'open') {
-    const bar = b instanceof HTMLElement && b.classList.contains('w7-b') ? b : null, from = bar && boxOf(bar), fig = bar?.querySelector('svg')?.getBoundingClientRect();
+    const bar = b instanceof HTMLElement && b.matches('.w7-b, .block') ? b : null, from = bar && boxOf(bar), fig = bar?.querySelector('svg')?.getBoundingClientRect();
     fromBar = bar ? args[0] : ''; ACT.open(...args); if (bar && from) openBar(root, bar, from, fig); return;
   }
   const sheet = /** @type {HTMLElement|null} */ (root.querySelector(`[data-close="${CSS.escape(name)}"]`));
   const page = /** @type {HTMLElement|null} */ (root.querySelector(`[data-back="${CSS.escape([name, ...args].join(':'))}"]`) ?? root.querySelector(`[data-exit="${CSS.escape(name)}"]`));
-  if (page && name === 'close-detail' && !S.list && closeBar(root, page, barOf(S.detail === fromBar ? fromBar : ''), () => ACT[name](...args))) return;
+  if (page && name === 'close-detail' && closeBar(root, page, barOf(S.detail === fromBar ? fromBar : ''), () => ACT[name](...args))) return;
   if (sheet) dismiss(sheet, () => ACT[name]());
   else if (page) leave(page, () => ACT[name](...args), { down: page.classList.contains('log') });
   else ACT[name]?.(...args);
 }
-listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => (S.planWeek ? A.movePlan(n) : A.moveMonth(n)), step: A.stepExercise, slide: (n) => ACT.look(n > 0 ? 'muskler' : 'film'), repeat: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, move: A.shiftPlan, sort: A.sortExercise });
+listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => (S.planWeek ? A.movePlan(n) : A.moveMonth(n)), step: (n) => { if (S.session && !S.session.min) A.stepExercise(n); else { const to = PARTS[PARTS.indexOf(S.dev) + n]; if (to) showDev(to); } }, turn: N.turn, slide: (n) => ACT.look(n > 0 ? 'muskler' : 'film'), repeat: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, move: A.shiftPlan, sort: A.sortExercise });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
 let outside = false, early = false; // early: fingeren kom ned mens noe var på vei ut
 root.addEventListener('pointerdown', (e) => { early = isLeaving(); outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });
