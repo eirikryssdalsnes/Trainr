@@ -124,12 +124,12 @@ def decline(u):
         q=HP+D*.66-Fr*(r+.10); g=HP-D*.02-Fr*(r+.10); ben((0,g.y-.03,.04),g,.055,M2); ben((0,q.y,.04),q,.055,M2); boks(0,(g.y-.03+q.y)/2,.05,.05,abs(q.y-g.y)+.03,.045,M2); boks(0,g.y-.03,.025,.52,.06,.045,M2); boks(0,q.y,.025,.44,.06,.045,M2)
     stangpress(u,RL,HP,skuldre(),.70)
 # ---------- apparater man sitter i
-def sitt(RL,look=0,fy=1.02,hz=1.02):
+def sitt(RL,look=0,fy=1.02,hz=1.02,dyp=0,vipp=.03):
     HP=V3(0,0,AN.z+LS*hz); kropp0(RL,HP,look)
     for S,s in SI: p.leg(S,V3(s*.20,-LL*fy,AN.z),(s*.22,-1,.5),(s*.28,-1,0))
     if 'T' not in BY:
         maal(RL,HP); D,Fr=retn(RL); r=BY['rygg']-.006; zs=HP.z+BY['sete']+.004
-        pute(HP+D*.375-Fr*(r+.035),.30,.62,.07,Fr,M3,.03); pute(V3(0,-.085,zs-.036),.34,.33,.068,V3(0,.03,1),M3,.03)
+        pute(HP+D*.375-Fr*(r+.035),.30,.62,.07,Fr,M3,.03); pute(V3(0,-.085-dyp/2,zs-.036),.34,.33+dyp,.068,V3(0,vipp,1),M3,.03)
         t=BY['ty']=max((HP-Fr*(r+.10)).y,(HP+D*.62-Fr*(r+.10)).y)+.17
         ben((0,-.06,.05),(0,-.06,zs-.06),.06,M2); boks(0,(t-.36)/2,.045,.06,t+.36,.05,M2); boks(0,-.36,.025,.42,.06,.045,M2)
         for a in(.20,.56): q=HP+D*a-Fr*(r+.07); ben(q,(0,t,q.z),.045,M2)

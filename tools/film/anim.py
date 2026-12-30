@@ -8,7 +8,8 @@ MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','ko
      **dict.fromkeys(('roing','roingmaskin','manualroing','brystroing','omvendtroing'),('bredrygg,ovrerygg','biceps,bakreskulder')),**dict.fromkeys(('stangroing','tbar'),('bredrygg,ovrerygg','biceps,bakreskulder,korsrygg')),
      'strakenedtrekk':('bredrygg',''),'mark':('korsrygg,sete','bakside,forside,ovrerygg,underarm'),'rygghev':('korsrygg,bakside','sete'),**dict.fromkeys(('shrugs','shrugsstang'),('ovrerygg','')),
      'frontboy':('forside,sete','innside,korsrygg'),**dict.fromkeys(('goblet','utfall','bulgarsk'),('forside,sete','innside')),'stepup':('sete,forside','innside'),**dict.fromkeys(('rumensk','ettbeinsrdl'),('bakside,sete','korsrygg')),
-     'sumomark':('sete,korsrygg','forside,bakside,innside,ovrerygg,underarm'),'trapbar':('sete,korsrygg','forside,bakside,ovrerygg,underarm'),'kbsving':('sete,bakside','korsrygg'),**dict.fromkeys(('hipthrust','seteloft'),('sete','')),'nordic':('bakside',''),'tahev':('legger',''),
+     'sumomark':('sete,korsrygg','forside,bakside,innside,ovrerygg,underarm'),'trapbar':('sete,korsrygg','forside,bakside,ovrerygg,underarm'),'kbsving':('sete,bakside','korsrygg'),**dict.fromkeys(('hipthrust','seteloft'),('sete','')),'nordic':('bakside',''),**dict.fromkeys(('tahev','tahevsitt','tahevpress'),('legger','')),
+     **dict.fromkeys(('smithboy','hack'),('forside,sete','innside')),**dict.fromkeys(('setekabel','abduksjon'),('sete','')),'legextension':('forside',''),**dict.fromkeys(('legcurl','legcurlsitt'),('bakside','')),'adduksjon':('innside',''),
      **dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
 sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
 import os; os.makedirs(UTM,exist_ok=True); NB=30; RP=int(RESA)
@@ -20,6 +21,8 @@ KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'
      'omvendtroing':(146,3,1.95,(0,-.05,.62)),'strakenedtrekk':(140,12,2.30,(0,-.42,1.0)),'mark':(145,12,2.15,(0,0,.85)),'rygghev':(132,14,1.95,(0,.05,.72)),'shrugs':(160,8,1.95,(0,0,.88)),'shrugsstang':(155,10,2.1,(0,0,.88)),
      'frontboy':(-52,8,1.98,(0,0,.87)),'goblet':(-48,8,1.98,(0,0,.87)),'utfall':(-112,8,2.0,(0,-.30,.85)),'bulgarsk':(-112,8,2.0,(0,0,.85)),'stepup':(-118,8,2.36,(0,0,1.05)),
      'rumensk':(125,10,2.1,(0,0,.85)),'ettbeinsrdl':(118,10,2.14,(0,.12,.86)),'sumomark':(150,12,2.1,(0,0,.85)),'trapbar':(142,14,2.1,(0,0,.85)),'kbsving':(118,8,2.1,(0,-.1,.85)),'hipthrust':(-70,3,1.7,(0,-.15,.42)),'seteloft':(-60,5,1.68,(0,.03,.29)),'nordic':(118,9,1.85,(0,-.27,.60)),'tahev':(150,4,.95,(0,-.02,.42)),
+     'smithboy':(-52,8,2.2,(0,.05,.95)),'hack':(-62,12,2.1,(0,-.02,.74)),'setekabel':(118,9,2.2,(0,-.28,.92)),'legextension':(-55,12,1.95,(0,-.12,.74)),'legcurl':(118,20,1.95,(0,.05,.55)),'legcurlsitt':(-78,5,1.95,(0,-.14,.72)),
+     'abduksjon':(138,20,1.8,(0,-.18,.66)),'adduksjon':(-16,24,1.9,(0,-.06,.70)),'tahevsitt':(118,5,1.3,(0,-.41,.42)),'tahevpress':(-98,4,1.4,(0,-.58,1.02)),
      'pushup':(-35,4,1.45,(0,.06,.30)),'diamant':(-35,4,1.45,(0,.06,.30)),'dips':(-55,8,2.1,(0,.02,.93))}[OV]
 if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
 VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
@@ -40,7 +43,7 @@ mix=lambda a,b,u:a+(b-a)*u
 def flate(vel,f):
     dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); r=f(v.co[2] for v in me.vertices if vel(v.co)); e.to_mesh_clear(); return r
 AN=p.pb['foot.L'].bone.head_local.copy()
-if OV in('kneboy','benk','skrastang','decline','stangroing','mark','shrugsstang','frontboy','rumensk','sumomark','hipthrust'):
+if OV in('kneboy','benk','skrastang','decline','stangroing','mark','shrugsstang','frontboy','rumensk','sumomark','hipthrust','smithboy'):
     ST=stang(Vector((0,0,0)),(M1,M2),r=.15 if OV=='hipthrust' else .225); S0=[Vector(q.location) for q in ST]
     def flytt(b):
         for q,l in zip(ST,S0): q.location=l+Vector((0,b.y,b.z))
@@ -97,14 +100,14 @@ def kabelrotasjon(u):
 sc.render.use_persistent_data=True; sc.cycles.max_bounces=4
 if os.environ.get('RASK','1')=='1':   # halve tiden, malt mot fasit 29.12.2026
     o.modifiers['sub'].levels=o.modifiers['sub'].render_levels=1; c=sc.cycles; c.max_bounces=2; c.diffuse_bounces=1; c.glossy_bounces=1; c.use_adaptive_sampling=False; c.denoising_prefilter='FAST'; c.denoising_quality='BALANCED'; SMPA=12
-if OV=='beinpress':
+if OV in('beinpress','tahevpress'):
     # 45 graders beinpress. SR: veien sleden går, TR: langs plata (opp), DR: langs ryggen, BR: ut av ryggen
-    SR=Vector((0,-1,1)).normalized(); TR=Vector((0,1,1)).normalized(); RL=-52; DR=Vector((0,-math.sin(math.radians(RL)),math.cos(math.radians(RL)))); BR=Vector((0,DR.z,-DR.y)); HP=Vector((0,0,.47)); BYGD={}
-    def skra(m,dx,dy,dz,z,mt,b=.012):
+    SR=Vector((0,-1,1)).normalized(); TR=Vector((0,1,1)).normalized(); RL=-52; DR=Vector((0,-math.sin(math.radians(RL)),math.cos(math.radians(RL)))); BR=Vector((0,DR.z,-DR.y)); HP=Vector((0,0,.47)); BYGD={}; PLT=.15 if OV=='tahevpress' else 0   # hvor mye høyere plata står
+    def skraboks(m,dx,dy,dz,z,mt,b=.012):
         """boks med midten i m, tykkelsen dz langs z (i yz-planet) og dy på tvers"""
         q=boks(0,0,0,dx,dy,dz,mt,b); z=Vector(z).normalized(); y=Vector((0,z.z,-z.y)); q.matrix_world=Matrix.Translation(m)@Matrix((Vector((1,0,0)),y,z)).transposed().to_4x4(); return q
     def stag(a,b,t,mt):
-        a,b=Vector(a),Vector(b); return skra((a+b)/2,t,t,(b-a).length,b-a,mt,.010)
+        a,b=Vector(a),Vector(b); return skraboks((a+b)/2,t,t,(b-a).length,b-a,mt,.010)
 def beinpress(u):
     nullstill(); p.rot('root',(1,0,0),RL*.96); hip=lambda:(p.head('upperleg01.L')+p.head('upperleg01.R'))/2; p.move(HP-hip()); spine(p,RL,look=-34); p.move(HP-hip())
     L=p.L('lowerleg01.L','lowerleg02.L')+p.L('upperleg01.L','upperleg02.L'); of=.045; D=mix(math.sqrt((L*.982)**2-of**2),L*.685,u)
@@ -116,21 +119,21 @@ def beinpress(u):
     if 'pl' not in BYGD:
         dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); V=np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co',V); V=V.reshape(-1,3); e.to_mesh_clear(); q=V-np.array(HP); al,ut=q@np.array(DR),q@np.array(BR); m=(abs(V[:,0])<.09)
         bak=ut[m&(al>.12)&(al<.50)].max()-.006; sete=al[(abs(V[:,0])<.16)&(ut>-.06)&(ut<.10)].min()+.012
-        skra(HP+DR*.40+BR*(bak+.040),.34,.84,.08,BR,M3,.034); skra(HP+DR*(sete-.035)+BR*(bak-.135),.33,.26,.07,DR,M3,.030)     # rygg og sete
+        skraboks(HP+DR*.40+BR*(bak+.040),.34,.84,.08,BR,M3,.034); skraboks(HP+DR*(sete-.035-PLT*.22)+BR*(bak-.135),.33,.26,.07,DR,M3,.030)     # rygg og sete
         yb=(HP+DR*.62+BR*(bak+.09)).y
         for x in(-.36,.36):
-            A0=HP-TR*.30; f=lambda k:Vector((x,(A0+SR*k).y,(A0+SR*k).z)); k0=-(A0.z-.05)/SR.z; stag(f(k0),f(1.30),.055,M2); T=f(1.24); stag((x,T.y,.035),T-Vector((0,0,.012)),.048,M2); boks(x,(T.y+yb)/2,.028,.060,yb-T.y+.075,.050,M2)
+            A0=HP-TR*(.30-PLT); f=lambda k:Vector((x,(A0+SR*k).y,(A0+SR*k).z)); k0=-(A0.z-.05)/SR.z; stag(f(k0),f(1.30),.055,M2); T=f(1.24); stag((x,T.y,.035),T-Vector((0,0,.012)),.048,M2); boks(x,(T.y+yb)/2,.028,.060,yb-T.y+.075,.050,M2)
         yb=(HP+DR*.62+BR*(bak+.09)).y; boks(0,yb,.028,.70,.052,.042,M2); boks(0,T.y,.028,.70,.052,.042,M2); boks(0,T.y,T.z-.055,.70,.040,.040,M2)
         R1=HP+DR*.62+BR*(bak+.09); stag((0,R1.y,.035),R1,.046,M2); R2=HP+DR*(sete-.045)+BR*(bak-.12); 0; stag((0,R2.y,.035),R2,.046,M2); boks(0,R2.y,.028,.70,.052,.042,M2)
         for S,s in(('L',1),('R',-1)):
             g=BYGD['g'+S]; h=ror(.0135,M1); strekk(h,g-SR*.075,g+SR*.075); k=ror(.012,M2); n=g-SR*.07; strekk(k,n,(s*.36,n.y,.05))
         d=[]
-        d.append((skra((0,0,0),.60,.50,.030,SR,M3,.012),SR*.015+TR*.06))
-        for x in(-.27,.27): d.append((skra((0,0,0),.05,.46,.05,SR,M2),SR*.055+TR*.02+Vector((x,0,0))))
-        for x in(-.36,.36): d.append((skra((0,0,0),.082,.082,.16,SR,M3,.02),SR*.10-TR*.30+Vector((x,0,0))))
-        d.append((skra((0,0,0),.76,.05,.05,SR,M2),SR*.10-TR*.235))
+        d.append((skraboks((0,0,0),.60,.50,.030,SR,M3,.012),SR*.015+TR*.06))
+        for x in(-.27,.27): d.append((skraboks((0,0,0),.05,.46,.05,SR,M2),SR*.055+TR*.02+Vector((x,0,0))))
+        for x in(-.36,.36): d.append((skraboks((0,0,0),.082,.082,.16,SR,M3,.02),SR*.10-TR*.30+Vector((x,0,0))))
+        d.append((skraboks((0,0,0),.76,.05,.05,SR,M2),SR*.10-TR*.235))
         ak=ror(.022,M1); ak.rotation_euler=(0,math.pi/2,0); ak.scale=(1,1,1.22); d.append((ak,SR*.32+TR*.02))
-        for x in(-.27,.27): d.append((skra((0,0,0),.042,.044,.27,SR,M2),SR*.185+TR*.02+Vector((x,0,0))))
+        for x in(-.27,.27): d.append((skraboks((0,0,0),.042,.044,.27,SR,M2),SR*.185+TR*.02+Vector((x,0,0))))
         for s in(1,-1):
             for x,rr in((.455,.205),(.505,.205)):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
