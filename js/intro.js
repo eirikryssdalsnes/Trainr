@@ -5,7 +5,7 @@ import { num } from './format.js';
 /** Forsiden og seks steg. */
 export const STEPS = 7;
 /** Steget med filmen av en øvelse. Den spilles bare mens steget vises. */
-export const FILM = 2;
+export const FILM = 5;
 /** Eksempeluka i kalendersteget. @type {{name:string, icon:string, type?:'styrke'|'lop'|'annet', title?:string, big?:string, unit?:string}[]} */
 export const days = [{ name: 'Mandag', icon: 'lop', type: 'lop', title: 'Rolig løpetur', big: '6,2', unit: 'km' }, { name: 'Tirsdag', icon: 'overkropp', type: 'styrke', title: 'Overkropp', big: '16', unit: 'sett' }, { name: 'Onsdag', icon: 'hvile' }, { name: 'Torsdag', icon: 'bein', type: 'styrke', title: 'Bein', big: '14', unit: 'sett' }, { name: 'Fredag', icon: 'hvile' }, { name: 'Lørdag', icon: 'ski', type: 'annet', title: 'Skitur', big: '14', unit: 'km' }, { name: 'Søndag', icon: 'hvile' }];
 export const open = () => set({ account: null, look: 'film', intro: { step: 0, dir: 1, kg: 60, reps: 8, done: [], day: 1, plan: 0 } });

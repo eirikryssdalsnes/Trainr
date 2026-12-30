@@ -36,10 +36,10 @@ const next = (l = 'Neste') => `<button class="main b52" data-act="intro-step:1">
 /** @param {Intro} t @param {number} i @returns {{art:string, title:string, text:string, main:string}} */
 function part(t, i) {
   if (i === 1) return { art: log(t), title: 'Logg sett for sett', text: t.done.length === 3 ? 'Vil du veksle mellom to øvelser, lager du et supersett under «Mer».' : t.done.length ? 'I appen starter pausen av seg selv.' : 'Prøv: Trykk på «Sett 1 fullført».', main: next() };
-  if (i === FILM) return { art: `<div class="card trained">${look('benk')}</div>`, title: 'Se øvelsen på film', text: S.look === 'film' ? 'Sveip for å se musklene. Mange av øvelsene har film, men ikke alle.' : 'Du finner dette under «Øvelser» i Trening, og under «Mer» i en økt.', main: next() };
-  if (i === 3) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se økten.', main: next() };
-  if (i === 4) return { art: plan(t), title: 'Planlegg uka', text: ['Planen ligger under «Uke» i Kalender. Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen når den er gjort.', 'I appen kommer haken av seg selv. En planlagt økt flyttes ved å holde den inne og dra.'][t.plan], main: next() };
-  if (i === 5) return { art: graph(), title: 'Følg framgangen', text: 'Tallene er justert for bakker, varme og puls, så du ser den egentlige formen din.', main: next() };
+  if (i === 2) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se økten.', main: next() };
+  if (i === 3) return { art: plan(t), title: 'Planlegg uka', text: ['Planen ligger under «Uke» i Kalender. Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen når den er gjort.', 'I appen kommer haken av seg selv. En planlagt økt flyttes ved å holde den inne og dra.'][t.plan], main: next() };
+  if (i === 4) return { art: graph(), title: 'Følg framgangen', text: 'Tallene er justert for bakker, varme og puls, så du ser den egentlige formen din.', main: next() };
+  if (i === FILM) return { art: `<div class="card trained">${look('benk')}</div>`, title: 'Usikker på en øvelse?', text: 'Under «Mer» i en økt ser du hvordan den gjøres, og hvilke muskler den trener.', main: next() };
   const on = getStatus().signedIn, has = S.server || S.link || S.brand;
   return { art: watch(), title: 'Koble til klokka', text: on ? (has ? 'Du kan bytte klokke under Bruker.' : 'Da kommer økter og søvn av seg selv.') : 'Lag en bruker, så kommer økter og søvn av seg selv.', main: on && has ? '<button class="main b52" data-act="intro-close">Kom i gang</button>' : `<button class="main b52" data-act="${on ? 'intro-watch' : 'intro-signup'}">${on ? 'Velg klokke' : 'Registrer deg'}</button><button class="no-btn" data-act="intro-later">Ikke nå</button>` };
 }
