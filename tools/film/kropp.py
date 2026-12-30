@@ -86,7 +86,12 @@ class Person:
         s.aim('foot.'+S,Matrix.Rotation(yaw-r0,3,'Z')@rd,side=(0,0,1),restside=(0,0,1)); return k
     def arm(s,S,wrist,pole,hand=None,palm=None,curl=0):
         a=s.head('upperarm01.'+S); e=s.ik(a,None,None,wrist,pole,s.L('upperarm01.'+S,'upperarm02.'+S),s.L('lowerarm01.'+S,'lowerarm02.'+S))
+        # biceps over 0: forsiden av overarmen vender dit albuen bøyer seg. Uten den kan armen vri seg når den går over hodet
+        f=Vector(wrist)-e; t=(e-a).normalized(); f=f-t*f.dot(t); bi=getattr(s,'biceps',False)
         for b in('upperarm01.','upperarm02.'): s.aim(b+S,e-a)
+        if bi:   # øverste del av overarmen tar bare en del av vridningen, så skulderen ikke klemmes sammen
+            R=s.pb['upperarm02.'+S].matrix.to_3x3().normalized()@s.pb['upperarm02.'+S].bone.matrix_local.to_3x3().normalized().inverted(); n=R@Vector((0,-1,0)); n=(n-t*n.dot(t)).normalized(); v=math.atan2(n.cross(f.normalized()).dot(t),n.dot(f.normalized()))
+            s.vri=math.degrees(v); s.rot('upperarm01.'+S,t,s.vri*bi); s.rot('upperarm02.'+S,t,s.vri*(1-bi))
         J=s.J; sg=1 if S=='L' else -1; B=s.pb['wrist.'+S].bone
         k2=s.pb['finger2-1.'+S].bone.head_local; k5=s.pb['finger5-1.'+S].bone.head_local; w0=B.head_local; hd0=((k2+k5)/2-w0).normalized(); pn0=(k2-w0).cross(k5-w0).normalized()*(1 if S=='L' else -1)
         if pn0.dot(Vector((-sg,0,-.3)))<0: pn0=-pn0

@@ -3,12 +3,19 @@ import sys
 OV,UTM,RESA,SMPA,BI=sys.argv[1:6]
 MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','korsrygg'),'benk':('bryst','fremreskulder,triceps'),'kabelrotasjon':('skramage','mage'),
      **dict.fromkeys(('benkmanual','skra','skrastang','decline','brystpress','skramaskin','pushup'),('bryst','fremreskulder,triceps')),**dict.fromkeys(('pecdeck','kabelflyes','kabelflyesned','flyes'),('bryst','fremreskulder')),
-     'pullover':('bryst','bredrygg'),**dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
+     'pullover':('bryst','bredrygg'),
+     **dict.fromkeys(('nedtrekk','nedtrekksmal','pullup','ringpull'),('bredrygg','ovrerygg,biceps')),**dict.fromkeys(('nedtrekkunder','chinup'),('bredrygg,biceps','ovrerygg')),
+     **dict.fromkeys(('roing','roingmaskin','manualroing','brystroing','omvendtroing'),('bredrygg,ovrerygg','biceps,bakreskulder')),**dict.fromkeys(('stangroing','tbar'),('bredrygg,ovrerygg','biceps,bakreskulder,korsrygg')),
+     'strakenedtrekk':('bredrygg',''),'mark':('korsrygg,sete','bakside,forside,ovrerygg,underarm'),'rygghev':('korsrygg,bakside','sete'),**dict.fromkeys(('shrugs','shrugsstang'),('ovrerygg','')),
+     **dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
 sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
 import os; os.makedirs(UTM,exist_ok=True); NB=30; RP=int(RESA)
 KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'benk':(-155,42,2.04,(.02,.12,.66)),'kabelrotasjon':(-16,9,2.12,(.44,0,.90)),
      'benkmanual':(-155,42,1.75,(.02,.10,.62)),'flyes':(-155,42,1.80,(.0,.10,.62)),'pullover':(-122,24,1.90,(0,.17,.66)),'skra':(-38,24,1.95,(0,.02,.70)),'skrastang':(-38,24,2.12,(0,.06,.74)),'decline':(-142,32,2.06,(0,.02,.62)),
      'brystpress':(-40,14,1.95,(0,.02,.78)),'skramaskin':(-40,14,2.12,(0,.12,.86)),'pecdeck':(-24,16,1.98,(0,.02,.80)),'kabelflyes':(-18,10,2.42,(0,.38,.92)),'kabelflyesned':(-18,10,2.42,(0,.38,.92)),
+     **dict.fromkeys(('nedtrekk','nedtrekksmal','nedtrekkunder'),(148,14,2.28,(0,-.36,.95))),**dict.fromkeys(('pullup','chinup'),(156,8,2.32,(0,0,1.08))),'ringpull':(156,8,2.50,(0,0,1.15)),
+     'roing':(138,18,1.98,(0,-.42,.62)),'roingmaskin':(142,16,2.0,(0,-.32,.72)),'stangroing':(142,20,2.05,(0,0,.66)),'manualroing':(-125,20,1.90,(0,-.20,.62)),'brystroing':(142,20,1.75,(0,.0,.62)),'tbar':(138,22,2.1,(0,.30,.60)),
+     'omvendtroing':(146,3,1.95,(0,-.05,.62)),'strakenedtrekk':(140,12,2.30,(0,-.42,1.0)),'mark':(145,12,2.15,(0,0,.85)),'rygghev':(132,14,1.95,(0,.05,.72)),'shrugs':(160,8,1.95,(0,0,.88)),'shrugsstang':(155,10,2.1,(0,0,.88)),
      'pushup':(-35,4,1.45,(0,.06,.30)),'diamant':(-35,4,1.45,(0,.06,.30)),'dips':(-55,8,2.1,(0,.02,.93))}[OV]
 if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
 VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
@@ -29,7 +36,7 @@ mix=lambda a,b,u:a+(b-a)*u
 def flate(vel,f):
     dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); r=f(v.co[2] for v in me.vertices if vel(v.co)); e.to_mesh_clear(); return r
 AN=p.pb['foot.L'].bone.head_local.copy()
-if OV in('kneboy','benk','skrastang','decline'):
+if OV in('kneboy','benk','skrastang','decline','stangroing','mark','shrugsstang'):
     ST=stang(Vector((0,0,0)),(M1,M2)); S0=[Vector(q.location) for q in ST]
     def flytt(b):
         for q,l in zip(ST,S0): q.location=l+Vector((0,b.y,b.z))
@@ -125,7 +132,7 @@ def beinpress(u):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
         BYGD['pl']=d
     for q,l in BYGD['pl']: q.location=PL+l
-exec(open('bryst.py').read())
+exec(open('bryst.py').read()); exec(open('rygg.py').read())
 ALLE=range(NB) if BI=='alle' else [int(x) for x in BI.split(',')]
 for i in ALLE:
     t=i/(NB-1); u=.5-.5*math.cos(math.pi*t); globals()[OV](u); kontroll(i) if os.environ.get('KONTROLL') else None; os.environ.get('BARE') or tegn(f'{os.getcwd()}/{UTM}/{i:02d}.png',SMPA)

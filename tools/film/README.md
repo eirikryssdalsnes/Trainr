@@ -15,6 +15,7 @@ Koden som lager figuren og bevegelsene i `film/`. Appen laster ikke noe herfra.
 | `figur.py` | Figuren: formen etter omrisset i `js/data/body.js`, hodet og de 17 muskelfeltene |
 | `anim.py` | Øvelsene: apparatet, bevegelsen, vinkelen og hvilke muskler som farges |
 | `bryst.py` | Brystøvelsene: benker, manualer, apparater, kabel, armhevinger og dips, og kontrollen |
+| `rygg.py` | Ryggøvelsene. Bruker hjelpefunksjonene i `bryst.py`, og løfter og trekker inn skulderbladene (`skulder`) |
 | `film.py`, `legg_inn.py` | Setter sammen filmen og legger den inn i appen |
 
 **Kontroll:** `KONTROLL=1` foran `anim.py` skriver hva som går gjennom kropp, gulv eller utstyr, og hopp i bevegelsen. Med `BARE=1` i tillegg tegnes ingenting, så alle 30 bildene kan sjekkes på et par minutter. Lår mot pute (opptil 3 cm) og armene på apparatene der de er festet, er som det skal.
