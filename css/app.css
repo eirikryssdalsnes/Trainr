@@ -351,3 +351,11 @@ i.tm { font-style: normal; white-space: nowrap; } i.tm small { font-size: max(14
 .total i.tm small { font-size: 17px; } @media (max-width: 359px) { .hero-n > svg { width: 82px; height: 82px; } }
 .run-top { padding: 0 4px 4px; } .run-top b { display: block; } .run-top span { display: block; margin-top: 8px; font-size: 15px; color: var(--fg2); }
 @media (max-height: 740px) { .ss-t > b { font-size: 13vh; } .ss-t > span { margin-top: 1.5vh; } .ss-t > strong { font-size: 28px; } .ps-t .ss-rec { margin-top: 2vh; } }
+
+/* Hilsenen på Oversikt */
+.hi { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.4px; padding: 4px 8px 14px 0; }
+/* Figurene som glir forbi på forsiden av introen */
+.i-par { margin: 0 -16px 8px; overflow: hidden; display: flex; flex-direction: column; gap: 24px; } .i-par div { display: flex; width: max-content; will-change: transform; } .i-par i { width: 92px; display: grid; place-items: center; color: var(--c); }
+.i-par div:nth-child(2) { transform: translateX(-50%); } @keyframes parade { from { transform: none; } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: no-preference) { .i-par div { animation: parade 38s linear -3s infinite; } .i-par div:nth-child(2) { animation-duration: 50s; animation-delay: -7s; animation-direction: reverse; } .i-par div:nth-child(3) { animation-duration: 31s; animation-delay: -5s; } .under .i-par div { animation-play-state: paused; } }
+@media (max-height: 739px) { .i-par div:nth-child(3) { display: none; } } @media (max-height: 599px) { .i-par div:nth-child(2) { display: none; } .i-hello .i-app span { width: 96px; height: 96px; } }

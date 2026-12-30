@@ -1,7 +1,7 @@
 // De fire fanene.
 import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planClashes, planMoves, planOf, planOfWeek, vo2Now, vo2Of } from '../state.js';
 import { hasSpeed, totals, history, lastWeek, planDone, runSum, runWeeks, speed, speedText, zoneSum } from '../calc.js';
-import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
+import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, greeting, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { pairOf } from '../superset.js';
 import { I } from '../data/icons.js';
 import { choices, exercise, shortName } from '../data/program.js';
@@ -37,17 +37,24 @@ const hm = (s) => bigMins(Math.round(s / 60));
 const rows = () => trusted(S.health?.rows ?? NONE);
 /** 'i dag', 'i går', ukedag eller dato. @param {string} d */
 const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
-/** Siste økt: det viktigste om den, musklene når det er styrke, og setningen når den har noe å si. @param {import('../calc.js').Workout} w @param {boolean} old når den er eldre enn grafen over */
-function latestCard(w, old) {
+/** Siste økt: det viktigste om den, musklene når det er styrke, og setningen når den har noe å si. @param {import('../calc.js').Workout} w @param {boolean} old når den er eldre enn grafen over @param {boolean} timed når søylen over viser minuttene */
+function latestCard(w, old, timed) {
   const [big, unit] = headline(w), min = minutesOf(w), st = w.type === 'styrke', said = insightOf(w), body = st ? crop(w) : '';
-  const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : hasSpeed(w) ? `${speedText(speed(w))} km/t` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''].filter((x) => x).join(', ');
-  return `<button class="last t-${w.type}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${old ? `Siste økt, ${longDate(w.date, S.today)}` : when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
+  const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : hasSpeed(w) ? `${speedText(speed(w))} km/t` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''];
+  // Fire tall får ikke plass på én linje. Da går minuttene ut, hvis de står i søylen.
+  if (timed && facts.every((x) => x)) facts[2] = '';
+  return `<button class="last t-${w.type}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${old ? `Siste økt, ${longDate(w.date, S.today)}` : when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts.filter((x) => x).map((x) => x.replace(/ /g, '&nbsp;')).join(', ')}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
 }
+/** Minuttene den høyeste søylen står for. @param {ReturnType<typeof lastWeek>} W */
+const topOf = (W) => Math.max(60, Math.min(150, Math.max(...W.days.map((d) => d.minutes))));
+/** Høyden på søylen til en økt, fra 0 til 1. @param {ReturnType<typeof lastWeek>} W @param {import('../calc.js').Workout} w @param {number} minutes alle øktene den dagen */
+const tallOf = (W, w, minutes) => minutesOf(w) / Math.max(topOf(W), minutes);
+/** Lavere søyler har ikke plass til minuttene. */
+const ROOM = 0.36;
 /** De siste sju dagene. Hver økt er en søyle, og lengden er tiden. Alt over to og en halv time er like høyt, så én lang tur ikke gjør resten små. @param {ReturnType<typeof lastWeek>} W */
 function week(W) {
-  const top = Math.max(60, Math.min(150, Math.max(...W.days.map((d) => d.minutes))));
   return `<div class="w7${W.count ? '' : ' idle'}">${W.days.map(({ date, list, minutes }) => {
-    const now = date === S.today, bars = list.slice(-4).map((w) => { const m = minutesOf(w), h = m / Math.max(top, minutes); return `<button class="w7-b t-${w.type}" style="--h:${h.toFixed(3)}" data-act="open:${w.id}" aria-label="${DAYS[weekday(date)]}: ${esc(titleOf(w))}, ${mins(m)}">${pic(workoutIcon(w), 34)}${h >= 0.36 ? `<b>${m}</b>` : ''}</button>`; }).join('');
+    const now = date === S.today, bars = list.slice(-4).map((w) => { const m = minutesOf(w), h = tallOf(W, w, minutes); return `<button class="w7-b t-${w.type}" style="--h:${h.toFixed(3)}" data-act="open:${w.id}" aria-label="${DAYS[weekday(date)]}: ${esc(titleOf(w))}, ${mins(m)}">${pic(workoutIcon(w), 34)}${h >= ROOM ? `<b>${m}</b>` : ''}</button>`; }).join('');
     return `<div class="w7-d${now ? ' now' : ''}"${bars ? '' : ` role="img" aria-label="${DAYS[weekday(date)]}: ingen økt"`}><div class="w7-s">${bars || '<i></i>'}</div><span aria-hidden="true">${'SMTOTFL'[weekday(date)]}</span></div>`;
   }).join('')}${W.count ? '' : '<p>Ingen økter denne uka</p>'}</div>`;
 }
@@ -67,10 +74,11 @@ export function today() {
   const W = lastWeek(S.log, S.today), last = S.log[S.log.length - 1];
   if (!last) return `<div class="screen" data-key="idag">${begin()}</div>`;
   const [title, sub] = W.count ? [bigMins(Math.max(1, W.minutes)), `${W.count} ${W.count === 1 ? 'økt' : 'økter'} siste 7 dager`] : ['Siste 7 dager', 'Alle økter'];
+  const day = W.days.find((d) => d.date === last.date);
   return `<div class="screen" data-key="idag">
-  <div class="top"><div><h1 class="total">${title}</h1><button class="all" data-act="list:alle" aria-label="Alle økter">${sub}${line(D.right, 14, 3)}</button></div>${me()}</div>
+  <div class="top"><div class="grow"><h1 class="hi">${esc(greeting(Date.now(), S.profile?.firstName))}</h1><div class="total">${title}</div><button class="all" data-act="list:alle" aria-label="Alle økter">${sub}${line(D.right, 14, 3)}</button></div>${me()}</div>
   ${week(W)}
-  ${latestCard(last, !W.count)}
+  ${latestCard(last, !W.count, !!day && tallOf(W, last, day.minutes) >= ROOM)}
 </div>`;
 }
 

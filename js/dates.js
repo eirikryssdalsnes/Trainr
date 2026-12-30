@@ -12,6 +12,8 @@ export function dateKey(ms = Date.now()) {
 }
 /** Norsk klokkeslett, 'TT:MM'. @param {number} ms */
 export const timeOf = (ms) => timeFmt.format(ms);
+/** Hilsenen øverst på Oversikt, etter norsk tid. Natten er kveld fram til klokka fire. @param {number} ms @param {string} [name] */
+export const greeting = (ms, name) => { const h = Number(timeOf(ms).slice(0, 2)); return `God ${h < 4 || h >= 18 ? 'kveld' : h < 10 ? 'morgen' : h < 12 ? 'formiddag' : 'ettermiddag'}${name ? `, ${name}` : ''}`; };
 
 /** @param {string} key */
 const utc = (key) => { const [y, m, d] = key.split('-').map(Number); return Date.UTC(y, m - 1, d); };

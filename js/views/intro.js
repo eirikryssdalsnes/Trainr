@@ -32,6 +32,9 @@ const graph = () => { const s = PTS.map((p) => `${p[0]} ${p[1]}`).join('L'), ban
 const PULSE = 'M3 12h4l2.500-6 5 12 2.500-6h4', MOON = 'M19 14.500a7.500 7.500 0 1 1-9.500-9.500a6 6 0 0 0 9.500 9.500Z';
 const watch = () => `<div class="two i-watch"><div class="card"><span class="disc">${line(PULSE, 26, 2.2)}</span><b>Økter og puls</b></div><div class="card sleep"><span class="disc">${line(MOON, 26, 2.2)}</span><b>Søvn</b></div></div>`;
 
+// Figurene som glir forbi på forsiden. Hver rad står to ganger etter hverandre, så den kan gå rundt uten skjøt.
+const PARADE = [['lop', 'kneboy', 'tennis', 'pullup', 'ski', 'planke'], ['sykkel', 'mark', 'lop', 'svom', 'militar', 'tur'], ['utfall', 'padel', 'benk', 'lop', 'alpint', 'curl']], SPORT = new Set(['tennis', 'ski', 'sykkel', 'svom', 'tur', 'padel', 'alpint']);
+const parade = () => `<div class="i-par" aria-hidden="true">${PARADE.map((r) => `<div>${[...r, ...r].map((k) => `<i class="t-${k === 'lop' ? 'lop' : SPORT.has(k) ? 'annet' : 'styrke'}">${pic(I[k], 60)}</i>`).join('')}</div>`).join('')}</div>`;
 const next = (l = 'Neste') => `<button class="main b52" data-act="intro-step:1">${l}</button>`;
 /** @param {Intro} t @param {number} i @returns {{art:string, title:string, text:string, main:string}} */
 function part(t, i) {
@@ -46,6 +49,6 @@ function part(t, i) {
 export function intro() {
   const t = S.intro; if (!t) return '';
   return stack({ key: 'intro', step: t.step, count: STEPS, dir: t.dir, back: 'intro-step:-1', close: 'intro-close', first: false, cover: true, swipe: true }, (i) => {
-    if (!i) return `<div class="i-hello">${logo()}<div class="g-text"><h1>Velkommen til Trainr</h1><p>Styrke, løping og søvn på ett sted.</p></div></div><div class="g-end">${next('Ta en titt')}<button class="no-btn" data-act="intro-close">Hopp over</button></div>`;
+    if (!i) return `<div class="i-hello">${logo()}<div class="g-text"><h1>Velkommen til Trainr</h1><p>Du trener. Trainr husker resten.</p></div></div>${parade()}<div class="g-end">${next('Ta en titt')}<button class="no-btn" data-act="intro-close">Hopp over</button></div>`;
     const p = part(t, i); return `<div class="i-art">${p.art}</div><div class="g-text"><h1>${p.title}</h1><p>${p.text}</p></div><div class="g-end">${p.main}</div>`; });
 }

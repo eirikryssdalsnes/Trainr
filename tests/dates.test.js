@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, addMonths, dateKey, dayDate, daysBetween, daysInMonth, longDate, timeOf, weekStart, weekday, moveTo } from '../js/dates.js';
+import { addDays, addMonths, dateKey, dayDate, daysBetween, daysInMonth, greeting, longDate, timeOf, weekStart, weekday, moveTo } from '../js/dates.js';
 const at = (iso) => Date.parse(iso);
 
 test('datoen følger norsk tid, ikke UTC', () => {
@@ -29,4 +29,9 @@ test('norsk datotekst', () => {
 });
 test('flyttes en økt til en annen dato, beholdes klokkeslettet også over sommertid', () => {
   for (const [from, date, want] of [['2026-12-27T18:30:00+01:00', '2026-12-20', '2026-12-20T18:30:00+01:00'], ['2026-04-10T18:30:00+02:00', '2026-03-10', '2026-03-10T18:30:00+01:00'], ['2026-03-10T00:10:00+01:00', '2026-04-10', '2026-04-10T00:10:00+02:00'], ['2026-10-26T23:50:00+01:00', '2026-10-24', '2026-10-24T23:50:00+02:00']]) assert.equal(moveTo(Date.parse(from), date), Date.parse(want));
+});
+
+test('hilsenen følger klokka i Norge', () => {
+  const by = { '03:59': 'kveld', '04:00': 'morgen', '09:59': 'morgen', '10:00': 'formiddag', '12:00': 'ettermiddag', '17:59': 'ettermiddag', '18:00': 'kveld', '00:12': 'kveld' };
+  for (const [t, w] of Object.entries(by)) { assert.equal(greeting(at(`2026-12-31T${t}:00+01:00`), 'Kari'), `God ${w}, Kari`, t); assert.equal(greeting(at(`2026-07-01T${t}:00+02:00`)), `God ${w}`, t); }
 });
