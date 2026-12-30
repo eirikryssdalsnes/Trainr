@@ -7,6 +7,8 @@ MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','ko
      **dict.fromkeys(('nedtrekk','nedtrekksmal','pullup','ringpull'),('bredrygg','ovrerygg,biceps')),**dict.fromkeys(('nedtrekkunder','chinup'),('bredrygg,biceps','ovrerygg')),
      **dict.fromkeys(('roing','roingmaskin','manualroing','brystroing','omvendtroing'),('bredrygg,ovrerygg','biceps,bakreskulder')),**dict.fromkeys(('stangroing','tbar'),('bredrygg,ovrerygg','biceps,bakreskulder,korsrygg')),
      'strakenedtrekk':('bredrygg',''),'mark':('korsrygg,sete','bakside,forside,ovrerygg,underarm'),'rygghev':('korsrygg,bakside','sete'),**dict.fromkeys(('shrugs','shrugsstang'),('ovrerygg','')),
+     'frontboy':('forside,sete','innside,korsrygg'),**dict.fromkeys(('goblet','utfall','bulgarsk'),('forside,sete','innside')),'stepup':('sete,forside','innside'),**dict.fromkeys(('rumensk','ettbeinsrdl'),('bakside,sete','korsrygg')),
+     'sumomark':('sete,korsrygg','forside,bakside,innside,ovrerygg,underarm'),'trapbar':('sete,korsrygg','forside,bakside,ovrerygg,underarm'),'kbsving':('sete,bakside','korsrygg'),**dict.fromkeys(('hipthrust','seteloft'),('sete','')),'nordic':('bakside',''),'tahev':('legger',''),
      **dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
 sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
 import os; os.makedirs(UTM,exist_ok=True); NB=30; RP=int(RESA)
@@ -16,6 +18,8 @@ KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'
      **dict.fromkeys(('nedtrekk','nedtrekksmal','nedtrekkunder'),(148,14,2.28,(0,-.36,.95))),**dict.fromkeys(('pullup','chinup'),(156,8,2.32,(0,0,1.08))),'ringpull':(156,8,2.50,(0,0,1.15)),
      'roing':(138,18,1.98,(0,-.42,.62)),'roingmaskin':(142,16,2.0,(0,-.32,.72)),'stangroing':(142,20,2.05,(0,0,.66)),'manualroing':(-125,20,1.90,(0,-.20,.62)),'brystroing':(142,20,1.75,(0,.0,.62)),'tbar':(138,22,2.1,(0,.30,.60)),
      'omvendtroing':(146,3,1.95,(0,-.05,.62)),'strakenedtrekk':(140,12,2.30,(0,-.42,1.0)),'mark':(145,12,2.15,(0,0,.85)),'rygghev':(132,14,1.95,(0,.05,.72)),'shrugs':(160,8,1.95,(0,0,.88)),'shrugsstang':(155,10,2.1,(0,0,.88)),
+     'frontboy':(-52,8,1.98,(0,0,.87)),'goblet':(-48,8,1.98,(0,0,.87)),'utfall':(-112,8,2.0,(0,-.30,.85)),'bulgarsk':(-112,8,2.0,(0,0,.85)),'stepup':(-118,8,2.36,(0,0,1.05)),
+     'rumensk':(125,10,2.1,(0,0,.85)),'ettbeinsrdl':(118,10,2.14,(0,.12,.86)),'sumomark':(150,12,2.1,(0,0,.85)),'trapbar':(142,14,2.1,(0,0,.85)),'kbsving':(118,8,2.1,(0,-.1,.85)),'hipthrust':(-70,3,1.7,(0,-.15,.42)),'seteloft':(-60,5,1.68,(0,.03,.29)),'nordic':(118,9,1.85,(0,-.27,.60)),'tahev':(150,4,.95,(0,-.02,.42)),
      'pushup':(-35,4,1.45,(0,.06,.30)),'diamant':(-35,4,1.45,(0,.06,.30)),'dips':(-55,8,2.1,(0,.02,.93))}[OV]
 if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
 VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
@@ -36,8 +40,8 @@ mix=lambda a,b,u:a+(b-a)*u
 def flate(vel,f):
     dg=bpy.context.evaluated_depsgraph_get(); e=o.evaluated_get(dg); me=e.to_mesh(); r=f(v.co[2] for v in me.vertices if vel(v.co)); e.to_mesh_clear(); return r
 AN=p.pb['foot.L'].bone.head_local.copy()
-if OV in('kneboy','benk','skrastang','decline','stangroing','mark','shrugsstang'):
-    ST=stang(Vector((0,0,0)),(M1,M2)); S0=[Vector(q.location) for q in ST]
+if OV in('kneboy','benk','skrastang','decline','stangroing','mark','shrugsstang','frontboy','rumensk','sumomark','hipthrust'):
+    ST=stang(Vector((0,0,0)),(M1,M2),r=.15 if OV=='hipthrust' else .225); S0=[Vector(q.location) for q in ST]
     def flytt(b):
         for q,l in zip(ST,S0): q.location=l+Vector((0,b.y,b.z))
 def kneboy(u):
@@ -132,7 +136,7 @@ def beinpress(u):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
         BYGD['pl']=d
     for q,l in BYGD['pl']: q.location=PL+l
-exec(open('bryst.py').read()); exec(open('rygg.py').read())
+exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read())
 ALLE=range(NB) if BI=='alle' else [int(x) for x in BI.split(',')]
 for i in ALLE:
     t=i/(NB-1); u=.5-.5*math.cos(math.pi*t); globals()[OV](u); kontroll(i) if os.environ.get('KONTROLL') else None; os.environ.get('BARE') or tegn(f'{os.getcwd()}/{UTM}/{i:02d}.png',SMPA)
