@@ -5,6 +5,8 @@ import { addDays, longDate } from '../dates.js';
 import { BACK, FRONT, OUTLINE } from '../data/body.js';
 import { MUSCLE } from '../data/muscles.js';
 import { exercise, workOf } from '../data/program.js';
+import { FILMS } from '../data/film.js';
+import { STEPS } from '../data/how.js';
 import { D, STAR, esc, line, round, setsText } from './ui.js';
 
 /** @param {Record<string, string>} part @param {Record<string, number>} level 0–3 per muskel @param {string} label @param {{act?:string, on?:string|null, all?:boolean}} o */
@@ -44,15 +46,23 @@ export function crop(w) {
 /** Musklene som er trent de siste sju dagene. Ikke kalenderuka, som er tom hver mandag. */
 export const trainedWeek = () => `<h2 class="h-hist">Muskler siste 7 dager</h2>${card('', S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today).flatMap((w) => w.exercises), 'muscle-week', S.muscleWeek, WEEK)}`;
 
-/** Siden for én øvelse: musklene, rådet og historikken. */
+/** Filmen eller musklene. Man bytter med ordene eller ved å sveipe. Uten film vises bare musklene. @param {string} id @param {string} body */
+function look(id, body) {
+  if (!FILMS[id]) return body;
+  const film = S.look === 'film', word = (/** @type {string} */ k, /** @type {string} */ l, /** @type {boolean} */ on) => `<button class="${on ? 'on' : ''}" data-act="look:${k}" aria-pressed="${on}">${l}</button>`;
+  return `<div class="looks"><div class="look-w">${word('film', 'Bevegelse', film)}${word('muskler', 'Muskler', !film)}</div>
+  <div class="look${S.lookDir > 0 ? ' in-r' : S.lookDir < 0 ? ' in-l' : ''}" data-key="look-${S.look}" data-steps="${film ? 1 : 2}">${film ? `<button class="film" data-act="film" aria-label="Spill filmen igjen"><video data-key="film-${id}" data-film="${id}" poster="film/${id}.jpg?v=${FILMS[id]}" muted playsinline preload="none"></video></button>` : body}</div></div>`;
+}
+
+/** Siden for én øvelse: filmen, musklene, stegene, rådet og historikken. */
 export function page() {
   const id = S.page; if (!id) return '';
-  const x = exercise(id), w = workOf(id), fav = isFavorite(id), H = history(S.log, id).reverse(), own = !!S.settings[id]?.make;
+  const x = exercise(id), w = workOf(id), fav = isFavorite(id), H = history(S.log, id).reverse(), own = !!S.settings[id]?.make, steps = STEPS[id];
   const row = (/** @type {number} */ t, /** @type {string} */ label, /** @type {string[]} */ l) => (l.length ? `<div class="m-row2">${dot(t)}<span>${label}</span><b class="grow">${names(l)}</b></div>` : '');
   return `<div class="full detail page" data-key="ex-${id}" data-back="page-close"><div class="spread">${round('page-close', 'Tilbake', D.left)}<button class="round star2${fav ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${fav}" aria-label="Favoritt">${line(STAR, 24, 1.9)}</button></div>
   <h1 class="ex-h1"><button data-act="${own ? `make:${id}` : `rename:exercise:${id}`}" aria-label="${esc(x.name)}. Trykk for å endre navnet">${esc(x.name)}</button></h1>
-  ${w.main.length ? `<div class="card trained">${figure(roles(w))}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
-  ${w.tip ? `<p class="said tip">${esc(w.tip)}</p>` : ''}
+  ${w.main.length ? `<div class="card trained">${look(id, figure(roles(w)))}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
+  ${steps ? `<div class="card how"><h2>Slik gjør du</h2><ol>${steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${w.tip ? `<p>${esc(w.tip)}</p>` : ''}</div>` : w.tip ? `<p class="said tip">${esc(w.tip)}</p>` : ''}
   ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${H.slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, x.kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}
   <button class="wide" data-act="${own ? `make:${id}` : `rename:exercise:${id}`}">${own ? 'Rediger øvelsen' : 'Endre navn'}</button></div>`;
 }

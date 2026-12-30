@@ -38,6 +38,7 @@ function children(a, b) {
 }
 /** @param {Element} o @param {Element} n */
 function node(o, n) {
+  if (o instanceof HTMLVideoElement) return; // styres av film.js
   for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
   for (const { name, value } of [...n.attributes]) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
   // data-free: feltet eies av brukeren, for eksempel passord.
