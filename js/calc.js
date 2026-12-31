@@ -4,7 +4,7 @@ import { gather, pairsIn } from './superset.js';
 
 // Beregninger. Alt her er dekket av tester.
 /** warm: oppvarming, som ikke teller i framgang eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
-/** En økt i ukeplanen. detail er fritekst, som «6 km rolig». @typedef {{id:string, date:string, type:'styrke'|'lop'|'annet', templateId:string|null, name:string, detail?:string}} Planned */
+/** En økt i ukeplanen. detail er fritekst, som «6 km rolig». @typedef {{id:string, date:string, type:'styrke'|'lop'|'annet', templateId:string|null, name:string, detail?:string, sport?:string}} Planned */
 /** pair: likt tall på de to øvelsene i et supersett. @typedef {{id:string, sets:DoneSet[], pair?:number}} DoneExercise */
 /**
  * @typedef {Object} Workout

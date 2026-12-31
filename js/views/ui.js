@@ -4,6 +4,7 @@ import { working, sportOf } from '../calc.js';
 import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
 import { I } from '../data/icons.js';
 import { mostlyLegs } from '../data/program.js';
+import { sportIcon } from '../data/sports.js';
 import { templateById, templateIcon, titleOf } from '../state.js';
 import { ANDROID, IOS } from '../platform.js';
 /** @typedef {import('../calc.js').Workout} Workout */
@@ -21,6 +22,8 @@ export const CLASH = `<span class="clash">${line('M12 7v6.500M12 17v.01', 16, 3)
 export const STAR = 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z';
 /** Figuren til en økt, i fargen til typen. @param {Icon|undefined} i @param {number} [size] */
 export const fig = (i, size = 44) => `<span class="fig">${pic(i, size)}</span>`;
+/** Navn som rettes rett på, uten boks. Teksten bak feltet holder bredden. @param {string} field @param {string} v @param {number} max @param {string} [hint] @param {string} [label] */
+export const nameField = (field, v, max, hint = 'Navn', label = 'Navn') => `<span class="nf"><span aria-hidden="true">${esc(v || hint)}</span><input data-input="${field}" aria-label="${label}" maxlength="${max}" autocomplete="off" enterkeyhint="done" placeholder="${esc(hint)}" value="${esc(v)}"></span>`;
 /** Ark nederst på skjermen. @param {string} title @param {string} sub @param {string} close @param {string} body @param {string} cls */
 export const sheet = (title, sub, close, body, cls) => `<div class="shade" data-outside="${close}"><div class="sheet ${cls}" data-close="${close}" role="dialog" aria-modal="true" aria-label="${title}"><div class="bar44 p0">${round(close, 'Lukk', D.close, 's3')}<div class="mid"><div class="t17">${title}</div><div class="s14">${sub}</div></div></div>${body}</div></div>`;
 /** @param {string} act @param {string} label @param {string} d @param {string} [cls] */
@@ -28,16 +31,14 @@ export const round = (act, label, d, cls = '') => `<button class="round ${cls}" 
 
 /** Det som ble trent, går foran den faste økten. Uten øvelser, som fra klokka og i ukeplanen, brukes navnet. @param {Workout} w */
 const strengthIcon = (w) => { const t = templateById(w.templateId), ids = (w.exercises ?? []).map((e) => e.id); return mostlyLegs(ids) || (!ids.length && /\b(bein|ben\b|benøkt|legs?\b|knebøy|squats?\b)/i.test(w.name)) ? 'bein' : t ? templateIcon(t) : 'overkropp'; };
-/** Navn hos Garmin først, ellers det økten heter. Rekkefølgen teller. @type {[RegExp, string][]} */
-const SPORTS = [[/tennis/, 'tennis'], [/squash|racquetball|badminton|pickle/, 'squash'], [/padd?el/, 'padel'], [/backcountry|topptur|randon/, 'topptur'], [/resort|snowboard|alpin|slalom/, 'alpint'], [/ski|langrenn/, 'ski'], [/gåtur/, 'ga'], [/hiking|fjell|tur\b/, 'tur'], [/walk|gange/, 'ga'], [/cycl|bik|syk[kl]|spinning/, 'sykkel'], [/swim|svøm/, 'svom']];
-/** @param {string} s */
-const sportIcon = (s) => SPORTS.find(([r]) => r.test(s.toLowerCase()))?.[1] ?? 'klokke';
 /** @param {Workout} w */
 export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(sportOf(w))] : I[strengthIcon(w)]);
 /** @param {Workout} w */
 export const setCount = (w) => w.exercises.reduce((a, e) => a + working(e.sets).length, 0);
-/** Det ene tallet som vises om økten: sett, km eller minutter. @param {Workout} w */
-export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? [String(setCount(w)), 'sett'] : w.km ? [num(w.km), 'km'] : [String(Math.max(1, Math.round(w.durationSec / 60))), 'min']);
+/** Svømming vises i meter. @param {Workout} w */
+const inMeters = (w) => w.type === 'annet' && sportIcon(sportOf(w)) === 'svom';
+/** Det ene tallet som vises om økten: sett, km, meter eller minutter. @param {Workout} w */
+export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? [String(setCount(w)), 'sett'] : w.km ? (inMeters(w) ? [num(Math.round(w.km * 1000)), 'm'] : [num(w.km), 'km']) : [String(Math.max(1, Math.round(w.durationSec / 60))), 'min']);
 /** @param {string} date @param {string} today */
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** Store ord øverst, som bytter hva siden viser. @param {[string, string, boolean][]} list navn, handling og om det er valgt */

@@ -1,13 +1,14 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { S, activeTemplates, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validDraft, validTemplate, validForm, validSet } from '../state.js';
+import { PLAN_AHEAD, S, activeTemplates, formFields, formIcon, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validDraft, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
 import { hasSpeed, lapBars, movingSec, speed, speedText, lastDone, previous, suggest, working } from '../calc.js';
 import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
-import { MONTHS, dayDate, parts, longDate, timeOf } from '../dates.js';
+import { MONTHS, addDays, dayDate, daysBetween, weekStart, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, choices, contrast, exercise, likeness, matches, shortName } from '../data/program.js';
+import { SPORTS, sportOrder } from '../data/sports.js';
 import { clock, pace, parse } from '../format.js';
-import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, minutesOf, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, nameField, minutesOf, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
 import { trained } from './exercise.js';
 
 /** Pulsen gjennom økten, nederst i feltet. @param {import('../calc.js').Workout} w */
@@ -46,7 +47,7 @@ export function detail() {
   return `<div class="full detail hd page t-${w.type}" data-key="${w.id}" data-back="close-detail">
   <div class="hero"><div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span></span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
   <div class="hero-t"><h1><button data-act="rename:workout:${w.id}" aria-label="${esc(titleOf(w))}. Trykk for å endre navnet">${esc(titleOf(w))}</button></h1><div>${dayDate(w.date, S.today)}${from ? ` ${from}` : ''}${origin}</div></div>
-  <div class="hero-n"><div><b>${unit === 'min' ? bigMins(minutesOf(w), 100) : `${big}<small>${unit}</small>`}</b>${st && n ? `<span>${n} ${n === 1 ? 'øvelse' : 'øvelser'} på ${mins(minutesOf(w))}</span>` : ''}</div>${w.type === 'lop' ? '' : pic(workoutIcon(w), 100)}</div>${curve}</div>
+  <div class="hero-n${big.length > 4 && unit !== 'min' ? ' far' : ''}"><div><b>${unit === 'min' ? bigMins(minutesOf(w), 100) : `${big}<small>${unit}</small>`}</b>${st && n ? `<span>${n} ${n === 1 ? 'øvelse' : 'øvelser'} på ${mins(minutesOf(w))}</span>` : ''}</div>${w.type === 'lop' ? '' : pic(workoutIcon(w), 100)}</div>${curve}</div>
   ${stats.length ? `<div class="d-stats">${stats.join('')}</div>` : ''}
   ${st && !n ? `<button class="main b52" data-act="fill:${w.id}">Legg til øvelser</button>` : ''}${w.note ? `<button class="said-n" data-act="rename:note:${w.id}" aria-label="Endre notatet">${esc(w.note)}</button>` : ''}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && n ? `${trained(w)}<div><h2>Øvelser</h2>${w.exercises.map((e, i) => `<button class="ex-line d${placeOf(w.exercises, i) === 2 ? ' ss-b' : ''}" data-act="page:${e.id}">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></button>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}${w.note ? '' : `<button class="txt dim2 note-a" data-act="rename:note:${w.id}">Legg til notat</button>`}</div>`;
 }
@@ -123,6 +124,8 @@ function whole() {
   const s = S.session; if (!s) return ''; const at = shownExercise(s), sum = (/** @type {boolean} */ d) => s.exercises.reduce((a, e) => a + working(e.sets).filter((q) => !d || q.done).length, 0);
   return sheet(esc(s.name), `${sum(true)} av ${sum(false)} sett gjort`, 'over-close', `<div class="acts wh">${s.exercises.map((e, i) => { const r = working(e.sets), n = r.filter((q) => q.done).length; return `<button class="${i === at ? 'on' : ''}${placeOf(s.exercises, i) === 2 ? ' ss-b' : ''}" data-act="go:${i}">${pic(I[e.id], 38)}<span class="grow">${esc(shortName(e.id))}</span><span class="${n === r.length ? 'all' : ''}">${n}/${r.length}</span></button>`; }).join('')}</div><button class="wide" data-act="picker">Legg til øvelse</button><button class="danger" data-act="discard">Forkast økten</button>`, 'form');
 }
+/** Datoen som vanlig tekst. Telefonens egen kalender åpnes når man trykker. @param {string} field @param {string} v @param {string} max */
+const dateField = (field, v, max) => `<label class="when">${v === S.today ? 'I dag' : dayDate(v, S.today)}${line(D.down, 14, 3)}<input type="date" aria-label="Dato" data-input="${field}" max="${max}" value="${v}"></label>`;
 export function logging() {
   if (!S.draft && live()) return focus();
   const d = S.draft; if (!d) return '';
@@ -132,15 +135,15 @@ export function logging() {
       const nth = e.sets.slice(0, j).filter((o) => !o.warm === !s.warm).length, q = p?.sets.filter((o) => !o.warm === !s.warm)[nth], title = s.warm ? 'Oppvarming' : `Sett ${nth + 1}`, active = d.sel?.[0] === i && d.sel[1] === j;
       if (active) return `<div class="set-on" data-key="on${j}"><div class="spread set-top"><span>${title}</span><span>${q ? `Forrige: ${setsText([q], x.kind)}` : 'Ikke gjort før'}</span></div><div class="set-in${time ? ' one' : ''}">${time ? '' : `<div><div class="lab">${x.kind ? 'Ekstra kg' : 'Kg'}</div><div class="stepper">${stepper(`step:kg:${i}:${j}`, `kg:${i}:${j}`, show(s.kg), x.kind ? 'Ekstra kg' : 'Kg', 'Mindre vekt', 'Mer vekt', 'decimal')}</div></div>`}<div><div class="lab">${time ? 'Sekunder' : 'Reps'}</div><div class="stepper">${stepper(`step:reps:${i}:${j}`, `reps:${i}:${j}`, show(s.reps), time ? 'Sekunder' : 'Reps', time ? 'Kortere tid' : 'Færre reps', time ? 'Lengre tid' : 'Flere reps', 'numeric')}</div></div></div><button class="main" data-act="done:${i}:${j}"${validSet(s) ? '' : ' disabled'}>Ferdig</button></div>`;
       const now = validSet(s) ? setsText([{ kg: Number(parse(s.kg)), reps: Number(parse(s.reps)) }], x.kind) : `${parse(s.kg) === null ? '–' : num(Number(parse(s.kg)))} kg × ${show(s.reps) || '–'}`;
-      return `<button class="set${s.done ? ' ok' : ''}" data-key="s${j}" data-act="set:${i}:${j}" aria-label="${title}, ${now}. Trykk for å endre"><span class="no${s.warm ? ' warm' : ''}">${s.warm ? 'Oppv.' : nth + 1}</span><span class="prev">${q ? setsText([q], x.kind).replace(' kg', '') : '–'}</span><span class="now">${now}</span><span class="ring">${line(D.check, 14, 4)}</span></button>`;
+      return `<button class="set${s.done ? ' ok' : ''}" data-key="s${j}" data-act="set:${i}:${j}" aria-label="${title}, ${now}. Trykk for å endre"><span class="no${s.warm ? ' warm' : ''}">${s.warm ? 'Oppv.' : nth + 1}</span><span class="now">${now}</span><span class="ring">${line(D.check, 14, 4)}</span></button>`;
     }).join('');
-    return `<div class="ex" data-key="${e.id}"><button class="ex-top" data-act="exercise:${i}" aria-expanded="${open}">${pic(I[e.id], 38)}<span class="grow"><span class="ex-name">${esc(shortName(e.id))}</span><span class="ex-last">${!p ? 'Ingen tidligere sett' : open ? 'Sist ' + longDate(p.date, S.today) : 'Sist: ' + setsText(p.sets, x.kind)}</span></span><span class="ex-n">${real.length} sett</span></button>
-    ${open ? `<div class="sets"><div class="set-h"><span>Sett</span><span>Forrige</span><span>Nå</span></div>${sets}<div class="two6 three"><button class="txt" data-act="add-set:${i}">Legg til sett</button><button class="txt dim2" data-act="rem-set:${i}">${e.sets.length > 1 ? 'Fjern sett' : 'Fjern øvelse'}</button><button class="txt dim2" data-act="more:${i}" aria-label="Mer om ${esc(x.name)}">Mer</button></div></div>` : ''}</div>`;
+    return `<div class="ex" data-key="${e.id}"><button class="ex-top" data-act="exercise:${i}" aria-expanded="${open}">${pic(I[e.id], 38)}<span class="grow"><span class="ex-name">${esc(shortName(e.id))}</span></span><span class="ex-n">${real.length} sett</span></button>
+    ${open ? `<div class="sets">${sets}<div class="two6 three"><button class="txt" data-act="add-set:${i}">Legg til sett</button><button class="txt dim2" data-act="rem-set:${i}">${e.sets.length > 1 ? 'Fjern sett' : 'Fjern øvelse'}</button><button class="txt dim2" data-act="more:${i}" aria-label="Mer om ${esc(x.name)}">Mer</button></div></div>` : ''}</div>`;
   }).join('');
   return `<div class="full log rise" data-key="draft"${d.dirty ? '' : ' data-exit="close-draft"'}>
-  <div class="bar44">${round('close-draft', 'Lukk', D.close, 's2')}<div class="mid"><div class="s-name">${esc(d.name)}</div><div class="s-time">${longDate(d.date, S.today)}</div></div><button class="round ac" data-act="finish" aria-label="Lagre økten"${validDraft() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
-  <div class="log-body"><div class="two"><label class="name">Navn<input data-input="draft:name" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(d.name)}"></label><label class="name">Dato<input type="date" data-input="draft:date" max="${S.today}" value="${d.date}"></label></div><div class="card mins"><b>Varighet <span class="dim">min</span></b>${stepper('min', 'minutes', d.minutes, 'Varighet i minutter', 'Kortere', 'Lengre', 'numeric')}</div>${cards}
-  <button class="add-ex" data-act="picker">Legg til øvelse</button>${d.editId ? `<button class="danger" data-act="delete:${d.editId}">Slett økten</button>` : ''}</div></div>`;
+  <div class="bar44">${round('close-draft', 'Lukk', D.close, 's2')}<span></span><button class="round ac" data-act="finish" aria-label="Lagre økten"${validDraft() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
+  <div class="log-body"><div class="dr-h">${nameField('draft:name', d.name, 60)}<div>${dateField('draft:date', d.date, S.today)}<label class="when"><span class="nf"><span aria-hidden="true">${esc(d.minutes) || '–'}</span><input data-input="minutes" aria-label="Varighet i minutter" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="4" placeholder="–" value="${esc(d.minutes)}"></span> min${line(D.down, 14, 3)}</label></div></div>${cards}
+  <div class="spread dr-f"><button class="txt" data-act="picker">Legg til øvelse</button>${d.editId ? `<button class="txt danger" data-act="delete:${d.editId}">Slett</button>` : ''}</div></div></div>`;
 }
 
 /** @param {NonNullable<typeof S.tpl>} t @param {string} id @param {number} i */
@@ -153,7 +156,7 @@ function plan(t, id, i) {
 export function template() {
   const t = S.tpl; if (!t) return '';
   return `<div class="full log rise" data-key="tpl"${t.dirty ? '' : ' data-exit="tpl-close"'}><div class="bar44">${round('tpl-close', 'Lukk', D.close, 's2')}<div class="mid t17">${t.id ? 'Rediger fast økt' : 'Ny fast økt'}</div><button class="round ac" data-act="tpl-save" aria-label="Lagre"${validTemplate() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
-  <div class="log-body"><label class="name">Navn<input data-input="tpl-name" maxlength="30" autocomplete="off" enterkeyhint="done" value="${esc(t.name)}"></label>
+  <div class="log-body"><div class="dr-h">${nameField('tpl-name', t.name, 30, 'Navn på økten')}</div>
   ${t.exercises.length ? `<div class="ex tpl-ex">${t.exercises.map((id, i) => { const two = pairOf(t.pairs, id); return `<div class="tpl-i${two?.[1] === id ? ' ss-j' : ''}" data-sort="${i}" data-key="${id}-${t.exercises.slice(0, i).filter((x) => x === id).length}">${two?.[0] === id ? `<div class="ss-h"><span>Supersett</span><button class="txt" data-act="tpl-unpair:${id}">Løs opp</button></div>` : ''}<div class="ex-line">${pic(I[id], 38)}<span class="grow">${esc(exercise(id).name)}</span><button class="step" data-act="tpl-drop:${i}" aria-label="Fjern ${esc(exercise(id).name)}">${line(D.close)}</button>${t.exercises.length > 1 ? `<button class="grab" data-grab aria-label="Flytt ${esc(exercise(id).name)}. Dra, eller bruk pil opp og ned">${line('M4 8.500h16M4 15.500h16', 22, 2.4)}</button>` : ''}</div>${plan(t, id, i)}</div>`; }).join('')}</div>` : ''}
   <button class="add-ex" data-act="picker">Legg til øvelse</button>${freeToPair().length > 1 ? '<button class="add-ex" data-act="pair">Lag supersett</button>' : ''}${t.id ? '<button class="danger" data-act="tpl-delete">Slett fast økt</button>' : ''}</div></div>`;
 }
@@ -198,27 +201,50 @@ export function sheets() {
   if (S.own) return own();
   const n = S.rename;
   if (n?.what === 'note') return sheet('Notat', '', 'rename-close', `<textarea class="note-w" data-input="rename" aria-label="Notat" rows="3" maxlength="500" placeholder="Skriv noe om økten">\n${esc(n.name)}</textarea><button class="main b52" data-act="rename-save">Lagre</button>`, 'form');
-  if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet(n.what === 'template' ? 'Lagre som fast økt' : 'Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<label>Navn<input data-input="rename" maxlength="${{ workout: 60, exercise: 40, template: 30 }[n.what]}" autocomplete="off" enterkeyhint="done" placeholder="${esc(app)}" value="${esc(n.name)}"></label><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
-  if (S.adding && S.addTo) {
+  if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet(n.what === 'template' ? 'Lagre som fast økt' : 'Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<div class="dr-h">${nameField('rename', n.name, { workout: 60, exercise: 40, template: 30 }[n.what], app || 'Navn')}</div><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
+  if (S.addTo) {
     const o = (/** @type {string} */ l, /** @type {string} */ sub, /** @type {string} */ icon, /** @type {string} */ id) => `<button class="opt t-styrke" data-act="fill-with:${id}">${fig(I[icon])}<span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
     return sheet('Legg til øvelser', '', 'close-add', activeTemplates().map((t) => o(t.name, 'Fast økt', templateIcon(t), t.id)).join('') + o('Velg øvelser selv', 'Én og én', 'curl', ''), '');
   }
-  if (S.adding) {
-    /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
-    const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}">${fig(I[icon])}<span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
-    return sheet('Legg til økt', dayDate(S.day, S.today), 'close-add', activeTemplates().map((t) => o(t.name, 'Styrke', 'styrke', templateIcon(t), 'add-strength:' + t.id)).join('') + o('Tom styrkeøkt', 'Velg øvelser selv', 'styrke', 'curl', 'add-strength:') + o('Løping', 'Distanse og tid', 'lop', 'lop', 'add-cardio:lop') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'add-cardio:annet'), '');
-  }
-  if (S.planAdd) {
-    /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
-    const o = (l, sub, type, icon, act) => `<button class="opt t-${type}" data-act="${act}">${fig(I[icon])}<span><b>${esc(l)}</b><span class="s14">${sub}</span></span></button>`;
-    return sheet('Planlegg økt', dayDate(S.planAdd, S.today), 'plan-add-close', activeTemplates().map((t) => o(t.name, 'Fast økt', 'styrke', templateIcon(t), 'plan-new:styrke:' + t.id)).join('') + o('Styrkeøkt', 'Skriv selv hva', 'styrke', 'curl', 'plan-new:styrke:') + o('Løping', 'Rolig, langtur eller intervaller', 'lop', 'lop', 'plan-new:lop:') + o('Annet', 'Ski, sykling og lignende', 'annet', 'ski', 'plan-new:annet:'), '');
-  }
-  const p = S.planForm;
-  if (p) return sheet(p.id ? 'Planlagt økt' : 'Planlegg økt', dayDate(p.date, S.today), 'plan-form-close', `${p.templateId ? '' : `<label>Navn<input data-input="plan:name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label>`}<label>Beskrivelse (valgfritt)<input data-input="plan:detail" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${p.type === 'lop' ? '6 km rolig' : ''}" value="${esc(p.detail)}"></label><label>Dato<input type="date" data-input="plan:date" value="${p.date}"></label>${p.date >= S.today && planClashes(p).has(p.id) ? CLASH : ''}<button class="main b52" data-act="plan-save"${p.name.trim() ? '' : ' disabled'}>Lagre</button>${p.id ? '<button class="danger" data-act="plan-drop">Fjern fra planen</button>' : ''}`, 'form');
+  return S.planForm ? planSheet(S.planForm) : '';
+}
+/** En planlagt økt: dagen og én linje om hva man skal gjøre. Likt for alle idretter. @param {import('../calc.js').Planned} p */
+function planSheet(p) {
+  const first = weekStart(p.date < S.today ? p.date : S.today), weeks = Math.floor(daysBetween(first, addDays(weekStart(S.today), 7 * PLAN_AHEAD)) / 7) + 1, t = activeTemplates().find((x) => x.id === p.templateId), name = t?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p));
+  const days = Array.from({ length: weeks }, (_, k) => `<div class="wks-w">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = addDays(first, k * 7 + i), on = d === p.date; return `<button class="${on ? 'on' : ''}${d === S.today ? ' now' : ''}" data-act="plan-day:${d}" aria-label="${dayDate(d, S.today)}" aria-pressed="${on}"${d < S.today && !on ? ' disabled' : ''}><span>${'MTOTFLS'[i]}</span><b>${parts(d).d}</b></button>`; }).join('')}</div>`).join('');
+  return `<div class="shade" data-outside="plan-form-close"><div class="sheet form pl-s t-${p.type}" data-close="plan-form-close" role="dialog" aria-modal="true" aria-label="${p.id ? 'Planlagt økt' : 'Planlegg økt'}"><div class="bar44">${round('plan-form-close', 'Lukk', D.close, 's3')}<span></span>${fig(workoutIcon(w), 64)}</div>
+  <div class="dr-h">${p.templateId ? `<b class="pl-n">${esc(name)}</b>` : nameField('plan:name', p.name, 40, 'Hva skal du gjøre?')}<div>${dayDate(p.date, S.today)}</div></div>
+  <div class="wks">${days}</div>
+  <input class="pl-d" data-input="plan:detail" aria-label="Beskrivelse, valgfritt" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${p.type === 'lop' ? 'For eksempel 6 km rolig' : 'Beskrivelse, hvis du vil'}" value="${esc(p.detail)}">
+  ${p.date >= S.today && planClashes(p).has(p.id) ? CLASH : ''}<button class="main big" data-act="plan-save"${p.name.trim() ? '' : ' disabled'}>${p.id ? 'Lagre' : 'Legg i planen'}</button>${p.id ? '<button class="danger" data-act="plan-drop">Fjern fra planen</button>' : ''}</div></div>`;
+}
+
+/** Hva slags økt? Alle idrettene i én liste, både når noe er gjort og når det skal planlegges. */
+export function choose() {
+  const plan = !!S.planAdd; if (!plan && (!S.adding || S.addTo)) return '';
+  const close = plan ? 'plan-add-close' : 'close-add', act = (/** @type {string} */ k) => (plan ? `plan-new:${k}:` : `add-cardio:${k}`), str = plan ? 'plan-new:styrke:' : 'add-strength:';
+  const rows = sportOrder(S.log).map((k) => {
+    if (k !== 'styrke') return `<button class="sp-r t-${k === 'lop' ? 'lop' : 'annet'}" data-act="${act(k)}"><b>${k === 'lop' ? 'Løping' : SPORTS.find((q) => q[0] === k)?.[1] ?? 'Annet'}</b>${fig(I[k], 60)}</button>`;
+    return `<button class="sp-r t-styrke" data-act="${str}"><b>Styrke</b>${fig(I.overkropp, 60)}</button><div class="chips sp-c"><button class="chip on" data-act="${str}">${plan ? 'Styrkeøkt' : 'Velg øvelser'}</button>${activeTemplates().map((t) => `<button class="chip" data-act="${str}${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
+  }).join('');
+  return `<div class="full log rise" data-key="${close}" data-exit="${close}"><div class="bar44">${round(close, 'Lukk', D.close, 's2')}<div class="mid t17">${dayDate(S.planAdd ?? S.day, S.today)}</div><span></span></div><div class="log-body sp">${rows}</div></div>`;
+}
+/** Løping og andre idretter fyller skjermen med fargen til typen, og tallene rettes rett på. */
+export function cardio() {
   const f = S.form; if (!f) return '';
-  /** @param {string} l @param {'name'|'km'|'min'|'sec'} k @param {string} mode */
-  const field = (l, k, mode) => `<label>${l}<input data-input="form:${k}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="${k === 'name' ? 60 : 7}" value="${esc(f[k])}"></label>`;
-  return sheet(f.id ? 'Rediger økt' : 'Legg til økt', longDate(f.date, S.today), 'close-form', field('Navn', 'name', 'text') + `<label>Dato<input type="date" data-input="form:date" max="${S.today}" value="${f.date}"></label>` + field(f.type === 'annet' ? 'Distanse i km (valgfritt)' : 'Distanse i km', 'km', 'decimal') + (f.type === 'lop' ? `<div class="two">${field('Minutter', 'min', 'numeric')}${field('Sekunder', 'sec', 'numeric')}</div>` : field('Tid i minutter', 'min', 'numeric')) + `<button class="main b52" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button>${f.id && f.type === 'annet' ? `<button class="wide" data-act="fill:${f.id}">Gjør om til styrkeøkt</button>` : ''}${f.id ? `<button class="danger" data-act="delete:${f.id}">Slett økten</button>` : ''}`, 'form');
+  const icon = formIcon(f), F = formFields(f), has = (/** @type {string} */ k) => f.more.includes(k);
+  /** @param {'km'|'h'|'min'|'sec'|'up'} k @param {string} label @param {string} [hint] */
+  const one = (k, label, hint = '–') => `<span class="bn-f"><span aria-hidden="true">${esc(f[k]) || hint}</span><input data-input="form:${k}" aria-label="${label}" inputmode="${k === 'km' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" maxlength="${k === 'sec' ? 2 : 6}" placeholder="${hint}" value="${esc(f[k])}"></span>`;
+  /** @param {string} k @param {string} body @param {number} n antall tegn @param {string} label */
+  const row = (k, body, n, label) => `<div class="bn${n > 4 ? ' l6' : n > 3 ? ' l5' : ''}"><button class="step" data-act="form-step:${k}:-1" aria-label="Mindre ${label}">${line(D.minus, 26)}</button><div class="bn-v">${body}</div><button class="step" data-act="form-step:${k}:1" aria-label="Mer ${label}">${line(D.plus, 26)}</button></div>`;
+  const unit = F.km ?? 'km', km = F.km || has('km') ? row('km', `${one('km', unit === 'm' ? 'Meter' : 'Kilometer')}<small>${unit}</small>`, f.km.length, 'distanse') : '';
+  const time = f.type === 'lop' ? row('tid', `${one('min', 'Minutter')}<span class="fm-s">:${one('sec', 'Sekunder', '00')}</span>`, f.min.length + 2, 'tid') : F.h ? row('tid', `${one('h', 'Timer')}<small>t</small>${one('min', 'Minutter')}<small>min</small>`, 3 + f.h.length + f.min.length, 'tid') : row('tid', `${one('min', 'Minutter')}<small>min</small>`, f.min.length, 'tid');
+  const up = has('up') ? row('up', `${one('up', 'Høydemeter')}<small>m opp</small>`, f.up.length + 2, 'høydemeter') : '';
+  const add = [km ? '' : ['km', 'Legg til km'], F.up && !up ? ['up', 'Legg til høydemeter'] : ''].flatMap((x) => (x ? [`<button class="fm-a" data-act="form-more:${x[0]}">${x[1]}</button>`] : [])).join('');
+  return `<div class="full detail page fm t-${f.type}" data-key="form" data-back="close-form"><div class="fm-in"><div class="fm-t">${round('close-form', 'Lukk', D.close)}${pic(I[icon], 88)}</div>
+  <div class="dr-h">${nameField('form:name', f.name, 60, f.id ? 'Navn' : 'Hva gjorde du?')}<div>${dateField('form:date', f.date, S.today)}</div></div>
+  <div class="fx-m">${km}${time}${up}${add}</div>
+  ${f.id ? `<div class="spread">${f.type === 'annet' ? `<button class="fm-a" data-act="fill:${f.id}">Gjør om til styrke</button>` : '<span></span>'}<button class="fm-a" data-act="delete:${f.id}">Slett</button></div>` : ''}<button class="main big" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button></div></div>`;
 }
 export function ask() {
   const a = S.ask; if (!a) return '';

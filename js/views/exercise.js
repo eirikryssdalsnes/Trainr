@@ -8,7 +8,7 @@ import { exercise, workOf } from '../data/program.js';
 import { FILMS } from '../data/film.js';
 import { STEPS } from '../data/how.js';
 import { result } from './strength.js';
-import { D, STAR, esc, line, round, setsText } from './ui.js';
+import { D, STAR, esc, line, round, setsText, nameField } from './ui.js';
 
 /** Når øvelse nummer i lyser opp. Siden får gli inn først, og alt er ferdig etter under tre sekunder, også i lange økter. @param {number} i @param {number} n */
 const litAt = (i, n) => 520 + Math.round(i * Math.min(420, 1800 / n));
@@ -80,7 +80,7 @@ export function make() {
   const m = S.make; if (!m) return '';
   const lock = lockedKind(), seg = (/** @type {string} */ act, /** @type {string} */ l, /** @type {boolean} */ on, off = false) => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}"${off ? ' disabled' : ''}>${l}</button>`;
   return `<div class="full log rise" data-key="make"${m.dirty ? '' : ' data-exit="make-close"'}><div class="bar44">${round('make-close', 'Lukk', D.close, 's2')}<div class="mid t17">${m.id ? 'Rediger øvelse' : 'Ny øvelse'}</div><button class="round ac" data-act="make-save" aria-label="Lagre"${validMake() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
-  <div class="log-body"><label class="name">Navn<input data-input="make-name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(m.name)}"></label>
+  <div class="log-body"><div class="dr-h">${nameField('make-name', m.name, 40, 'Navn på øvelsen')}</div>
   <div class="name">Logges med<div class="seg three">${seg('make-kind:kg', 'Kg', m.kind === 'kg', lock && m.kind !== 'kg')}${seg('make-kind:body', 'Kroppsvekt', m.kind === 'body', lock && m.kind !== 'body')}${seg('make-kind:time', 'Tid', m.kind === 'time', lock && m.kind !== 'time')}</div></div>
   <div class="name">Muskler<div class="seg">${seg('make-role:main', `${dot(3)}Primært`, m.role === 'main')}${seg('make-role:help', `${dot(2)}Sekundært`, m.role === 'help')}</div></div>
   <div class="card trained">${figure(roles(m), { act: 'make-muscle', all: true })}</div>

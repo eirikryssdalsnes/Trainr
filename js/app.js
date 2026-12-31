@@ -20,7 +20,7 @@ import { clock } from './format.js';
 import { dateKey } from './dates.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training, vital } from './views/tabs.js';
-import { ask, detail, list, logging, lifts, mini, picker, sheets, template } from './views/overlays.js';
+import { ask, cardio, choose, detail, list, logging, lifts, mini, picker, sheets, template } from './views/overlays.js';
 import { make, page } from './views/exercise.js';
 import { line } from './views/ui.js';
 
@@ -35,16 +35,20 @@ function draw(all) {
   if (!S.ready) return;
   // Løpeformen regnes ut i en rolig stund, så den ikke forsinker den første turen som åpnes.
   if (warm !== S.log) { warm = S.log; setTimeout(() => A.vo2Of(), 500); }
-  const m = mini(), layers = [list(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), sheets(), account(), watch(), pauseAsk(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), choose(), cardio(), sheets(), account(), watch(), pauseAsk(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   // Fanene blir liggende når de er tegnet én gang, så det går fort å bytte.
   renderSlots(root, [...TABS.map(([k]) => ({ covered: top >= 0, html: k === S.tab ? VIEWS[/** @type {keyof typeof VIEWS} */ (k)]() : null })), { covered: top >= 0, html: `<div class="fade"></div>
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
   root.classList.toggle('has-mini', !!m);
   if (shown !== S.tab) { shown = S.tab; const s = root.querySelector('.slot:not([hidden]) > .screen'); if (s?.scrollTop) s.scrollTop = 0; }
-  holdStill(root.querySelector('.wk-v'));
+  holdStill(root.querySelector('.wk-v')); showWeek(root.querySelector('.wks'));
   back.follow();
   film.follow(root, S.look === 'film' && (!S.intro || S.intro.step === N.FILM), () => A.set({ look: 'muskler' }));
 }
+
+/** Uka med dagen som er valgt, vises når arket åpnes. Etterpå blar man selv. @type {WeakSet<Element>} */ const placed = new WeakSet();
+/** @param {Element|null} el */
+function showWeek(el) { if (!el || placed.has(el)) return; placed.add(el); const i = [...el.children].findIndex((w) => w.querySelector('.on')); el.scrollLeft = Math.max(0, i) * el.clientWidth; }
 
 /** Er alt annet besvart og lukket, kommer spørsmålet om varselet. */
 const next = () => { setTimeout(offerPauseAlert, 700); };
@@ -59,13 +63,13 @@ const ACT = {
   make: (id) => A.openMake(id || null, S.query), 'make-close': A.closeMake, 'make-save': A.saveMake, 'make-delete': A.deleteMake, 'make-muscle': A.makeMuscle, 'make-kind': (k) => A.editMake((m) => { m.kind = /** @type {typeof m.kind} */ (k); }), 'make-role': (role) => { if (S.make) A.set({ make: { ...S.make, role: /** @type {'main'|'help'} */ (role) } }); }, edit: A.editWorkout, delete: A.remove,
   begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, 'rest-more': () => A.moreRest(30000), peek: () => A.set({ peek: !S.peek, exDir: 0 }), over: () => A.set({ over: true }), 'over-close': () => A.set({ over: false }), go: (i) => A.goExercise(+i), finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
   exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); const b = root.querySelector('.slot:not([aria-hidden]) .fx .main.big'), from = b && boxOf(b); A.completeSet(+i, +j); if (from) grow(root, from); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: () => { A.swapExercise(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, pair: A.openPair, 'pair-pick': (i) => A.pickPair(+i), 'pair-list': () => { A.pairFromList(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 'pair-close': () => A.set({ pair: null }), unpair: A.unpair, 'tpl-unpair': A.unpairTemplate, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
-  step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d), min: (d) => A.stepMinutes(+d * 5),
+  step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
   'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-drop': (i) => A.dropExercise(+i), 'tpl-plan': (i, f, d) => A.stepPlan(+i, /** @type {'sets'|'reps'} */ (f), +d),
   lifts: () => A.set({ lifts: true }), 'lifts-close': () => A.set({ lifts: false }), own: A.openOwn, 'own-close': () => A.set({ own: null }), 'own-step': (f, d) => A.stepOwn(/** @type {'kg'|'reps'} */ (f), +d), 'own-save': A.saveOwn, 'own-drop': A.dropFavorite,
-  add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false, addTo: null }), fill: A.openFill, 'fill-with': (v) => { if (S.addTo) A.fillWorkout(S.addTo, v || null); }, 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(/** @type {'lop'|'annet'} */ (t)),
+  add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false, addTo: null }), fill: A.openFill, 'fill-with': (v) => { if (S.addTo) A.fillWorkout(S.addTo, v || null); }, 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(t), 'form-step': (f, d) => A.stepForm(f, +d), 'form-more': A.moreForm,
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
-  calendar: A.showCalendar, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(/** @type {import('./calc.js').Planned['type']} */ (type), id), 'plan-edit': A.editPlan, 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
+  calendar: A.showCalendar, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(type, id), 'plan-edit': A.editPlan, 'plan-day': (d) => A.setPlanForm('date', d), 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
   watch: W.open, 'watch-close': () => { W.close(); next(); }, 'watch-choose': W.choose, 'watch-pick': (b) => { W.pick(/** @type {W.Brand} */ (b)); next(); }, 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, weather: (v) => { W.answerWeather(v === '1'); next(); }, 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
   'install-skip': () => { A.skipInstall().then(W.check); },
   intro: N.open, 'intro-close': () => { N.close(); W.check(); next(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
@@ -123,7 +127,7 @@ root.addEventListener('input', (e) => {
   else if (name === 'make-name') A.editMake((m) => { m.name = t.value; });
   else if (name === 'rename') { if (S.rename) A.set({ rename: { ...S.rename, name: t.value } }); }
   else if (name === 'query') A.set({ query: t.value });
-  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'|'sec'|'date'} */ (a), t.value);
+  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'h'|'min'|'sec'|'up'|'date'} */ (a), t.value);
   else if (name === 'draft') A.setDraft(/** @type {'name'|'date'} */ (a), t.value);
   else if (name === 'plan') A.setPlanForm(/** @type {'name'|'detail'|'date'} */ (a), t.value);
   // Avvist dato: feltet settes tilbake.
@@ -141,7 +145,7 @@ root.addEventListener('beforeinput', (e) => {
   if (add && !e.data) return;
   e.preventDefault(); t.value = add ? e.data || '' : ''; t.dispatchEvent(new Event('input', { bubbles: true }));
 });
-root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes|own)/.test(t.dataset.input || '')) { fresh = t; setTimeout(() => t.setSelectionRange(99, 99)); } });
+root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes|own|form:(km|h|min|sec|up))/.test(t.dataset.input || '')) { fresh = t; setTimeout(() => t.setSelectionRange(99, 99)); } });
 root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form) e.target.blur(); });
 
 // Klokka regnes alltid fra starttidspunktet.
