@@ -55,8 +55,6 @@ export function zoneBars(z) {
   const sum = z.reduce((a, b) => a + b, 0) || 1, t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t${m % 60 ? ' ' + m % 60 : ''}` : `${m} min`; };
   return `<div class="zones" role="img" aria-label="${z.map((v, i) => `Sone ${i + 1}: ${Math.round(v / sum * 100)} %`).join(', ')}">${z.map((v, i) => (v > 0 ? `<i class="z${i + 1}" style="flex:${(v / sum).toFixed(4)}"></i>` : '')).join('')}</div><div class="zone-l">${z.map((v, i) => `<div><span><i class="z${i + 1}"></i>${i + 1}</span><b>${t(v)}</b></div>`).join('')}</div>`;
 }
-/** @param {string} field @param {string|undefined} v */
-export const noteField = (field, v) => `<label class="name">Notat<textarea data-input="${field}" rows="2" maxlength="500">\n${esc(v)}</textarea></label>`;
 /** Appens merke, på velkomst og hjemskjerm. */
 export const logo = () => `<div class="i-app"><span>${line('M8 12h8M8 6.500v11M16 6.500v11M4.500 9v6M19.500 9v6', 52, 3.4)}</span></div>`;
 /** Steg ved siden av hverandre. Toppen står stille, og bare innholdet glir. Det forrige steget ligger klart til venstre, så det følger med når man sveiper tilbake.

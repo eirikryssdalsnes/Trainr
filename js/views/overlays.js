@@ -7,7 +7,7 @@ import { MONTHS, dayDate, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, choices, contrast, exercise, likeness, matches, shortName } from '../data/program.js';
 import { clock, pace, parse } from '../format.js';
-import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, minutesOf, noteField, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, minutesOf, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
 import { trained } from './exercise.js';
 
 /** Pulsen gjennom økten, nederst i feltet. @param {import('../calc.js').Workout} w */
@@ -48,7 +48,7 @@ export function detail() {
   <div class="hero-t"><h1><button data-act="rename:workout:${w.id}" aria-label="${esc(titleOf(w))}. Trykk for å endre navnet">${esc(titleOf(w))}</button></h1><div>${dayDate(w.date, S.today)}${from ? ` ${from}` : ''}${origin}</div></div>
   <div class="hero-n"><div><b>${unit === 'min' ? bigMins(minutesOf(w), 100) : `${big}<small>${unit}</small>`}</b>${st && n ? `<span>${n} ${n === 1 ? 'øvelse' : 'øvelser'} på ${mins(minutesOf(w))}</span>` : ''}</div>${w.type === 'lop' ? '' : pic(workoutIcon(w), 100)}</div>${curve}</div>
   ${stats.length ? `<div class="d-stats">${stats.join('')}</div>` : ''}
-  ${w.note ? `<div class="line"><span class="dim15">Notat</span><div class="note-t">${esc(w.note)}</div></div>` : ''}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && n ? `${trained(w)}<div><h2>Øvelser</h2>${w.exercises.map((e, i) => `<div class="ex-line d${placeOf(w.exercises, i) === 2 ? ' ss-b' : ''}">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}</div>`;
+  ${w.note ? `<button class="said-n" data-act="rename:note:${w.id}" aria-label="Endre notatet">${esc(w.note)}</button>` : ''}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && n ? `${trained(w)}<div><h2>Øvelser</h2>${w.exercises.map((e, i) => `<div class="ex-line d${placeOf(w.exercises, i) === 2 ? ' ss-b' : ''}">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></div>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}${w.note ? '' : `<button class="txt dim2 note-a" data-act="rename:note:${w.id}">Legg til notat</button>`}</div>`;
 }
 
 const TYPES = [['alle', 'Alle'], ['styrke', 'Styrke'], ['lop', 'Løping'], ['annet', 'Annet']];
@@ -121,7 +121,7 @@ function focus() {
 /** Hele økten: gå til en øvelse, legg til flere, og skriv notat. */
 function whole() {
   const s = S.session; if (!s) return ''; const at = shownExercise(s), sum = (/** @type {boolean} */ d) => s.exercises.reduce((a, e) => a + working(e.sets).filter((q) => !d || q.done).length, 0);
-  return sheet(esc(s.name), `${sum(true)} av ${sum(false)} sett gjort`, 'over-close', `<div class="acts wh">${s.exercises.map((e, i) => { const r = working(e.sets), n = r.filter((q) => q.done).length; return `<button class="${i === at ? 'on' : ''}${placeOf(s.exercises, i) === 2 ? ' ss-b' : ''}" data-act="go:${i}">${pic(I[e.id], 38)}<span class="grow">${esc(shortName(e.id))}</span><span class="${n === r.length ? 'all' : ''}">${n}/${r.length}</span></button>`; }).join('')}</div><button class="wide" data-act="picker">Legg til øvelse</button>${noteField('note', s.note)}<button class="danger" data-act="discard">Forkast økten</button>`, 'form');
+  return sheet(esc(s.name), `${sum(true)} av ${sum(false)} sett gjort`, 'over-close', `<div class="acts wh">${s.exercises.map((e, i) => { const r = working(e.sets), n = r.filter((q) => q.done).length; return `<button class="${i === at ? 'on' : ''}${placeOf(s.exercises, i) === 2 ? ' ss-b' : ''}" data-act="go:${i}">${pic(I[e.id], 38)}<span class="grow">${esc(shortName(e.id))}</span><span class="${n === r.length ? 'all' : ''}">${n}/${r.length}</span></button>`; }).join('')}</div><button class="wide" data-act="picker">Legg til øvelse</button><button class="danger" data-act="discard">Forkast økten</button>`, 'form');
 }
 export function logging() {
   if (!S.draft && live()) return focus();
@@ -140,7 +140,7 @@ export function logging() {
   return `<div class="full log rise" data-key="draft"${d.dirty ? '' : ' data-exit="close-draft"'}>
   <div class="bar44">${round('close-draft', 'Lukk', D.close, 's2')}<div class="mid"><div class="s-name">${esc(d.name)}</div><div class="s-time">${longDate(d.date, S.today)}</div></div><button class="round ac" data-act="finish" aria-label="Lagre økten"${validDraft() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
   <div class="log-body"><div class="two"><label class="name">Navn<input data-input="draft:name" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(d.name)}"></label><label class="name">Dato<input type="date" data-input="draft:date" max="${S.today}" value="${d.date}"></label></div><div class="card mins"><b>Varighet <span class="dim">min</span></b>${stepper('min', 'minutes', d.minutes, 'Varighet i minutter', 'Kortere', 'Lengre', 'numeric')}</div>${cards}
-  <button class="add-ex" data-act="picker">Legg til øvelse</button>${noteField('note', d.note)}${d.editId ? `<button class="danger" data-act="delete:${d.editId}">Slett økten</button>` : ''}</div></div>`;
+  <button class="add-ex" data-act="picker">Legg til øvelse</button>${d.editId ? `<button class="danger" data-act="delete:${d.editId}">Slett økten</button>` : ''}</div></div>`;
 }
 
 /** @param {NonNullable<typeof S.tpl>} t @param {string} id @param {number} i */
@@ -197,6 +197,7 @@ export function sheets() {
   if (S.over && S.session && !S.session.min && !S.draft) return whole();
   if (S.own) return own();
   const n = S.rename;
+  if (n?.what === 'note') return sheet('Notat', '', 'rename-close', `<textarea class="note-w" data-input="rename" aria-label="Notat" rows="3" maxlength="500" placeholder="Skriv noe om økten">\n${esc(n.name)}</textarea><button class="main b52" data-act="rename-save">Lagre</button>`, 'form');
   if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet(n.what === 'template' ? 'Lagre som fast økt' : 'Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<label>Navn<input data-input="rename" maxlength="${{ workout: 60, exercise: 40, template: 30 }[n.what]}" autocomplete="off" enterkeyhint="done" placeholder="${esc(app)}" value="${esc(n.name)}"></label><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
   if (S.adding) {
     /** @param {string} l @param {string} sub @param {string} type @param {string} icon @param {string} act */
@@ -213,7 +214,7 @@ export function sheets() {
   const f = S.form; if (!f) return '';
   /** @param {string} l @param {'name'|'km'|'min'} k @param {string} mode */
   const field = (l, k, mode) => `<label>${l}<input data-input="form:${k}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="${k === 'name' ? 60 : 7}" value="${esc(f[k])}"></label>`;
-  return sheet(f.id ? 'Rediger økt' : 'Legg til økt', longDate(f.date, S.today), 'close-form', field('Navn', 'name', 'text') + `<label>Dato<input type="date" data-input="form:date" max="${S.today}" value="${f.date}"></label>` + field(f.type === 'annet' ? 'Distanse i km (valgfritt)' : 'Distanse i km', 'km', 'decimal') + field('Tid i minutter', 'min', 'numeric') + noteField('form:note', f.note) + `<button class="main b52" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button>${f.id ? `<button class="danger" data-act="delete:${f.id}">Slett økten</button>` : ''}`, 'form');
+  return sheet(f.id ? 'Rediger økt' : 'Legg til økt', longDate(f.date, S.today), 'close-form', field('Navn', 'name', 'text') + `<label>Dato<input type="date" data-input="form:date" max="${S.today}" value="${f.date}"></label>` + field(f.type === 'annet' ? 'Distanse i km (valgfritt)' : 'Distanse i km', 'km', 'decimal') + field('Tid i minutter', 'min', 'numeric') + `<button class="main b52" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button>${f.id ? `<button class="danger" data-act="delete:${f.id}">Slett økten</button>` : ''}`, 'form');
 }
 export function ask() {
   const a = S.ask; if (!a) return '';

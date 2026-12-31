@@ -53,7 +53,7 @@ export const S = {
   /** Siden for én øvelse. @type {string|null} */ page: null, /** Det øverst på siden. @type {'film'|'muskler'} */ look: 'film',
   /** Muskelen som er trykket på i øktdetaljene. @type {string|null} */ muscleOn: null,
   /** Den samme, i figuren for uka i Statistikk. @type {string|null} */ muscleWeek: null,
-  /** Navnet som skrives inn. template: økten som lagres som fast økt. @type {{what:'workout'|'exercise'|'template', id:string, name:string}|null} */ rename: null,
+  /** Navnet som skrives inn. template: økten som lagres som fast økt. @type {{what:'workout'|'exercise'|'template'|'note', id:string, name:string}|null} */ rename: null,
   /** Egen øvelse som lages eller redigeres. role er det neste trykk på en muskel gir. @type {{id:string|null, name:string, kind:'kg'|'body'|'time', main:string[], help:string[], role:'main'|'help', dirty:boolean}|null} */ make: null,
   /** Siden med favorittøvelsene. */ lifts: false,
   /** Vekten som legges inn der. @type {{id:string, kg:number|string|null, reps:number|string|null}|null} */ own: null,
@@ -193,8 +193,8 @@ function named(old, text, empty) {
   if (l) { S.settings['*'] = { ...S.settings['*'], word: { ...S.settings['*']?.word, [l.place]: l.word } }; saveSettings(); }
   return turned(raw, S.settings['*']?.word, skiOf(old)) === name ? { name: raw, raw: undefined } : { name, raw };
 }
-/** @param {'workout'|'exercise'} what @param {string} id */
-export function openRename(what, id) { const w = what === 'workout' && S.log.find((x) => x.id === id); set({ rename: { what, id, name: w ? titleOf(w) : exercise(id).name } }); }
+/** @param {'workout'|'exercise'|'note'} what @param {string} id */
+export function openRename(what, id) { if (what === 'note') return set({ rename: { what, id, name: S.log.find((x) => x.id === id)?.note ?? '' } }); const w = what === 'workout' && S.log.find((x) => x.id === id); set({ rename: { what, id, name: w ? titleOf(w) : exercise(id).name } }); }
 export function saveRename() {
   const n = S.rename; if (!n) return; S.rename = null;
   if (n.what === 'exercise') {
@@ -204,6 +204,7 @@ export function saveRename() {
   }
   const old = S.log.find((x) => x.id === n.id); if (!old) return draw();
   if (n.what === 'template') return keepAsTemplate(old, n.name.trim());
+  if (n.what === 'note') { const note = n.name.trim() || undefined; if (note === old.note) return draw(); const w = make({ ...old, note }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w)); return draw(); }
   const v = named(old, n.name, old.name); if (v.name === old.name && v.raw === old.raw) return draw();
   const w = make({ ...old, ...v }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w)); draw();
 }
