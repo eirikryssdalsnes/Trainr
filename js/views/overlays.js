@@ -42,7 +42,6 @@ export function detail() {
   if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stat('På flat vei', pace(g.gap), '/km');
   if (g.elev && !st) stat('Høydemeter', num(g.elev), 'm');
   if (typeof g.temp === 'number') stat('Temperatur', num(g.temp), '°C');
-  if (g.cad && w.type === 'lop') stat('Kadens', g.cad, '/min');
   const origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
   return `<div class="full detail hd page t-${w.type}" data-key="${w.id}" data-back="close-detail">
   <div class="hero"><div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span></span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
