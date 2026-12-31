@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SESSION, WEEK, asTemplate, bestOneRm, byTime, epley, history, lastDone, ownNow, planDone, previous, runSum, runWeeks, muscleSets, setsFrom, setsVolume, suggest, tone, topSet, totals, trimPlan, zoneSum, lapBars, lastWeek } from '../js/calc.js';
+import { SESSION, WEEK, asTemplate, bestOneRm, byTime, epley, history, lastDone, ownNow, planDone, previous, runSum, runWeeks, muscleSets, setsFrom, setsVolume, suggest, tone, toneSteps, topSet, totals, trimPlan, zoneSum, lapBars, lastWeek } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -137,4 +137,13 @@ test('søylene til rundene følger farten, og pausen bestemmer ikke lengden', ()
   assert.deepEqual(lapBars([[1, 300, 150], [1, 600, 140], [1, 400, null]]), [1, 0.5, 0.75]);
   const b = lapBars([[1, 300, 150], [0.05, 10, 140, 1], [0, 60, 120, 1]]); assert.equal(b[0], 1); assert.equal(b[1], 1); assert.equal(b[2], 0);
   assert.deepEqual(lapBars([]), []); assert.deepEqual(lapBars([[0.2, 100, 130, 1]]), [1]);
+});
+
+test('musklene lyser opp i rekkefølgen øvelsene ble gjort, og ender likt med figuren', () => {
+  const sets = (n, warm = 0) => [...Array(warm).fill({ kg: 20, reps: 8, warm: true }), ...Array(n).fill({ kg: 50, reps: 8 })], ex = (id, n, warm) => ({ id, sets: sets(n, warm) });
+  const list = [ex('benk', 3, 2), ex('skra', 3), ex('nedtrekk', 3), ex('ukjent', 3), ex('curl', 0, 2)], steps = toneSteps(list, workOf, SESSION);
+  assert.equal(steps.length, 3); assert.deepEqual(steps[0], { bryst: 2, fremreskulder: 1, triceps: 1 }); assert.deepEqual(steps[1], { bryst: 3, fremreskulder: 2, triceps: 2 });
+  assert.deepEqual(Object.assign({}, ...steps), Object.fromEntries(Object.entries(muscleSets(list, workOf)).map(([m, n]) => [m, tone(n)])));
+  // En øvelse som ikke gir noen ny farge, gir ikke noe tomt steg.
+  assert.equal(toneSteps([ex('benk', 9), ex('benk', 3)], workOf, SESSION).length, 1); assert.deepEqual(toneSteps([], workOf, SESSION), []);
 });

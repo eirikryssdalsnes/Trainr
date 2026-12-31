@@ -52,6 +52,7 @@ export const S = {
   /** Det brukeren har valgt per øvelse: pausetid, vekt lagt inn utenom øktene (own), eget navn og egne øvelser (make). Under «*» ligger det appen har lært om «i» og «på». Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own, word?:Record<string, string>} & import('./data/program.js').Mine>} */ settings: {},
   /** Siden for én øvelse. @type {string|null} */ page: null, /** Det øverst på siden. @type {'film'|'muskler'} */ look: 'film',
   /** Muskelen som er trykket på i øktdetaljene. @type {string|null} */ muscleOn: null,
+  /** Økten som nettopp er fullført, mens musklene lyser opp. @type {string|null} */ lit: null,
   /** Den samme, i figuren for uka i Statistikk. @type {string|null} */ muscleWeek: null,
   /** Navnet som skrives inn. template: økten som lagres som fast økt. @type {{what:'workout'|'exercise'|'template'|'note', id:string, name:string}|null} */ rename: null,
   /** Egen øvelse som lages eller redigeres. role er det neste trykk på en muskel gir. @type {{id:string|null, name:string, kind:'kg'|'body'|'time', main:string[], help:string[], role:'main'|'help', dirty:boolean}|null} */ make: null,
@@ -492,11 +493,13 @@ export const setMinutes = (v) => edit(() => { if (S.draft) S.draft.minutes = v; 
 export const stepMinutes = (n) => setMinutes(Math.max(5, Math.round(parse(S.draft?.minutes) ?? 0) + n));
 
 // ---------- fullfør, lagre, slett ----------
+/** Når musklene har lyst opp, tegnes figuren som vanlig igjen. */ const LIT = 3200;
 /** @param {Workout} w @param {'session'|'draft'} [clear] */
 function store(w, clear) {
   S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog();
   if (clear) S[clear] = null;
   S.form = null; S.picking = false; S.more = null; S.over = false; S.page = null; S.muscleOn = null; S.detail = w.id; if (S.planWeek) S.planWeek = weekStart(w.date); S.monthDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
+  S.lit = clear === 'session' ? w.id : null; if (S.lit) setTimeout(() => { if (S.lit === w.id) set({ lit: null }); }, LIT);
   guard(db.saveWorkout(w, clear)); draw();
 }
 /** @param {Partial<Workout> & Pick<Workout,'date'|'durationSec'|'type'|'name'>} v @param {string|null} [id] @returns {Workout} */

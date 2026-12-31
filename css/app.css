@@ -264,6 +264,10 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .m-key { display: flex; justify-content: center; gap: 20px; min-height: 28px; font-size: 14px; color: var(--fg2); } .m-key span { display: flex; align-items: center; gap: 7px; white-space: nowrap; } .m-key .dot { width: 12px; height: 12px; }
 .m-head { display: flex; align-items: center; gap: 10px; } .m-head .round { background: none; color: var(--fg3); margin-right: -12px; } .m-from { min-height: 40px; gap: 12px; border-top: 1px solid var(--s2); color: var(--fg2); } .m-from span { overflow-wrap: anywhere; }
 
+/* Rett etter en økt lyser musklene opp, øvelse for øvelse */
+.mu-w { position: relative; } .mu-w svg { display: block; } .mu-l { position: absolute; inset: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .mu-l { will-change: opacity; animation: mu-in 0.42s ease-out backwards; } } @keyframes mu-in { from { opacity: 0; } }
+
 /* Siden for en øvelse, og egne øvelser */
 .ex-h1 { margin: 0 4px; font-size: 32px; } .ex-h1 button, .hero-t h1 button { font: inherit; letter-spacing: inherit; text-align: left; overflow-wrap: anywhere; } .star2 { color: var(--fg2); } .star2.on { color: var(--ac); } .star2.on path { fill: currentColor; } .said.tip { border-radius: 22px; padding: 16px; line-height: 1.45; } .detail .h-hist { margin-bottom: -6px; }
 .name .seg { margin-top: 6px; color: var(--fg); } .name .seg .dot { display: inline-block; margin-right: 8px; vertical-align: -2px; } .m-pick { display: flex; flex-wrap: wrap; gap: 8px; } .chip.on.m3 { background: var(--m3); color: var(--fg); } .chip.on.m2 { background: var(--m2); }

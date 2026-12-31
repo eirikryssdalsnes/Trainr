@@ -1,6 +1,6 @@
 // Muskelfiguren, siden for én øvelse, og skjemaet for egne øvelser.
 import { S, isFavorite, lockedKind, validMake } from '../state.js';
-import { SESSION, WEEK, history, muscleSets, setsFrom, tone } from '../calc.js';
+import { SESSION, WEEK, history, muscleSets, setsFrom, tone, toneSteps } from '../calc.js';
 import { addDays, longDate } from '../dates.js';
 import { BACK, FRONT, OUTLINE } from '../data/body.js';
 import { MUSCLE } from '../data/muscles.js';
@@ -9,15 +9,19 @@ import { FILMS } from '../data/film.js';
 import { STEPS } from '../data/how.js';
 import { D, STAR, esc, line, round, setsText } from './ui.js';
 
-/** @param {Record<string, string>} part @param {Record<string, number>} level 0–3 per muskel @param {string} label @param {{act?:string, on?:string|null, all?:boolean}} o */
-function side(part, level, label, { act, on, all }) {
+/** Når øvelse nummer i lyser opp. Siden får gli inn først, og alt er ferdig etter under tre sekunder, også i lange økter. @param {number} i @param {number} n */
+const litAt = (i, n) => 520 + Math.round(i * Math.min(420, 1800 / n));
+/** @param {Record<string, string>} part @param {Record<string, number>} level 0–3 per muskel @param {string} label @param {{act?:string, on?:string|null, all?:boolean, steps?:Record<string, number>[]|null}} o */
+function side(part, level, label, { act, on, all, steps }) {
   const can = (/** @type {string} */ k) => !!act && !!MUSCLE[k] && (all || !!level[k]), keys = Object.keys(part);
   // Små muskler får en usynlig kant rundt seg, så de er lette å treffe.
   const hits = keys.filter(can).map((k) => `<path d="${part[k]}" class="m-hit" data-act="${act}:${k}"></path>`).join('');
-  const half = keys.map((k) => `<path d="${part[k]}" class="m${level[k] ?? 0}${on === k ? ' m-on' : ''}"${can(k) ? ` data-act="${act}:${k}"` : ''}></path>`).join(''), both = (/** @type {string} */ g) => `<g>${g}</g><g transform="translate(200 0) scale(-1 1)">${g}</g>`;
-  return `<svg viewBox="14 0 172 440" role="img" aria-label="${label}">${both(`<path d="${OUTLINE}" class="m-out"></path>`)}${hits ? both(hits) : ''}${both(half)}</svg>`;
+  const half = keys.map((k) => `<path d="${part[k]}" class="m${steps ? 0 : level[k] ?? 0}${on === k ? ' m-on' : ''}"${can(k) ? ` data-act="${act}:${k}"` : ''}></path>`).join(''), both = (/** @type {string} */ g) => `<g>${g}</g><g transform="translate(200 0) scale(-1 1)">${g}</g>`;
+  const svg = `<svg viewBox="14 0 172 440" role="img" aria-label="${label}">${both(`<path d="${OUTLINE}" class="m-out"></path>`)}${hits ? both(hits) : ''}${both(half)}</svg>`;
+  // Rett etter økten: ett bilde per øvelse oppå den tomme kroppen, så bare gjennomsiktigheten beveger seg.
+  return steps ? `<div class="mu-w">${svg}${steps.map((s, i) => `<svg class="mu-l" viewBox="14 0 172 440" aria-hidden="true" style="animation-delay:${litAt(i, steps.length)}ms">${both(keys.filter((k) => s[k]).map((k) => `<path d="${part[k]}" class="m${s[k]}"></path>`).join(''))}</svg>`).join('')}</div>` : svg;
 }
-/** Kroppen forfra og bakfra. @param {Record<string, number>} level @param {{act?:string, on?:string|null, all?:boolean, says?:string}} [o] all: også muskler uten farge kan trykkes på. says: leses opp for dem som ikke ser figuren */
+/** Kroppen forfra og bakfra. @param {Record<string, number>} level @param {{act?:string, on?:string|null, all?:boolean, says?:string, steps?:Record<string, number>[]|null}} [o] all: også muskler uten farge kan trykkes på. says: leses opp for dem som ikke ser figuren */
 export const figure = (level, o = {}) => `<div class="body"${o.says ? ` role="group" aria-label="${esc(o.says)}"` : ''}>${side(FRONT, level, 'Kroppen forfra', o)}${side(BACK, level, 'Kroppen bakfra', o)}</div>`;
 /** «Bryst, fremre skulder». @param {string[]} l */
 const names = (l) => l.map((m, i) => (i ? MUSCLE[m].toLowerCase() : MUSCLE[m])).join(', ');
@@ -27,14 +31,14 @@ const roles = (w) => Object.fromEntries([...w.help.map((m) => [m, 2]), ...w.main
 
 /** Ordene for de tre fargene. Grensene står i `tone` i calc.js, og vises aldri som tall. */
 const WORDS = ['', 'Aktivert', 'Trent', 'Godt trent'];
-/** Kortet med figuren. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. @param {string} title @param {import('../calc.js').Workout['exercises']} list @param {string} act @param {string|null} chosen @param {number[]} limits */
-function card(title, list, act, chosen, limits) {
+/** Kortet med figuren. Et trykk på en muskel viser navnet og øvelsene som traff den, med settene som ble gjort. @param {string} title @param {import('../calc.js').Workout['exercises']} list @param {string} act @param {string|null} chosen @param {number[]} limits @param {boolean} [fresh] økten er nettopp fullført */
+function card(title, list, act, chosen, limits, fresh) {
   const sum = muscleSets(list, workOf), level = Object.fromEntries(Object.entries(sum).map(([m, n]) => [m, tone(n, limits)])), on = chosen && sum[chosen] ? chosen : null;
-  return `<div class="card trained amt">${title ? `<h2>${title}</h2>` : ''}${figure(level, { act, on, says: Object.keys(sum).map((m) => `${MUSCLE[m]} ${WORDS[level[m]].toLowerCase()}`).join(', ') })}
+  return `<div class="card trained amt">${title ? `<h2>${title}</h2>` : ''}${figure(level, { act, on, steps: fresh ? toneSteps(list, workOf, limits) : null, says: Object.keys(sum).map((m) => `${MUSCLE[m]} ${WORDS[level[m]].toLowerCase()}`).join(', ') })}
   ${on ? `<div data-key="${on}"><div class="m-head">${dot(level[on])}<b class="grow">${MUSCLE[on]}</b><button class="round" data-act="${act}:${on}" aria-label="Lukk ${MUSCLE[on].toLowerCase()}">${line(D.close, 16)}</button></div>${setsFrom(list, workOf, on).map((x) => `<div class="spread m-from"><span>${esc(exercise(x.id).name)}</span><span>${x.sets} sett</span></div>`).join('')}</div>` : `<div class="m-key" data-key="alle">${[1, 2, 3].map((t) => `<span>${dot(t)}${WORDS[t]}</span>`).join('')}</div>`}</div>`;
 }
 /** Musklene økten trente. @param {import('../calc.js').Workout} w */
-export const trained = (w) => (w.exercises.some((e) => workOf(e.id).main.length) ? card('', w.exercises, 'muscle-on', S.muscleOn, SESSION) : '');
+export const trained = (w) => (w.exercises.some((e) => workOf(e.id).main.length) ? card('', w.exercises, 'muscle-on', S.muscleOn, SESSION, S.lit === w.id) : '');
 const LOW = ['sete', 'innside', 'forside', 'bakside', 'legger'];
 /** Et utsnitt av kroppen der økten traff mest: forfra eller bakfra, øverst eller nederst. Tom når musklene ikke er kjent. @param {import('../calc.js').Workout} w */
 export function crop(w) {

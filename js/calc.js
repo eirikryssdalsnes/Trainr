@@ -93,6 +93,12 @@ export function muscleSets(list, workOf, out = {}) {
   for (const e of list) { const n = working(e.sets).length, { main, help } = workOf(e.id); if (!n) continue; for (const m of main) out[m] = (out[m] || 0) + n; for (const m of help) out[m] = (out[m] || 0) + n / 2; }
   return out;
 }
+/** Det hver øvelse la til i figuren, i rekkefølgen de ble gjort: musklene som fikk en ny farge. Øvelser som ikke endret noe, er ikke med. @param {Workout['exercises']} list @param {(id:string) => Work} workOf @param {number[]} limits @returns {Record<string, number>[]} */
+export function toneSteps(list, workOf, limits) {
+  /** @type {Record<string, number>} */ const sum = {};
+  /** @type {Record<string, number>} */ const was = {};
+  return list.map((e) => { muscleSets([e], workOf, sum); const step = Object.fromEntries(Object.entries(sum).map(([m, n]) => /** @type {[string, number]} */ ([m, tone(n, limits)])).filter(([m, t]) => was[m] !== t)); Object.assign(was, step); return step; }).filter((s) => Object.keys(s).length);
+}
 /** Øvelsene som ga settene til én muskel. En øvelse som er gjort to ganger, slås sammen. @param {Workout['exercises']} list @param {(id:string) => Work} workOf @param {string} muscle */
 export function setsFrom(list, workOf, muscle) {
   /** @type {Map<string, {id:string, sets:number, counts:number}>} */ const out = new Map();
