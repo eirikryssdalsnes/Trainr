@@ -12,6 +12,9 @@ MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','ko
      **dict.fromkeys(('smithboy','hack'),('forside,sete','innside')),**dict.fromkeys(('setekabel','abduksjon'),('sete','')),'legextension':('forside',''),**dict.fromkeys(('legcurl','legcurlsitt'),('bakside','')),'adduksjon':('innside',''),
      **dict.fromkeys(('skulder','militar','skuldermaskin','arnold'),('fremreskulder,sideskulder','triceps,ovrerygg')),**dict.fromkeys(('sidehev','sidehevkabel'),('sideskulder','fremreskulder,ovrerygg')),'fronthev':('fremreskulder','sideskulder'),
      **dict.fromkeys(('omvendtkabel','omvendtmanual','omvendtmaskin','facepull'),('bakreskulder','ovrerygg')),'opptrekk':('sideskulder,ovrerygg','fremreskulder,biceps'),
+     # armer.py
+     **dict.fromkeys(('sittcurl','curl','stangcurl','kabelcurl','skracurl','scottcurl','konsentrasjon'),('biceps','')),**dict.fromkeys(('hammer','hammerkabel'),('biceps','underarm')),'omvendtcurl':('underarm','biceps'),'handledd':('underarm',''),
+     **dict.fromkeys(('triceps','tricepsmanual','tricepskabel','fransk','kickback'),('triceps','')),'smalbenk':('bryst,triceps','fremreskulder'),'benkdips':('triceps','fremreskulder'),
      **dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
 sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
 import os; os.makedirs(UTM,exist_ok=True); NB=30; RP=int(RESA)
@@ -27,6 +30,10 @@ KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'
      'abduksjon':(138,20,1.8,(0,-.18,.66)),'adduksjon':(-16,24,1.9,(0,-.06,.70)),'tahevsitt':(118,5,1.3,(0,-.41,.42)),'tahevpress':(-98,4,1.4,(0,-.58,1.02)),
      'skulder':(-22,20,2.0,(0,-.03,.79)),'arnold':(-22,20,2.0,(0,-.03,.79)),'militar':(-22,15,2.4,(0,0,1.07)),'skuldermaskin':(-26,18,2.12,(0,.05,.80)),
      'sidehev':(-22,27,2.0,(0,0,.86)),'sidehevkabel':(20,20,2.16,(-.22,-.03,.88)),'fronthev':(-30,23,1.88,(.12,-.19,.86)),'omvendtkabel':(162,20,2.48,(.13,-.39,.95)),'omvendtmanual':(158,36,1.8,(0,0,.68)),'omvendtmaskin':(148,18,2.1,(0,-.25,.80)),'facepull':(148,6,2.3,(0,-.43,.95)),'opptrekk':(-28,25,2.05,(0,0,.86)),
+     # armer.py
+     'hammer':(-38,10,1.75,(0,-.05,.66)),'sittcurl':(-38,10,1.75,(0,-.05,.66)),'curl':(-25,8,1.95,(0,0,.88)),'stangcurl':(-24,8,2.0,(0,0,.88)),'omvendtcurl':(-32,12,2.0,(0,0,.88)),'kabelcurl':(-50,10,2.15,(0,-.42,.94)),'hammerkabel':(-48,10,2.15,(0,-.44,.94)),
+     'skracurl':(-42,14,1.85,(0,.05,.66)),'scottcurl':(-26,24,1.85,(.02,-.14,.64)),'konsentrasjon':(24,12,1.6,(0,-.15,.58)),'handledd':(-32,30,1.05,(0,-.40,.56)),
+     'triceps':(128,10,2.3,(0,-.40,1.0)),'tricepskabel':(-60,8,2.4,(0,.20,1.02)),'tricepsmanual':(-66,10,1.9,(0,.0,.80)),'fransk':(-38,28,1.95,(-.03,.14,.66)),'smalbenk':(-38,28,2.1,(0,.10,.66)),'kickback':(-76,30,1.75,(0,.02,.62)),'benkdips':(-134,18,1.65,(0,-.12,.60)),
      'pushup':(-35,4,1.45,(0,.06,.30)),'diamant':(-35,4,1.45,(0,.06,.30)),'dips':(-55,8,2.1,(0,.02,.93))}[OV]
 if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
 VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
@@ -143,7 +150,7 @@ def beinpress(u):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
         BYGD['pl']=d
     for q,l in BYGD['pl']: q.location=PL+l
-exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read()); exec(open('skuldre.py').read())
+exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read()); exec(open('skuldre.py').read()); exec(open('armer.py').read())
 NAVN={'skulder':'skulderpress'}   # øvelser der funksjonen heter noe annet enn id-en
 ALLE=range(NB) if BI=='alle' else [int(x) for x in BI.split(',')]
 for i in ALLE:
