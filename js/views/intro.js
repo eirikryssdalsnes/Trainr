@@ -3,7 +3,7 @@ import { S } from '../state.js';
 import { getStatus } from '../sync/sync.js';
 import { FILM, STEPS, days } from '../intro.js';
 import { I } from '../data/icons.js';
-import { look } from './exercise.js';
+import { look, lookWords } from './exercise.js';
 import { D, fig, line, logo, num, pic, stack } from './ui.js';
 
 /** @typedef {NonNullable<typeof S.intro>} Intro */
@@ -42,7 +42,7 @@ function part(t, i) {
   if (i === 2) return { art: calendar(t), title: 'Alt i én kalender', text: 'Trykk på en dag for å se økten.', main: next() };
   if (i === 3) return { art: plan(t), title: 'Planlegg uka', text: ['Planen ligger under «Uke» i Kalender. Trykk på pluss for å legge inn en økt.', 'Trykk på løpeturen når den er gjort.', 'I appen kommer haken av seg selv. En planlagt økt flyttes ved å holde den inne og dra.'][t.plan], main: next() };
   if (i === 4) return { art: graph(), title: 'Følg framgangen', text: 'Tallene er justert for bakker, varme og puls, så du ser den egentlige formen din.', main: next() };
-  if (i === FILM) return { art: `<div class="card trained">${look('benk')}</div>`, title: 'Usikker på en øvelse?', text: 'Under «Mer» i en økt ser du hvordan den gjøres, og hvilke muskler den trener.', main: next() };
+  if (i === FILM) return { art: `<div class="card trained"><div class="looks">${lookWords([['film', 'Bevegelse'], ['muskler', 'Muskler']], S.look === 'film' ? 'film' : 'muskler')}${look('benk')}</div></div>`, title: 'Usikker på en øvelse?', text: 'Under «Mer» i en økt ser du hvordan den gjøres, og hvilke muskler den trener.', main: next() };
   const on = getStatus().signedIn, has = S.server || S.link || S.brand;
   return { art: watch(), title: 'Koble til klokka', text: on ? (has ? 'Du kan bytte klokke under Bruker.' : 'Da kommer økter og søvn av seg selv.') : 'Lag en bruker, så kommer økter og søvn av seg selv.', main: on && has ? '<button class="main b52" data-act="intro-close">Kom i gang</button>' : `<button class="main b52" data-act="${on ? 'intro-watch' : 'intro-signup'}">${on ? 'Velg klokke' : 'Registrer deg'}</button><button class="no-btn" data-act="intro-later">Ikke nå</button>` };
 }

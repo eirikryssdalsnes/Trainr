@@ -75,9 +75,8 @@ h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.6px; } .alone { marg
 /* Utvikling */
 .dev { gap: 14px; overflow-x: hidden; touch-action: pan-y; } .dev .alone { margin-bottom: 0; } .dev-body { display: flex; flex-direction: column; gap: 14px; } .dev-body.tight { gap: 12px; }
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--s1); border-radius: 25px; padding: 3px; } .seg button { min-height: 44px; border-radius: 22px; font-weight: 600; font-size: 15px; color: var(--fg2); } .seg .on { background: var(--s3); color: var(--fg); }
-.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: none; } .chips.bleed { margin: 0 -16px; padding: 0 16px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: none; } 
 .chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; font-weight: 500; background: var(--s1); color: var(--fg2); } .chip.on { background: var(--ac); color: var(--on); }
-.stats3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 4px; } .stats3 span { font-size: 14px; } .stats3 b { display: block; font-size: 24px; font-weight: 500; white-space: nowrap; } .stats3 small { font-size: 14px; } .stats3 em { font-style: normal; font-size: 13px; color: var(--fg3); }
 .metric { display: flex; gap: 16px; } .metric button { min-height: 44px; font-weight: 600; color: var(--fg3); } .metric .on { color: var(--fg); } .delta { font-weight: 500; }
 .chart { margin-top: 6px; } .axis { font-size: 13px; color: var(--fg3); padding-top: 4px; min-height: 21px; } .chart-empty { height: 171px; display: grid; place-items: center; color: var(--fg3); }
 .periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; } .periods button { min-height: 44px; border-radius: 22px; font-size: 14px; font-weight: 600; color: var(--fg2); } .periods .on { background: var(--s3); color: var(--fg); }
@@ -127,14 +126,13 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .sheet label { font-size: 14px; color: var(--fg2); } .sheet input { display: block; width: 100%; height: 50px; border-radius: 14px; background: var(--s2); color: var(--fg); font-size: 17px; padding: 0 16px; margin-top: 6px; } .sheet .main { margin-top: 4px; } .sheet .danger { min-height: 44px; }
 .ask { width: 100%; background: var(--s2); border-radius: 30px; padding: 22px 18px 18px; display: flex; flex-direction: column; gap: 10px; text-align: center; } .ask-t { font-size: 20px; font-weight: 700; padding-bottom: 8px; } .no-btn { min-height: 52px; border-radius: 26px; background: var(--s3); font-weight: 600; }
 .error { position: absolute; top: max(8px, var(--top)); left: 16px; right: 16px; padding: 12px 16px; border-radius: 22px; background: var(--s3); color: var(--bad); font-weight: 600; text-align: center; }
-.stats3 span, .stats3 em { display: block; } .stats3 em { min-height: 17px; }
 .stepper input.long { font-size: 19px; }
 @media (max-width: 389px) { .stepper input.long { font-size: 17px; } }
 @media (max-width: 359px) { .set-in { grid-template-columns: 1fr; } .set .now { font-size: 14px; } }
 
 /* Hovedfargen */
 .link, .ex-line > svg, .ex-top > svg, .sq, .day-head .round, .now:not(.sel) .num,
-.stats3 div:first-child b, .delta, .pill, .txt:not(.dim2), .add-ex, nav .on { color: var(--ac); }
+.delta, .pill, .txt:not(.dim2), .add-ex, nav .on { color: var(--ac); }
 /* Bruker */
 .me { position: relative; overflow: visible; } .me::after { content: ''; position: absolute; inset: -4px; } .me img, .avatars img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .sheet p { margin: 0; color: var(--fg2); } .sheet form { display: flex; flex-direction: column; gap: 14px; } .sheet .form-error { color: var(--bad); font-size: 14px; } .form-error:empty { display: none; }
@@ -365,3 +363,10 @@ i.tm { font-style: normal; white-space: nowrap; } i.tm small { font-size: max(14
 .i-par div:nth-child(2) { transform: translateX(-50%); } @keyframes parade { from { transform: none; } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: no-preference) { .i-par div { animation: parade 38s linear -3s infinite; } .i-par div:nth-child(2) { animation-duration: 50s; animation-delay: -7s; animation-direction: reverse; } .i-par div:nth-child(3) { animation-duration: 31s; animation-delay: -5s; } .under .i-par div { animation-play-state: paused; } }
 @media (max-height: 739px) { .i-par div:nth-child(3) { display: none; } } @media (max-height: 599px) { .i-par div:nth-child(2) { display: none; } .i-hello .i-app span { width: 96px; height: 96px; } }
+
+/* Styrke: musklene siste sju dager, og siste resultat for hver øvelse. Resultatene øverst på øvelsessiden */
+button.ex-line { width: 100%; text-align: left; } .wk7 .body svg { height: 200px; } .wk7 .body { gap: 28px; }
+.pr-list { padding: 2px 16px; } .pr-list .ex-line { min-height: 65px; padding: 8px 0; } .pr-list .ex-line + .ex-line, .pr-list .txt { border-top: 1px solid var(--s2); } .pr-list .txt { width: 100%; } .pr-list b { display: block; } .pr-v { flex: none; max-width: 48%; text-align: right; } .pr-v .s14 { color: var(--fg2); }
+.pr-h { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; margin: -4px 0 -6px; } .pr-h h2 { flex: 1; font-size: 20px; } .dot.m0 { background: var(--m0); }
+.pr-now { border-radius: 22px; padding: 16px; background: var(--card); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pr-now span { display: block; overflow-wrap: anywhere; } .pr-now b { display: block; font-size: 40px; line-height: 1.2; font-weight: 500; white-space: nowrap; } .pr-now small { font-size: 18px; margin-left: 4px; } .pr-one { grid-template-columns: 1fr; } .pr-d { margin-top: 2px; font-size: 14px; color: var(--sub); } .pr-l { font-size: 15px; color: var(--sub); }
+.pr-g h2 { font-size: 18px; } .pr-g .spread:first-child { min-height: 26px; } .pr-t { fill: var(--fg2); font-size: 13px; } .pr-t.now { fill: var(--fg); font-weight: 600; } .reading .pr-t { visibility: hidden; } .pr-now i { font-style: normal; } @media (max-width: 359px) { .pr-now b { font-size: 34px; } .page > .look-w { font-size: 18px; gap: 16px; } .pr-g.reading h2 { display: none; } .pr-g.reading .spread:first-child { justify-content: flex-end; } }

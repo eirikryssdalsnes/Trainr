@@ -3,7 +3,7 @@ import { hasSpeed as speedy } from '../supabase/functions/garmin/map.js';
 import { gather, pairsIn } from './superset.js';
 
 // Beregninger. Alt her er dekket av tester.
-/** warm: oppvarming, som ikke teller i volum, 1RM eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
+/** warm: oppvarming, som ikke teller i framgang eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
 /** En økt i ukeplanen. detail er fritekst, som «6 km rolig». @typedef {{id:string, date:string, type:'styrke'|'lop'|'annet', templateId:string|null, name:string, detail?:string}} Planned */
 /** pair: likt tall på de to øvelsene i et supersett. @typedef {{id:string, sets:DoneSet[], pair?:number}} DoneExercise */
 /**
@@ -35,14 +35,8 @@ import { gather, pairsIn } from './superset.js';
 
 /** Settene som teller. @template {{warm?:boolean}} T @param {T[]} sets @returns {T[]} */
 export const working = (sets) => sets.filter((s) => !s.warm);
-/** Sum av kg × reps. @param {DoneSet[]} sets */
-export const setsVolume = (sets) => working(sets).reduce((a, s) => a + s.kg * s.reps, 0);
-/** Beregnet 1RM etter Epley. @param {number} kg @param {number} reps */
+/** Beregnet 1RM etter Epley. Brukes bare til å sammenligne sett, og vises aldri. @param {number} kg @param {number} reps */
 export const epley = (kg, reps) => (reps > 0 ? kg * (1 + reps / 30) : 0);
-/** Med flere reps enn dette bommer formelen for mye. */
-export const RM_REPS = 10;
-/** Høyeste beregnede 1RM blant settene med høyst ti reps. 0 når det ikke er noen. @param {DoneSet[]} sets */
-export const bestOneRm = (sets) => working(sets).filter((s) => s.reps <= RM_REPS).reduce((a, s) => Math.max(a, epley(s.kg, s.reps)), 0);
 
 /** Eldst først. Samme dag: rekkefølgen de ble startet eller lagt inn. @param {Workout} a @param {Workout} b */
 export const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start ?? a.createdAt) - (b.start ?? b.createdAt));
@@ -77,8 +71,24 @@ export function weightRecord(log, id, date, kg, today, own) {
 /** Resultat per økt for én øvelse, eldst først. @param {Workout[]} log @param {string} exerciseId */
 export const history = (log, exerciseId) => log.flatMap((w) => {
   const sets = working(w.exercises.find((x) => x.id === exerciseId)?.sets ?? []);
-  return sets.length ? [{ date: w.date, sets, kg: Math.max(...sets.map((s) => s.kg)), rm: bestOneRm(sets), vol: setsVolume(sets) }] : [];
+  return sets.length ? [{ date: w.date, sets, kg: Math.max(...sets.map((s) => s.kg)) }] : [];
 });
+
+/** Siste gang hver øvelse ble gjort, nyeste først. @param {Workout[]} log sortert @returns {{id:string, date:string, sets:DoneSet[]}[]} */
+export function lastResults(log) {
+  /** @type {Map<string, {id:string, date:string, sets:DoneSet[]}>} */ const m = new Map();
+  for (let i = log.length - 1; i >= 0; i--) for (const e of log[i].exercises) { const sets = working(e.sets); if (sets.length && !m.has(e.id)) m.set(e.id, { id: e.id, date: log[i].date, sets }); }
+  return [...m.values()];
+}
+/** @typedef {{date:string, set:DoneSet}} Mark */
+/** Det beste settet i hver økt, og det beste av alle. Med vekt teller det tyngste, og flest reps når vekten er lik. Ellers teller reps eller sekunder. Kroppsvekt med ekstra kg følger vekten når den ble brukt sist.
+ * @param {{date:string, sets:DoneSet[]}[]} H fra history @param {'body'|'time'} [kind] @returns {{heavy:boolean, best:Mark|null, marks:Mark[]}} */
+export function progressOf(H, kind) {
+  const last = H[H.length - 1], heavy = !kind || (kind === 'body' && !!last?.sets.some((s) => s.kg > 0));
+  const beats = (/** @type {DoneSet} */ a, /** @type {DoneSet} */ b) => (heavy ? a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps) : a.reps > b.reps);
+  const marks = H.map((h) => ({ date: h.date, set: h.sets.reduce((a, s) => (beats(s, a) ? s : a)) })).filter((x) => !kind || !heavy || x.set.kg > 0);
+  return { heavy, marks, best: marks.reduce((/** @type {Mark|null} */ a, x) => (!a || beats(x.set, a.set) ? x : a), null) };
+}
 
 /** Antall, tid og løpte km. @param {Workout[]} list */
 export const totals = (list) => ({

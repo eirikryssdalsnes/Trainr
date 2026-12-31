@@ -1,12 +1,13 @@
 // Muskelfiguren, siden for én øvelse, og skjemaet for egne øvelser.
 import { S, isFavorite, lockedKind, validMake } from '../state.js';
-import { SESSION, WEEK, history, muscleSets, setsFrom, tone, toneSteps } from '../calc.js';
-import { addDays, longDate } from '../dates.js';
+import { SESSION, history, muscleSets, setsFrom, tone, toneSteps } from '../calc.js';
+import { longDate } from '../dates.js';
 import { BACK, FRONT, OUTLINE } from '../data/body.js';
 import { MUSCLE } from '../data/muscles.js';
 import { exercise, workOf } from '../data/program.js';
 import { FILMS } from '../data/film.js';
 import { STEPS } from '../data/how.js';
+import { result } from './strength.js';
 import { D, STAR, esc, line, round, setsText } from './ui.js';
 
 /** Når øvelse nummer i lyser opp. Siden får gli inn først, og alt er ferdig etter under tre sekunder, også i lange økter. @param {number} i @param {number} n */
@@ -25,7 +26,7 @@ function side(part, level, label, { act, on, all, steps }) {
 export const figure = (level, o = {}) => `<div class="body"${o.says ? ` role="group" aria-label="${esc(o.says)}"` : ''}>${side(FRONT, level, 'Kroppen forfra', o)}${side(BACK, level, 'Kroppen bakfra', o)}</div>`;
 /** «Bryst, fremre skulder». @param {string[]} l */
 const names = (l) => l.map((m, i) => (i ? MUSCLE[m].toLowerCase() : MUSCLE[m])).join(', ');
-const dot = (/** @type {number} */ n) => `<i class="dot m${n}"></i>`;
+export const dot = (/** @type {number} */ n) => `<i class="dot m${n}"></i>`;
 /** @param {{main:string[], help:string[]}} w */
 const roles = (w) => Object.fromEntries([...w.help.map((m) => [m, 2]), ...w.main.map((m) => [m, 3])]);
 
@@ -47,27 +48,30 @@ export function crop(w) {
   const back = of((k) => k in BACK && !(k in FRONT)) > of((k) => k in FRONT && !(k in BACK)), low = of((k) => LOW.includes(k)) > of((k) => !LOW.includes(k));
   return `<span class="crop amt${low ? ' low' : ''}" aria-hidden="true">${side(back ? BACK : FRONT, level, '', {})}</span>`;
 }
-/** Musklene som er trent de siste sju dagene. Ikke kalenderuka, som er tom hver mandag. */
-export const trainedWeek = () => `<h2 class="h-hist">Muskler siste 7 dager</h2>${card('', S.log.filter((w) => w.date > addDays(S.today, -7) && w.date <= S.today).flatMap((w) => w.exercises), 'muscle-week', S.muscleWeek, WEEK)}`;
 
+/** Ordene som bytter mellom resultatene, filmen og musklene. @param {[string, string][]} list @param {string} on */
+export const lookWords = (list, on) => `<div class="look-w">${list.map(([k, l]) => `<button class="${k === on ? 'on' : ''}" data-act="look:${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
 /** Filmen og musklene ligger klare ved siden av hverandre, og glir når man trykker på ordene eller sveiper. Ingenting bygges på nytt da. Uten film vises bare musklene. @param {string} id @param {string} [body] */
 export function look(id, body = figure(roles(workOf(id)))) {
   if (!FILMS[id]) return body;
-  const film = S.look === 'film', word = (/** @type {string} */ k, /** @type {string} */ l, /** @type {boolean} */ on) => `<button class="${on ? 'on' : ''}" data-act="look:${k}" aria-pressed="${on}">${l}</button>`;
-  return `<div class="looks"><div class="look-w">${word('film', 'Bevegelse', film)}${word('muskler', 'Muskler', !film)}</div>
-  <div class="look"><div class="look-t${film ? '' : ' on2'}" data-slide="${film ? 1 : 2}"><div${film ? '' : ' aria-hidden="true"'}><button class="film" data-act="film" aria-label="Spill filmen igjen"${film ? '' : ' tabindex="-1"'}><video data-key="film-${id}" data-film="${id}" poster="film/${id}.jpg?v=${FILMS[id]}" muted playsinline preload="none"></video></button></div><div${film ? ' aria-hidden="true"' : ''}>${body}</div></div></div></div>`;
+  const film = S.look === 'film';
+  return `<div class="look"><div class="look-t${film ? '' : ' on2'}" data-slide="${film ? 1 : 2}"><div${film ? '' : ' aria-hidden="true"'}><button class="film" data-act="film" aria-label="Spill filmen igjen"${film ? '' : ' tabindex="-1"'}><video data-key="film-${id}" data-film="${id}" poster="film/${id}.jpg?v=${FILMS[id]}" muted playsinline preload="none"></video></button></div><div${film ? ' aria-hidden="true"' : ''}>${body}</div></div></div>`;
 }
 
-/** Siden for én øvelse: filmen, musklene, stegene, rådet og historikken. */
+/** Siden for én øvelse: resultatene, filmen, musklene, stegene, rådet og historikken. Fra Statistikk åpnes den med resultatene. */
 export function page() {
   const id = S.page; if (!id) return '';
   const x = exercise(id), w = workOf(id), fav = isFavorite(id), H = history(S.log, id).reverse(), own = !!S.settings[id]?.make, steps = STEPS[id];
+  /** @type {[string, string][]} */ const L = []; if (H.length) L.push(['resultat', 'Resultat']); if (FILMS[id]) L.push(['film', 'Bevegelse']); if (w.main.length) L.push(['muskler', 'Muskler']);
+  const at = (L.find(([k]) => k === S.look) ?? L[L.length - 1])?.[0], res = at === 'resultat';
+  const hist = H.length > (res ? 1 : 0) ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${H.slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, x.kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : '';
+  const does = steps ? `<div class="card how"><h2>Slik gjør du</h2><ol>${steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${w.tip ? `<p>${esc(w.tip)}</p>` : ''}</div>` : w.tip ? `<p class="said tip">${esc(w.tip)}</p>` : '';
   const row = (/** @type {number} */ t, /** @type {string} */ label, /** @type {string[]} */ l) => (l.length ? `<div class="m-row2">${dot(t)}<span>${label}</span><b class="grow">${names(l)}</b></div>` : '');
   return `<div class="full detail page" data-key="ex-${id}" data-back="page-close"><div class="spread">${round('page-close', 'Tilbake', D.left)}<button class="round star2${fav ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${fav}" aria-label="Favoritt">${line(STAR, 24, 1.9)}</button></div>
   <h1 class="ex-h1"><button data-act="${own ? `make:${id}` : `rename:exercise:${id}`}" aria-label="${esc(x.name)}. Trykk for å endre navnet">${esc(x.name)}</button></h1>
-  ${w.main.length ? `<div class="card trained">${look(id)}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
-  ${steps ? `<div class="card how"><h2>Slik gjør du</h2><ol>${steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${w.tip ? `<p>${esc(w.tip)}</p>` : ''}</div>` : w.tip ? `<p class="said tip">${esc(w.tip)}</p>` : ''}
-  ${H.length ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${H.slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, x.kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : ''}
+  ${L.length > 1 ? lookWords(L, at ?? '') : ''}
+  ${res ? result(id) : w.main.length ? `<div class="card trained" data-key="look">${look(id)}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
+  ${res ? hist + does : does + hist}
   <button class="wide" data-act="${own ? `make:${id}` : `rename:exercise:${id}`}">${own ? 'Rediger øvelsen' : 'Endre navn'}</button></div>`;
 }
 
