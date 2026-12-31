@@ -1,5 +1,5 @@
 // Utvalg og snitt av helsedata. Alt her er dekket av tester. Mangler data, er svaret null.
-import { addDays, addMonths, daysBetween, daysInMonth, parts, weekStart } from './dates.js';
+import { addDays, addMonths, daysBetween, daysInMonth, parts } from './dates.js';
 /** @typedef {'sleep_s'|'deep_s'|'light_s'|'rem_s'|'awake_s'|'sleep_score'|'resting_hr'|'hrv'|'vo2max'|'steps'} Key */
 /** Hvordan klokka vurderte delene av natta, se sleepParts i map.js. Finnes bare fra Garmin. @typedef {Partial<Record<'len'|'deep'|'rem'|'awake'|'calm'|'stress', string>>} Parts */
 /** @typedef {{date:string, sleep_parts?:Parts|null} & Record<Key, number|null>} Day */
@@ -23,16 +23,15 @@ export function trusted(rows) {
 }
 /** Siste dag som er ferdig målt. @param {Key} key @param {string} today */
 export const lastWhole = (key, today) => (key === 'steps' ? addDays(today, -1) : today);
-/** Periodene som kan velges. Søvn vises som en liste, og har lengre perioder. @param {Key} key @returns {[number, string][]} */
-export const periodsOf = (key) => (key === 'sleep_s' ? [[28, '4 uker'], [91, '3 mnd'], [365, '1 år']] : [[7, '1 uke'], [30, '1 mnd'], [365, '1 år']]);
-/** Perioden delt opp til en graf: dag for dag i opptil 30 dager, uke for uke i 13 uker, eller måned for måned i 12 måneder. v er snittet per dag.
- * Skrittene i dag er ikke ferdig talt, så dagen teller ikke i snitt, men vises for seg. @param {Day[]} rows @param {Key} key @param {string} today @param {number} days 7, 28, 30, 91 eller 365 @returns {{from:string, to:string, v:number|null}[]} */
+/** Periodene som kan velges, like for alle målingene. Trening går saktere og har 3 mnd, 6 mnd og 1 år. @type {[number, string][]} */
+export const PERIODS = [[7, '1 uke'], [30, '1 mnd'], [365, '1 år']];
+/** Perioden delt opp til en graf: dag for dag i opptil 30 dager, eller måned for måned i 12 måneder. v er snittet per dag.
+ * Skrittene i dag er ikke ferdig talt, så dagen teller ikke i snitt, men vises for seg. @param {Day[]} rows @param {Key} key @param {string} today @param {number} days 7, 30 eller 365 @returns {{from:string, to:string, v:number|null}[]} */
 export function spans(rows, key, today, days) {
   const m = new Map(rows.map((r) => [r.date, r[key] ?? null]));
   const last = lastWhole(key, today);
   if (days <= 30) return Array.from({ length: days }, (_, i) => { const d = addDays(today, i - days + 1); return { from: d, to: d, v: m.get(d) ?? null }; });
   const of = (/** @type {string} */ from, /** @type {string} */ to) => { /** @type {(number|null)[]} */ const l = []; for (let d = from; d <= to && d <= last; d = addDays(d, 1)) l.push(m.get(d) ?? null); return { from, to, v: mean(l) }; };
-  if (days === 91) return Array.from({ length: 13 }, (_, i) => { const d = addDays(weekStart(today), 7 * (i - 12)); return of(d, addDays(d, 6)); });
   return Array.from({ length: 12 }, (_, i) => { const ym = addMonths(today.slice(0, 7), i - 11), { y, m: mm } = parts(ym + '-01'); return of(ym + '-01', `${ym}-${daysInMonth(y, mm)}`); });
 }
 

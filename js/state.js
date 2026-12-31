@@ -4,7 +4,7 @@ import { asTemplate, byTime, ownNow, previous, trimPlan, weightRecord, working, 
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
-import { periodsOf, spans, trusted } from './health.js';
+import { PERIODS, spans, trusted } from './health.js';
 import { clashes, current, heavyLegs, insight, legText } from './insight.js';
 import { EXERCISES, exercise, mostlyLegs, oppositeGroup, useMine } from './data/program.js';
 import { gather, join, kept, mark, pairOf, partnerOf, shift, tidy, turn } from './superset.js';
@@ -40,7 +40,7 @@ export const S = {
   dev: 'styrke', /** Hvilken vei Statistikk bladde sist. */ devDir: 0,
   /** Alle øvelsene i Styrke, ikke bare de siste. */ allLifts: false, period: 91, runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
-  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'resting_hr'|'hrv'|null} */ vital: null, vitalPeriod: 28,
+  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'resting_hr'|'hrv'|null} */ vital: null, vitalPeriod: 30,
   /** Natta som er åpnet i lista over søvn. @type {string|null} */ night: null,
   /** Hvilken vei kalenderen bladde sist. */ monthDir: 0,
   /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
@@ -607,7 +607,7 @@ export const formOf = () => { if (cached?.log !== S.log) cached = { log: S.log, 
 /** @type {{log:Workout[], health:typeof S.health, list:import('./vo2.js').Estimate[]}|null} */ let vo2 = null;
 /** Vårt eget estimat på VO2-maks etter hver tur. */
 /** Åpner en måling fra Helse, med den korteste perioden som har nok å vise. @param {NonNullable<typeof S.vital>} k */
-export const openVital = (k) => { const R = trusted(S.health?.rows ?? []), L = periodsOf(k).map((p) => p[0]), n = L.find((d) => spans(R, k, S.today, d).filter((p) => p.v !== null).length > 2); set({ vital: k, night: null, vitalPeriod: n ?? L[0] }); };
+export const openVital = (k) => { const R = trusted(S.health?.rows ?? []), L = PERIODS.map((p) => p[0]), n = L.find((d) => spans(R, k, S.today, d).filter((p) => p.v !== null).length > 2); set({ vital: k, night: null, vitalPeriod: n ?? L[0] }); };
 export const vo2Of = () => { if (vo2?.log !== S.log || vo2.health !== S.health) vo2 = { log: S.log, health: S.health, list: estimates(S.log, trusted(S.health?.rows ?? []), formOf()) }; return vo2.list; };
 export const vo2Now = (/** @type {string} */ date) => capacityAt(vo2Of(), date);
 export const fiveNow = () => fiveK(vo2Of(), S.today);
