@@ -86,3 +86,14 @@ test('skritt, og null når de mangler', () => {
   const r = dailyRows({ days: [{ calendarDate: '2026-12-01', movement: { steps: { goal: 10000, value: 8476 } } }, { calendarDate: '2026-12-02', heartRate: { restingValue: 50 }, movement: { steps: { goal: 10000 } } }] });
   assert.deepEqual(r.map((x) => x.steps), [8476, null]);
 });
+
+test('økter med øvelser og sett er styrke, andre idretter er ikke det', () => {
+  for (const k of ['strength_training', 'functional_training', 'circuit_training', 'crossfit', 'core', 'weightlifting', 'powerlifting']) assert.equal(typeOf(k), 'styrke', k);
+  for (const k of ['tennis_v2', 'paddelball', 'squash', 'hiking', 'cross_country_skiing', 'hiit', 'yoga', 'cross_trainer', 'score', 'other', undefined]) assert.equal(typeOf(k), 'annet', String(k));
+  for (const k of ['running', 'treadmill_running', 'trail_running']) assert.equal(typeOf(k), 'lop', k);
+});
+test('en klokkeøkt som har fått øvelser i appen, røres ikke og slås ikke sammen med en annen økt', () => {
+  const g = gym(77, '2026-12-01 08:00:00'), w = { ...toWorkout(g, 1), exercises: [{ id: 'benk', sets: [{ kg: 80, reps: 8 }] }] };
+  assert.deepEqual(planWorkouts([g], [w], 9), []); assert.deepEqual(planWorkouts([g], [w, man('m')], 9), []);
+  assert.deepEqual(planWorkouts([act(78, '2026-12-01 12:00:00', { activityType: { typeKey: 'hiit' } })].slice(0, 1), [{ ...toWorkout(act(78, '2026-12-01 12:00:00', { activityType: { typeKey: 'hiit' } }), 1), type: 'styrke', exercises: w.exercises }], 9), []);
+});

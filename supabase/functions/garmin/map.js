@@ -29,7 +29,9 @@ export function dailyRows({ days = [], sleep = [], hrv = [], vo2 = [] }) {
 /** Fast id per aktivitet, så ingenting lagres dobbelt. */
 export const recordId = (activityId) => { const h = BigInt(activityId).toString(16).padStart(20, '0').slice(-20); return `9a7c0de0-${h.slice(0, 4)}-4${h.slice(5, 8)}-8${h.slice(4, 5)}00-${h.slice(8, 20)}`; };
 const utc = (s) => Date.parse(String(s).replace(' ', 'T').slice(0, 19) + 'Z');
-export const typeOf = (key = '') => (key.includes('running') ? 'lop' : key === 'strength_training' ? 'styrke' : 'annet');
+/** Økter med øvelser og sett: styrke, sirkeltrening, crossfit, kjernetrening og lignende. */
+const LIFTING = /strength|weight_?lift|powerlift|bodybuild|functional|circuit|cross_?fit|calisthenic|^core(_|$)/;
+export const typeOf = (key = '') => (key.includes('running') ? 'lop' : LIFTING.test(key) ? 'styrke' : 'annet');
 
 /** Det Garmin har regnet ut om økten: høydemeter, belastning, kadens, treningseffekt og sekunder i pulssone 1–5. Mangler noe, er feltet borte. */
 export function metrics(a) {
@@ -109,7 +111,8 @@ export function planWorkouts(activities, existing, now) {
     const g = toWorkout(a, now); if (!g) continue;
     const old = byId.get(g.id); if (taken.has(g.garminActivityId)) continue;
     if (old?.deletedAt && !old.mergedInto) continue; // slettet i appen
-    const m = g.type === 'styrke' ? manualMatch(g, [...byId.values()]) : null;
+    // Har klokkeøkten fått øvelser i appen, er den ferdig, og slås ikke sammen med en annen.
+    const m = g.type === 'styrke' && !old?.exercises?.length ? manualMatch(g, [...byId.values()]) : null;
     if (m && (!old?.mergedInto || old.mergedInto === m.id)) {
       // Sett og vekt fra appen gjelder, puls og varighet fra Garmin.
       const merged = { ...m, durationSec: g.durationSec, start: m.start ?? g.start, localStart: g.localStart, garminActivityId: g.garminActivityId, avgHr: g.avgHr, maxHr: g.maxHr, gm: g.gm, updatedAt: now };

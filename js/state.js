@@ -81,6 +81,7 @@ export const S = {
   picking: false, query: '', muscle: 'Favoritter',
   /** Bare det Eirik har endret. Resten følger lista i program.js. @type {Record<string, boolean>} */ favorites: {},
   adding: false,
+  /** Økten fra klokka som skal få øvelser. @type {string|null} */ addTo: null,
   /** @type {Form|null} */ form: null,
   /** @type {Ask|null} */ ask: null,
   /** @type {(import('./account.js').Profile & {id:string})|null} */ profile: null,
@@ -304,6 +305,15 @@ export function addStrength(templateId) {
   if (t) S.picking = false; else openPicker();
   keep('draft'); draw();
 }
+/** Øvelser på en økt som alt finnes, som en styrkeøkt fra klokka. Har man faste økter, kan en av dem velges. @param {string} id */
+export const openFill = (id) => (activeTemplates().length ? set({ adding: true, addTo: id }) : fillWorkout(id, null));
+/** @param {string} id @param {string|null} templateId */
+export function fillWorkout(id, templateId) {
+  const t = templateById(templateId); S.adding = false; S.addTo = null; S.form = null;
+  editStrength(id); const d = S.draft; if (!d) return draw();
+  if (t) { d.name = t.name; d.templateId = t.id; d.dirty = true; d.exercises = mark(t.exercises.map((x) => prepare(x, d.date, true, t.plan?.[x])), t.pairs); } else openPicker();
+  keep('draft'); draw();
+}
 /** @param {'lop'|'annet'} type */
 export const addCardio = (type) => set({ adding: false, form: { id: null, type, date: S.day, name: type === 'lop' ? 'Løpetur' : 'Ski', km: '', min: '', sec: '' } });
 /** @param {string} id */
@@ -312,6 +322,11 @@ export function editWorkout(id) {
   if (!w) return;
   const minutes = Math.max(1, Math.round(w.durationSec / 60));
   if (w.type !== 'styrke') return set({ form: { id, type: w.type, date: w.date, name: titleOf(w), km: w.km ? String(w.km).replace('.', ',') : '', ...(w.type === 'lop' ? { min: String(Math.floor(w.durationSec / 60)), sec: String(Math.round(w.durationSec) % 60).padStart(2, '0') } : { min: String(minutes), sec: '' }) } });
+  editStrength(id);
+}
+/** @param {string} id */
+function editStrength(id) {
+  const w = S.log.find((x) => x.id === id); if (!w) return; const minutes = Math.max(1, Math.round(w.durationSec / 60));
   S.draft = { editId: id, name: titleOf(w), templateId: w.templateId, date: w.date, minutes, note: w.note, open: 0, sel: null, dirty: false, exercises: w.exercises.map((e) => ({ id: e.id, ...(e.pair ? { pair: e.pair } : {}), sets: e.sets.map((s) => ({ ...s, done: true })) })) };
   S.picking = false; keep('draft'); draw();
 }
@@ -528,13 +543,15 @@ export function finish(end) {
   const b = live(); if (!b || (S.draft && !validDraft())) return;
   if (S.draft) settle(S.draft);
   const exercises = clean(b);
-  if (!exercises.length) return discard();
+  // En økt fra klokka finnes uten øvelser også.
+  const from = S.draft ? S.log.find((x) => x.id === S.draft?.editId) : null, bare = !!from && from.source !== 'manual';
+  if (!exercises.length && !bare) return discard();
   const left = b.exercises.reduce((a, e) => a + e.sets.filter((s) => !s.done && !s.warm).length, 0);
   const fn = () => {
     if (b === S.draft) {
       const d = S.draft, old = S.log.find((x) => x.id === d.editId), min = Math.max(1, Math.round(parse(d.minutes) ?? 0));
       const same = old && Math.max(1, Math.round(old.durationSec / 60)) === min;
-      return store(make({ date: d.date, ...moved(old, d.date), durationSec: same ? old.durationSec : min * 60, type: 'styrke', note: d.note?.trim() || undefined, ...named(old, d.name, 'Styrke'), templateId: d.templateId, exercises }, d.editId), 'draft');
+      return store(make({ date: d.date, ...moved(old, d.date), durationSec: same ? old.durationSec : min * 60, type: !exercises.length && old?.sport ? 'annet' : 'styrke', note: d.note?.trim() || undefined, ...named(old, d.name, 'Styrke'), templateId: exercises.length ? d.templateId : null, exercises }, d.editId), 'draft');
     }
     const n = /** @type {Session} */ (b);
     store(make({ date: n.date, start: n.start, durationSec: Math.max(1, Math.round(((end ?? Date.now()) - n.start) / 1000)), type: 'styrke', note: n.note?.trim() || undefined, name: n.name, templateId: n.templateId, exercises }), 'session');
