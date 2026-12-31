@@ -21,13 +21,13 @@ test('beste siden sist: bare når det er lenge siden', () => {
   const log = [w('a', '2026-08-01', [s(100, 5)]), ...['2026-10-01', '2026-10-08', '2026-10-15'].map((d, i) => w('l' + i, d, [s(80, 5)])), w('z', '2026-12-01', [s(100, 5)])];
   assert.equal(say(log), 'Ditt beste sett i knebøy siden 1. august: 100 kg × 5.');
 });
-test('løpetur: bare når bakker og varme kostet noe, eller pulsen skilte seg klart ut', () => {
+test('løpetur: bare når bakker og varme kostet noe, og aldri en gjetning om pulsen', () => {
   const r = { id: 'r', date: '2026-07-01', type: 'lop', km: 8, durationSec: 2640, avgHr: 150, exercises: [], gm: { gap: 320, temp: 26 } }, form = (v) => ({ look: () => ({ hills: 0, warm: 0, even: 330, off: 0, ...v }) });
   assert.equal(insight(r, [r], exercise, form({ hills: 5, warm: 9 })), null);
   assert.equal(insight(r, [r], exercise, form({ hills: 12, warm: 26, even: 292 })), 'Varmen og bakkene kostet rundt 40 sekunder per km. På flat vei i 15 grader tilsvarer turen 4:52 per km.');
   assert.equal(insight(r, [r], exercise, form({ hills: 22, even: 308 })), 'Bakkene kostet rundt 20 sekunder per km. På flat vei tilsvarer turen 5:08 per km.');
-  assert.match(insight(r, [r], exercise, form({ off: 2.4 })), /^Pulsen var klart høyere/);
-  assert.equal(insight({ ...r, laps: [[1, 300, 170], [0.2, 90, 130, 1]] }, [r], exercise, form({ off: 2.4 })), null);
+  assert.equal(insight(r, [r], exercise, form({ off: 2.4 })), null);
+  assert.equal(insight({ ...r, gm: { gap: 344, temp: 0 } }, [r], exercise, form({ hills: 5, off: 2.4 })), null);
   assert.equal(insight(r, [r], exercise, null), null);
 });
 test('harde turer kjennes igjen på teksten', () => {

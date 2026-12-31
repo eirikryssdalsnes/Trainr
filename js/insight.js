@@ -37,10 +37,8 @@ function strength(w, before, info) {
 const COST = 20; // sekunder per km før bakker og varme er verdt å nevne
 /** @param {Workout} w @param {NonNullable<ReturnType<typeof import('./form.js').runForm>>} form */
 function run(w, form) {
-  const l = form.look(w), five = (/** @type {number} */ n) => Math.round(n / 5) * 5, hot = l.warm >= 5, hilly = l.hills >= 5, known = typeof w.gm?.temp === 'number';
-  // Intervaller gir høy puls og rolig snitt, så de kan ikke vurderes slik.
-  const broken = w.laps?.some((x) => x[3]) || ['VO2MAX', 'ANAEROBIC_CAPACITY', 'SPEED'].includes(w.gm?.effect ?? '');
-  if (l.off !== null && l.off > 2 && !broken) return `Pulsen var klart høyere enn vanlig for dette tempoet${known ? ', også når bakker og varme er regnet med' : ''}. Lite søvn, sykdom eller feil i pulsmålingen kan være grunnen.`;
+  const l = form.look(w), five = (/** @type {number} */ n) => Math.round(n / 5) * 5, hot = l.warm >= 5, hilly = l.hills >= 5;
+  // Høy puls nevnes ikke. Bakker og varme er alt trukket fra, så det som er igjen, har ingen grunn appen kjenner.
   if (l.hills + l.warm < COST) return null;
   return `${hot && hilly ? 'Varmen og bakkene' : hot ? 'Varmen' : 'Bakkene'} kostet rundt ${five(l.hills + l.warm)} sekunder per km. På flat vei${hot ? ' i 15 grader' : ''} tilsvarer turen ${pace(l.even)} per km.`;
 }
