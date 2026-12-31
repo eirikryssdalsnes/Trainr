@@ -7,12 +7,19 @@ const int = (v) => (pos(v) === null ? null : Math.round(v));
 /** Null er en ekte verdi for faser, men bare når natten er målt. */
 const phase = (v) => (typeof v === 'number' && v >= 0 ? Math.round(v) : null);
 
+/** Garmins vurdering av hver del av natta: P, F, G eller E (dårlig til svært bra), med - eller + når tallet er under eller over det Garmin anbefaler. */
+export function sleepParts(s) {
+  const c = s.sleepScores; if (!c) return null;
+  const of = (x, v) => { const q = /^(POOR|FAIR|GOOD|EXCELLENT)$/.test(x?.qualifierKey) ? x.qualifierKey[0] : null; return q && q + (typeof v !== 'number' ? '' : v < x.optimalStart ? '-' : v > x.optimalEnd ? '+' : ''); };
+  const p = Object.entries({ len: of(c.totalDuration, s.sleepTimeSeconds), deep: of(c.deepPercentage, c.deepPercentage?.value), rem: of(c.remPercentage, c.remPercentage?.value), awake: of(c.awakeCount), calm: of(c.restlessness), stress: of(c.stress) }).filter(([, v]) => v);
+  return p.length ? Object.fromEntries(p) : null;
+}
 /** Slår sammen svarene til én rad per dato. */
 export function dailyRows({ days = [], sleep = [], hrv = [], vo2 = [] }) {
   const rows = new Map();
-  const put = (date, v) => { if (!/^\d{4}-\d\d-\d\d/.test(date ?? '')) return; const k = date.slice(0, 10); rows.set(k, { ...(rows.get(k) ?? { date: k, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, resting_hr: null, hrv: null, vo2max: null, steps: null }), ...v }); };
+  const put = (date, v) => { if (!/^\d{4}-\d\d-\d\d/.test(date ?? '')) return; const k = date.slice(0, 10); rows.set(k, { ...(rows.get(k) ?? { date: k, sleep_s: null, deep_s: null, light_s: null, rem_s: null, awake_s: null, sleep_score: null, sleep_parts: null, resting_hr: null, hrv: null, vo2max: null, steps: null }), ...v }); };
   for (const d of days) put(d.calendarDate, { resting_hr: int(d.heartRate?.restingValue), steps: int(d.movement?.steps?.value) });
-  for (const s of sleep) if (pos(s.sleepTimeSeconds)) put(s.calendarDate, { sleep_s: int(s.sleepTimeSeconds), deep_s: phase(s.deepSleepSeconds), light_s: phase(s.lightSleepSeconds), rem_s: phase(s.remSleepSeconds), awake_s: phase(s.awakeSleepSeconds), sleep_score: int(s.sleepScores?.overall?.value) });
+  for (const s of sleep) if (pos(s.sleepTimeSeconds)) put(s.calendarDate, { sleep_s: int(s.sleepTimeSeconds), deep_s: phase(s.deepSleepSeconds), light_s: phase(s.lightSleepSeconds), rem_s: phase(s.remSleepSeconds), awake_s: phase(s.awakeSleepSeconds), sleep_score: int(s.sleepScores?.overall?.value), sleep_parts: sleepParts(s) });
   for (const h of hrv) put(h.calendarDate, { hrv: int(h.lastNightAvg) });
   for (const v of vo2) { const g = v.generic; if (g) put(g.calendarDate, { vo2max: pos(g.vo2MaxPreciseValue) ?? pos(g.vo2MaxValue) }); }
   // Dager helt uten målinger lagres ikke.

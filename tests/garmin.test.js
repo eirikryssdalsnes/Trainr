@@ -14,6 +14,11 @@ test('søvn, HRV og VO2 legges på riktig dato', () => {
   const [r] = dailyRows({ sleep: [{ calendarDate: '2026-12-01', sleepTimeSeconds: 27000, deepSleepSeconds: 5400, lightSleepSeconds: 16200, remSleepSeconds: 5400, awakeSleepSeconds: 0, sleepScores: { overall: { value: 82 } } }], hrv: [{ calendarDate: '2026-12-01', lastNightAvg: 61 }], vo2: [{ generic: { calendarDate: '2026-12-01', vo2MaxPreciseValue: 51.6, vo2MaxValue: 52 } }, { generic: null }] });
   assert.deepEqual([r.sleep_s, r.awake_s, r.sleep_score, r.hrv, r.vo2max], [27000, 0, 82, 61, 51.6]);
 });
+test('vurderingen av natta tas med, og ugyldige deler utelates', () => {
+  const [r] = dailyRows({ sleep: [{ calendarDate: '2026-12-01', sleepTimeSeconds: 25500, sleepScores: { overall: { value: 71 }, totalDuration: { qualifierKey: 'FAIR', optimalStart: 28800, optimalEnd: 28800 }, remPercentage: { value: 8, qualifierKey: 'POOR', optimalStart: 21, optimalEnd: 31 }, deepPercentage: { value: 20, qualifierKey: 'EXCELLENT', optimalStart: 16, optimalEnd: 33 }, stress: { qualifierKey: 'INVALID' }, awakeCount: { qualifierKey: 'FAIR' } } }] });
+  assert.deepEqual(r.sleep_parts, { len: 'F-', deep: 'E', rem: 'P-', awake: 'F' });
+  assert.equal(dailyRows({ sleep: [{ calendarDate: '2026-12-01', sleepTimeSeconds: 25500 }] })[0].sleep_parts, null);
+});
 test('aktivitet blir økt med lokal dato og km', () => {
   const w = toWorkout(act(12345678901, '2026-12-01 23:30:00'), 5);
   assert.deepEqual([w.date, w.localStart, w.type, w.km, w.durationSec, w.avgHr], ['2026-12-01', '24:30', 'lop', 10.05, 3600, 150]);

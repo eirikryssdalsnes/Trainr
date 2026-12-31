@@ -14,7 +14,7 @@ insert into private.config select 'garmin_user', id::text from auth.users order 
 create table public.daily_health (
   user_id uuid not null references auth.users (id) on delete cascade,
   date date not null,
-  sleep_s int, deep_s int, light_s int, rem_s int, awake_s int, sleep_score int,
+  sleep_s int, deep_s int, light_s int, rem_s int, awake_s int, sleep_score int, sleep_parts jsonb,
   stress int, resting_hr int, hrv int, body_battery int, vo2max numeric(4,1), steps int,
   primary key (user_id, date)
 );

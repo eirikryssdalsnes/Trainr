@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lastDays, latest, mean, periodsOf, spans, trusted } from '../js/health.js';
+import { lastDays, latest, mean, periodsOf, spans, trusted, whySleep } from '../js/health.js';
 const r = (date, v) => ({ date, sleep_s: null, steps: null, resting_hr: null, hrv: null, ...v });
 const R = [r('2026-12-10', { resting_hr: 52 }), r('2026-12-15', { sleep_s: 27000, resting_hr: 50 }), r('2026-12-17', { steps: 30, resting_hr: 48 })];
 test('siste verdi og alder', () => {
@@ -23,3 +23,13 @@ test('perioder: dager, uker og måneder', () => {
   assert.equal(spans(R, 'resting_hr', '2026-12-17', 91)[12].v, 49, 'andre målinger tar med i dag'); assert.equal(spans([{ date: T }], 'steps', T, 28)[27].v, null, 'eldre rader mangler feltet');
 });
 test('rader fra før skritt kom, gir ingen verdi', () => assert.equal(latest([{ date: '2026-12-17' }], 'steps', '2026-12-17'), null));
+test('forklaringen på søvnscoren', () => {
+  const w = (sleep_score, sleep_parts) => whySleep(r('2026-12-01', { sleep_score, sleep_parts }));
+  assert.equal(w(71, { len: 'F-', deep: 'E', rem: 'P-', awake: 'F', calm: 'F', stress: 'F' }), 'Lite REM trakk mest ned, og natta var litt kort. Dyp søvn var bra.');
+  assert.equal(w(36, { len: 'P-', deep: 'E', rem: 'P-' }), 'Natta var for kort, og det var lite REM.', 'en svært kort natt begynner med lengden');
+  assert.equal(w(92, { len: 'G-', deep: 'E', rem: 'F-', awake: 'E' }), 'Lang nok natt med god dyp søvn og få oppvåkninger.');
+  assert.equal(w(83, { len: 'F-', deep: 'E', rem: 'G', awake: 'E' }), 'God dyp søvn og få oppvåkninger løftet scoren. Natta var litt kort.');
+  assert.equal(w(75, { len: 'F+', rem: 'F+', deep: 'E' }), 'Natta var i lengste laget. Dyp søvn var bra.', 'mye REM er ikke noe som trakk ned');
+  assert.equal(w(75, { awake: 'P', calm: 'P', len: 'G-' }), 'Mange oppvåkninger og urolig søvn trakk ned. Lengden var bra.');
+  assert.deepEqual([w(80, null), w(80, undefined), w(null, { len: 'E' }), w(70, {})], ['', '', '', ''], 'uten vurdering vises ingenting');
+});
