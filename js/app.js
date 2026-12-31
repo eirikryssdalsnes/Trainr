@@ -123,9 +123,8 @@ root.addEventListener('input', (e) => {
   else if (name === 'make-name') A.editMake((m) => { m.name = t.value; });
   else if (name === 'rename') { if (S.rename) A.set({ rename: { ...S.rename, name: t.value } }); }
   else if (name === 'query') A.set({ query: t.value });
-  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'|'date'|'note'} */ (a), t.value);
+  else if (name === 'form') A.setForm(/** @type {'name'|'km'|'min'|'sec'|'date'} */ (a), t.value);
   else if (name === 'draft') A.setDraft(/** @type {'name'|'date'} */ (a), t.value);
-  else if (name === 'note') A.setNote(t.value);
   else if (name === 'plan') A.setPlanForm(/** @type {'name'|'detail'|'date'} */ (a), t.value);
   // Avvist dato: feltet settes tilbake.
   if (t.type === 'date') draw(true);

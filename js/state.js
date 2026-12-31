@@ -21,7 +21,7 @@ import { ANDROID, INSTALLED, IOS } from './platform.js';
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[], note?:string}} Base */
 /** rec: vektrekorden som nettopp ble satt. @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number, rec?:{id:string, kg:number, up:number, date:string, wait?:boolean}|null}} Session */
 /** @typedef {Base & {editId:string|null, minutes:number|string, sel:[number,number]|null, dirty:boolean}} Draft */
-/** @typedef {{id:string|null, type:'lop'|'annet', date:string, name:string, km:string, min:string, note:string}} Form */
+/** @typedef {{id:string|null, type:'lop'|'annet', date:string, name:string, km:string, min:string, sec:string}} Form sec: bare løpeturer */
 /** @typedef {import('./calc.js').Planned} Planned */
 /** @typedef {{title:string, yes:string, no:string, bad?:boolean, fn:()=>void}} Ask */
 
@@ -305,13 +305,13 @@ export function addStrength(templateId) {
   keep('draft'); draw();
 }
 /** @param {'lop'|'annet'} type */
-export const addCardio = (type) => set({ adding: false, form: { id: null, type, date: S.day, name: type === 'lop' ? 'Løpetur' : 'Ski', km: '', min: '', note: '' } });
+export const addCardio = (type) => set({ adding: false, form: { id: null, type, date: S.day, name: type === 'lop' ? 'Løpetur' : 'Ski', km: '', min: '', sec: '' } });
 /** @param {string} id */
 export function editWorkout(id) {
   const w = S.log.find((x) => x.id === id);
   if (!w) return;
   const minutes = Math.max(1, Math.round(w.durationSec / 60));
-  if (w.type !== 'styrke') return set({ form: { id, type: w.type, date: w.date, name: titleOf(w), km: w.km ? String(w.km).replace('.', ',') : '', min: String(minutes), note: w.note ?? '' } });
+  if (w.type !== 'styrke') return set({ form: { id, type: w.type, date: w.date, name: titleOf(w), km: w.km ? String(w.km).replace('.', ',') : '', ...(w.type === 'lop' ? { min: String(Math.floor(w.durationSec / 60)), sec: String(Math.round(w.durationSec) % 60).padStart(2, '0') } : { min: String(minutes), sec: '' }) } });
   S.draft = { editId: id, name: titleOf(w), templateId: w.templateId, date: w.date, minutes, note: w.note, open: 0, sel: null, dirty: false, exercises: w.exercises.map((e) => ({ id: e.id, ...(e.pair ? { pair: e.pair } : {}), sets: e.sets.map((s) => ({ ...s, done: true })) })) };
   S.picking = false; keep('draft'); draw();
 }
@@ -481,8 +481,6 @@ export const stepRest = (dir) => {
   const rest = Math.min(600, Math.max(0, pauseOf(l, i) + dir * 15)), other = l[partnerOf(l, i)]; if (other) S.settings[other.id] = { ...S.settings[other.id], rest };
   setting({ rest });
 };
-/** Notat til økten. @param {string} v */
-export const setNote = (v) => edit((b) => { b.note = v.slice(0, 500); });
 
 /** @param {'name'|'date'} field @param {string} v */
 export const setDraft = (field, v) => { const d = S.draft; if (d && d[field] !== v && (field === 'name' || validDate(v))) edit(() => { d[field] = v; }); };
@@ -582,18 +580,21 @@ export const tick = () => { const had = S.ask; checkForgotten(); if (S.ask !== h
 export const closeTemplate = () => (S.tpl?.dirty ? set({ ask: { title: 'Forkaste endringene?', yes: 'Forkast', no: 'Fortsett å redigere', bad: true, fn: () => { S.tpl = null; } } }) : set({ tpl: null }));
 export const deleteTemplate = () => { const t = S.tpl; if (t?.id) set({ ask: { title: `Slette ${templateById(t.id)?.name}?`, yes: 'Slett', no: 'Behold', bad: true, fn: () => storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, deleted: true } : x))) } }); };
 
+/** Tiden i sekunder, eller null når den ikke er gyldig. @param {Form} f */
+function secondsOf(f) { const min = parse(f.min), sec = f.sec.trim() ? parse(f.sec) : 0; return min === null || sec === null || sec > 59 || !Number.isInteger(sec) ? null : Math.round(min * 60 + sec); }
 /** @param {Form} f */
 export function validForm(f) {
-  const min = parse(f.min), km = parse(f.km);
-  return min !== null && min >= 0.5 && min <= 2880 && (km !== null ? km <= 1000 && (f.type === 'annet' || km > 0) : f.type === 'annet' && !f.km.trim());
+  const sec = secondsOf(f), km = parse(f.km);
+  return sec !== null && sec >= 30 && sec <= 2880 * 60 && (km !== null ? km <= 1000 && (f.type === 'annet' || km > 0) : f.type === 'annet' && !f.km.trim());
 }
-/** @param {'name'|'km'|'min'|'date'|'note'} field @param {string} v */
+/** @param {'name'|'km'|'min'|'sec'|'date'} field @param {string} v */
 export const setForm = (field, v) => { if (S.form && (field !== 'date' || validDate(v))) { S.form[field] = v; draw(); } };
 export function saveForm() {
   const f = S.form; if (!f || !validForm(f)) return;
-  const old = S.log.find((w) => w.id === f.id), min = Math.max(1, Math.round(Number(parse(f.min))));
-  const same = old && Math.max(1, Math.round(old.durationSec / 60)) === min;
-  store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : min * 60, type: f.type, ...named(old, f.name, f.type === 'lop' ? 'Løpetur' : 'Annet'), km: parse(f.km) || null, note: f.note.trim() || undefined }, f.id));
+  const old = S.log.find((w) => w.id === f.id), sec = Number(secondsOf(f)), min = Math.max(1, Math.round(sec / 60));
+  // Andre økter vises i hele minutter. Er de ikke endret, beholdes sekundene fra klokka.
+  const same = old && f.type === 'annet' && Math.max(1, Math.round(old.durationSec / 60)) === min;
+  store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : f.type === 'lop' ? sec : min * 60, type: f.type, ...named(old, f.name, f.type === 'lop' ? 'Løpetur' : 'Annet'), km: parse(f.km) || null }, f.id));
 }
 export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = null; if (yes && a) a.fn(); draw(); }
 

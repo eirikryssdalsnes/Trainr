@@ -34,7 +34,7 @@ export function detail() {
   const stat = (l, v, u = '', c = '') => stats.push(`<div><span>${l}</span><b class="${c}">${v}<small>${u}</small></b></div>`);
   if (w.type === 'lop' && w.km) stat('Tempo', clock(Math.round(w.durationSec / w.km)), '/km');
   if (hasSpeed(w)) stat('Fart', speedText(speed(w)), 'km/t');
-  if (!(st && n) && unit !== 'min') { if (w.start) stat('Tid', clock(w.durationSec)); else stat('Tid', minutesOf(w), 'min'); }
+  if (!(st && n) && unit !== 'min') { if (w.start || (w.type === 'lop' && w.durationSec % 60)) stat('Tid', clock(w.durationSec)); else stat('Tid', minutesOf(w), 'min'); }
   // Farten er regnet uten pauser, så tiden den bygger på, vises når pausene var lange.
   if (hasSpeed(w) && movingSec(w) < w.durationSec * 0.95) stat('I bevegelse', clock(movingSec(w)));
   if (w.avgHr) stat('Snittpuls', w.avgHr);
@@ -212,9 +212,9 @@ export function sheets() {
   const p = S.planForm;
   if (p) return sheet(p.id ? 'Planlagt økt' : 'Planlegg økt', dayDate(p.date, S.today), 'plan-form-close', `${p.templateId ? '' : `<label>Navn<input data-input="plan:name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label>`}<label>Beskrivelse (valgfritt)<input data-input="plan:detail" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${p.type === 'lop' ? '6 km rolig' : ''}" value="${esc(p.detail)}"></label><label>Dato<input type="date" data-input="plan:date" value="${p.date}"></label>${p.date >= S.today && planClashes(p).has(p.id) ? CLASH : ''}<button class="main b52" data-act="plan-save"${p.name.trim() ? '' : ' disabled'}>Lagre</button>${p.id ? '<button class="danger" data-act="plan-drop">Fjern fra planen</button>' : ''}`, 'form');
   const f = S.form; if (!f) return '';
-  /** @param {string} l @param {'name'|'km'|'min'} k @param {string} mode */
+  /** @param {string} l @param {'name'|'km'|'min'|'sec'} k @param {string} mode */
   const field = (l, k, mode) => `<label>${l}<input data-input="form:${k}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" maxlength="${k === 'name' ? 60 : 7}" value="${esc(f[k])}"></label>`;
-  return sheet(f.id ? 'Rediger økt' : 'Legg til økt', longDate(f.date, S.today), 'close-form', field('Navn', 'name', 'text') + `<label>Dato<input type="date" data-input="form:date" max="${S.today}" value="${f.date}"></label>` + field(f.type === 'annet' ? 'Distanse i km (valgfritt)' : 'Distanse i km', 'km', 'decimal') + field('Tid i minutter', 'min', 'numeric') + `<button class="main b52" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button>${f.id ? `<button class="danger" data-act="delete:${f.id}">Slett økten</button>` : ''}`, 'form');
+  return sheet(f.id ? 'Rediger økt' : 'Legg til økt', longDate(f.date, S.today), 'close-form', field('Navn', 'name', 'text') + `<label>Dato<input type="date" data-input="form:date" max="${S.today}" value="${f.date}"></label>` + field(f.type === 'annet' ? 'Distanse i km (valgfritt)' : 'Distanse i km', 'km', 'decimal') + (f.type === 'lop' ? `<div class="two">${field('Minutter', 'min', 'numeric')}${field('Sekunder', 'sec', 'numeric')}</div>` : field('Tid i minutter', 'min', 'numeric')) + `<button class="main b52" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button>${f.id ? `<button class="danger" data-act="delete:${f.id}">Slett økten</button>` : ''}`, 'form');
 }
 export function ask() {
   const a = S.ask; if (!a) return '';
