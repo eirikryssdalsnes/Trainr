@@ -63,7 +63,7 @@ def lavtaarn(t,py):
 # ---------- stående curl
 if OV in('hammer','sittcurl','curl','skracurl'): DB=[manual(.060,.062),manual(.060,.062)]
 if OV in('konsentrasjon','kickback'): DB=[manual(.060,.062)]
-if OV=='tricepsmanual': DB=[manual(.074,.056)]
+if OV=='tricepsmanual': DB=[manual(.078,.050)]
 if OV in('stangcurl','omvendtcurl','fransk'): DB=[kortstang(.86 if OV!='fransk' else .66)]
 if OV=='smalbenk': ST=stang(V3(0,0,0),(M1,M2)); S0=[Vector(q.location) for q in ST]
 def flyttstang(b):
@@ -142,14 +142,16 @@ def tricepskabel(u):
     F=armtau(g,BY['trinse']); lofteter(F); p.up()
 # ---------- triceps med manual og stang
 def tricepsmanual(u):
-    """hendene ligger rundt den øverste enden av manualen, som i goblet. Når manualen senkes, legger de seg mer under den"""
-    HP,sh=sittbenk(RL=-1,look=4); [skulder(S,s,19,0,-1) for S,s in SI]; th=mix(14,130,u); ax=V3(0,mix(-.03,-.22,u),1).normalized(); q=V3(0,ax.z,-ax.y); v=st01((th-14)/116); fv=math.radians(mix(16,82,v)); rx=mix(.072,.058,v); cz=mix(.086,.070,v)
-    for S,s in SI:
-        a=p.head('upperarm01.'+S); ov=V3(s*.10,-.04,1).normalized(); E=a+ov*LO1; fr=(V3(0,1,0)-ov*ov.y).normalized(); f=ov*math.cos(math.radians(th))+fr*math.sin(math.radians(th))
-        hd=(ax*math.cos(fv)+q*math.sin(fv)+V3(s*mix(.22,-.12,v),0,0)).normalized(); pm=V3(-s*mix(.90,.66,v),0,0)+ax*mix(.46,.75,v); pm=(pm-hd*pm.dot(hd)).normalized(); of=hd*.070+pm*.026
-        x=(s*rx-of.x-E.x)/LU; g=V3(0,f.y,f.z).normalized()*math.sqrt(1-x*x); w=E+V3(x,g.y,g.z)*LU; p.arm(S,w,ov,hand=hd,palm=pm,curl=0); undervri(S,hd,pm); fingre(S,hd,pm,(mix(6,16,v),mix(56,36,v),mix(48,30,v)),.35)
-        T=hd.cross(pm); T=T if T.dot(q)<0 else -T; [p.aim(f'finger1-{j}.{S}',hd*h+T*t+pm*k) for j,(h,t,k) in enumerate(((.45,.70,.45),(.45,.35,.80),(.30,.10,.95)),1)]
-    c=V3(0,(w+of).y,(w+of).z)-ax*cz; sett(DB[0],c,ax,(1,0,0)); p.up()
+    """hendene ligger under den øverste skiva, venstre over høyre. Håndtaket går ned mellom tommel og pekefinger på begge hender, og skiva hviler på hendene"""
+    HP,sh=sittbenk(RL=-1,look=4); [skulder(S,s,22 if s>0 else 17,0,-1) for S,s in SI]; th=mix(26,130,u); ax=V3(0,mix(-.02,-.22,u),1).normalized(); q=V3(0,ax.z,-ax.y)
+    for S,s in SI[::-1]:   # høyre skulder er litt lavere, siden høyre hånd ligger underst
+        a=p.head('upperarm01.'+S); ov=V3(s*.10,.05,1).normalized(); E=a+ov*LO1; fr=(V3(0,1,0)-ov*ov.y).normalized(); f=ov*math.cos(math.radians(th))+fr*math.sin(math.radians(th))
+        x=(s*HX-E.x)/LU; g=V3(0,f.y,f.z).normalized()*math.sqrt(1-x*x); w=E+V3(x,g.y,g.z)*LU
+        c=math.radians(HV); hd=(V3(-s*math.sin(c),0,0)+q*math.cos(c)).normalized(); pm=(ax-hd*ax.dot(hd)).normalized(); T=V3(-s*math.cos(c),0,0)-q*math.sin(c)
+        p.arm(S,w,ov,hand=hd,palm=pm,curl=0); undervri(S,hd,pm); fingre(S,hd,pm,HF,.10); [p.aim(f'finger1-{j}.{S}',hd*h+T*t+pm*k) for j,(h,t,k) in enumerate(HT,1)]; tykke(S,1.15)
+    c=math.radians(HV); m=w+hd*.088+T*.046; m=V3(0,m.y,m.z)+ax*.017; sett(DB[0],m-ax*.073,ax,(1,0,0)); p.up()
+# hendene i tricepsmanual: avstand fra midten, hvor mye de peker innover, fingrene og tommelen
+HX,HV,HF,HT=.104,69,(3,14,30),((.55,.80,.10),(.80,.60,.0),(.95,.10,.05))
 if OV in('fransk','smalbenk'):
     boks(0,.10,BZ-.035,.29,1.22,.07,M3,.03)
     for y in(-.36,.56): boks(0,y,.20,.05,.05,.36,M2); boks(0,y,.02,.44,.06,.04,M2)

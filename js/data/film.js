@@ -89,6 +89,6 @@ export const FILMS = {
   trapbar: 'cc0d4fc3',
   triceps: '60cef042',
   tricepskabel: '83451b6f',
-  tricepsmanual: '801ef40f',
+  tricepsmanual: 'd738f57a',
   utfall: 'a5f5feb5',
 };
