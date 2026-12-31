@@ -10,6 +10,8 @@ MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','ko
      'frontboy':('forside,sete','innside,korsrygg'),**dict.fromkeys(('goblet','utfall','bulgarsk'),('forside,sete','innside')),'stepup':('sete,forside','innside'),**dict.fromkeys(('rumensk','ettbeinsrdl'),('bakside,sete','korsrygg')),
      'sumomark':('sete,korsrygg','forside,bakside,innside,ovrerygg,underarm'),'trapbar':('sete,korsrygg','forside,bakside,ovrerygg,underarm'),'kbsving':('sete,bakside','korsrygg'),**dict.fromkeys(('hipthrust','seteloft'),('sete','')),'nordic':('bakside',''),**dict.fromkeys(('tahev','tahevsitt','tahevpress'),('legger','')),
      **dict.fromkeys(('smithboy','hack'),('forside,sete','innside')),**dict.fromkeys(('setekabel','abduksjon'),('sete','')),'legextension':('forside',''),**dict.fromkeys(('legcurl','legcurlsitt'),('bakside','')),'adduksjon':('innside',''),
+     **dict.fromkeys(('skulder','militar','skuldermaskin','arnold'),('fremreskulder,sideskulder','triceps,ovrerygg')),**dict.fromkeys(('sidehev','sidehevkabel'),('sideskulder','fremreskulder,ovrerygg')),'fronthev':('fremreskulder','sideskulder'),
+     **dict.fromkeys(('omvendtkabel','omvendtmanual','omvendtmaskin','facepull'),('bakreskulder','ovrerygg')),'opptrekk':('sideskulder,ovrerygg','fremreskulder,biceps'),
      **dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
 sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
 import os; os.makedirs(UTM,exist_ok=True); NB=30; RP=int(RESA)
@@ -23,6 +25,8 @@ KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'
      'rumensk':(125,10,2.1,(0,0,.85)),'ettbeinsrdl':(118,10,2.14,(0,.12,.86)),'sumomark':(150,12,2.1,(0,0,.85)),'trapbar':(142,14,2.1,(0,0,.85)),'kbsving':(118,8,2.1,(0,-.1,.85)),'hipthrust':(-70,3,1.7,(0,-.15,.42)),'seteloft':(-60,5,1.68,(0,.03,.29)),'nordic':(118,9,1.85,(0,-.27,.60)),'tahev':(150,4,.95,(0,-.02,.42)),
      'smithboy':(-52,8,2.2,(0,.05,.95)),'hack':(-62,12,2.1,(0,-.02,.74)),'setekabel':(118,9,2.2,(0,-.28,.92)),'legextension':(-55,12,1.95,(0,-.12,.74)),'legcurl':(118,20,1.95,(0,.05,.55)),'legcurlsitt':(-78,5,1.95,(0,-.14,.72)),
      'abduksjon':(138,20,1.8,(0,-.18,.66)),'adduksjon':(-16,24,1.9,(0,-.06,.70)),'tahevsitt':(118,5,1.3,(0,-.41,.42)),'tahevpress':(-98,4,1.4,(0,-.58,1.02)),
+     'skulder':(-22,20,2.0,(0,-.03,.79)),'arnold':(-22,20,2.0,(0,-.03,.79)),'militar':(-22,15,2.4,(0,0,1.07)),'skuldermaskin':(-26,18,2.12,(0,.05,.80)),
+     'sidehev':(-22,27,2.0,(0,0,.86)),'sidehevkabel':(20,20,2.16,(-.22,-.03,.88)),'fronthev':(-30,23,1.88,(.12,-.19,.86)),'omvendtkabel':(162,20,2.48,(.13,-.39,.95)),'omvendtmanual':(158,36,1.8,(0,0,.68)),'omvendtmaskin':(148,18,2.1,(0,-.25,.80)),'facepull':(148,6,2.3,(0,-.43,.95)),'opptrekk':(-28,25,2.05,(0,0,.86)),
      'pushup':(-35,4,1.45,(0,.06,.30)),'diamant':(-35,4,1.45,(0,.06,.30)),'dips':(-55,8,2.1,(0,.02,.93))}[OV]
 if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
 VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
@@ -139,7 +143,8 @@ def beinpress(u):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
         BYGD['pl']=d
     for q,l in BYGD['pl']: q.location=PL+l
-exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read())
+exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read()); exec(open('skuldre.py').read())
+NAVN={'skulder':'skulderpress'}   # øvelser der funksjonen heter noe annet enn id-en
 ALLE=range(NB) if BI=='alle' else [int(x) for x in BI.split(',')]
 for i in ALLE:
-    t=i/(NB-1); u=.5-.5*math.cos(math.pi*t); globals()[OV](u); kontroll(i) if os.environ.get('KONTROLL') else None; os.environ.get('BARE') or tegn(f'{os.getcwd()}/{UTM}/{i:02d}.png',SMPA)
+    t=i/(NB-1); u=.5-.5*math.cos(math.pi*t); globals()[NAVN.get(OV,OV)](u); kontroll(i) if os.environ.get('KONTROLL') else None; os.environ.get('BARE') or tegn(f'{os.getcwd()}/{UTM}/{i:02d}.png',SMPA)
