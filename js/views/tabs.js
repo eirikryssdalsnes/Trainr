@@ -27,7 +27,7 @@ function columns(v, W, top, base) {
   const step = W / v.length, gap = Math.max(1.4, Math.min(6, step * 0.16)), w = step - gap, hi = Math.max(...v.map((x) => x ?? 0));
   const one = (/** @type {number} */ i, /** @type {number} */ h) => { const r = Math.min(w * 0.3, h / 2, 9), n = (/** @type {number} */ x) => x.toFixed(1); return `M${n(i * step + gap / 2 + r)} ${n(base - h)}h${n(w - 2 * r)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(r)}v${n(h - 2 * r)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(r)}h${n(2 * r - w)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(-r)}v${n(2 * r - h)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(-r)}z`; };
   const tall = (/** @type {number} */ x) => Math.max(5, x / (hi || 1) * (base - top));
-  return { bars: v.map((x, i) => (x ? one(i, tall(x)) : '')), stubs: v.map((x, i) => (x ? '' : one(i, 3))).join(''), xy: v.map((x, i) => [step * (i + 0.5), base - (x ? tall(x) : 3)]) };
+  return { bars: v.map((x, i) => (x ? one(i, tall(x)) : '')), stubs: v.map((x, i) => (x ? '' : one(i, 3))).join(''), all: v.map((x, i) => one(i, x ? tall(x) : 3)), xy: v.map((x, i) => [step * (i + 0.5), base - (x ? tall(x) : 3)]) };
 }
 /** En myk linje gjennom punktene, som aldri går over eller under dem. @param {number[][]} xy */
 const smooth = (xy) => xy.map(([x, y], i) => { if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const [a, b] = xy[i - 1], m = ((a + x) / 2).toFixed(1); return `C${m} ${b.toFixed(1)} ${m} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join('');
@@ -147,6 +147,8 @@ function chart(pts, H = 150, t = 14, b = 126, least = 0) {
 const points = (xy, labels) => `data-graph="${esc(JSON.stringify(xy.map((q, i) => [+q[0].toFixed(1), +q[1].toFixed(1), labels[i]])))}"`;
 /** @param {string} color */
 const cursor = (color) => `<g class="cur"><path stroke="var(--fg3)" stroke-width="1.5"></path><circle r="6" fill="var(--${color})" stroke="var(--s1)" stroke-width="2.5"></circle></g>`;
+/** Søylene fingeren kan lese av. Den som leses, lyser opp, og de andre dempes. Rekkefølgen er den samme som i points. @param {{d:string, v:number|null, now?:boolean}[]} l @param {string} color @param {string} low fargen på en tom søyle */
+const poles = (l, color, low) => `<g style="color:var(--${color})">${l.map((p) => `<path class="pole${p.v ? '' : ' nil'}" d="${p.d}" fill="${p.v ? 'currentColor' : low}"${p.v && p.now === false ? ' fill-opacity="0.45"' : ''}></path>`).join('')}</g>`;
 const GRID = '<path d="M0 14H326M0 75H326M0 136H326" stroke="var(--s3)" stroke-dasharray="2 5"></path>';
 /** @param {{from:string, to:string}} w */
 const weekName = (w) => (w.from.slice(0, 7) === w.to.slice(0, 7) ? `${parts(w.from).d}.–${shortDate(w.to)}` : `${shortDate(w.from)}–${shortDate(w.to)}`);
@@ -181,7 +183,7 @@ function running() {
   const hi = Math.max(...W.map((w) => w.km)), c = columns(W.map((w) => w.km), 326, 14, 142);
   return `<div class="run-top"><b class="total run"><i class="tm">${num(now.km, 1)}<small>km</small></i></b><span>${now.count ? `${now.count} ${now.count === 1 ? 'tur' : 'turer'}` : 'Ingen turer'} siste 7 dager</span></div>
   <div class="card runs"><div class="spread"><b>Km per uke</b><span class="delta">Snitt ${num(all.km / W.length, 1)} km</span></div>
-  <svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, W.map((x) => `${num(x.km, 1)} km, ${weekName(x)}`))} role="img" aria-label="Løpte km per uke, mest ${num(hi, 1)}"><path d="${c.stubs}" fill="var(--s3)"></path><path d="${c.bars.join('')}" fill="var(--run)"></path>${cursor('run')}</svg>
+  <svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, W.map((x) => `${num(x.km, 1)} km, ${weekName(x)}`))} role="img" aria-label="Løpte km per uke, mest ${num(hi, 1)}">${poles(W.map((w, i) => ({ d: c.all[i], v: w.km })), 'run', 'var(--s3)')}</svg>
   <div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${hi ? `Mest ${num(hi, 1)} km` : ''}</span><span>Denne uka</span></div>
   <div class="periods">${[[13, '3 mnd'], [26, '6 mnd'], [52, '1 år']].map(([n, l]) => choice(String(l), 'run-period:' + n, S.runPeriod === n)).join('')}</div></div>
   ${runningForm()}${zones ? `<h2 class="h-hist">Pulssoner siste 4 uker</h2><div class="card">${zoneBars(zones)}</div>` : ''}
@@ -282,8 +284,8 @@ export function vital() {
     // Mangler det målinger over tid, brytes linja, så den ikke viser noe som ikke er målt. Flaten under er bare med når perioden er dekket.
     /** @type {number[][][]} */ const runs = []; on.forEach((p, j) => { if (j && p.i - on[j - 1].i <= 3) runs[runs.length - 1].push([p.x, p.y]); else runs.push([[p.x, p.y]]); });
     const full = runs.length === 1 && on[0].i < 3 && on[on.length - 1].i > P.length - 4, a = [[-4, xy[0][1]], ...xy, [330, e[1]]];
-    const body = steps ? `<g transform="translate(16 0)"><path class="hero-a" d="${c.stubs}"></path><path d="${c.bars.slice(0, -1).join('')}" fill="var(--on)" fill-opacity="0.45"></path><path d="${c.bars[c.bars.length - 1]}" fill="var(--on)"></path></g>` : `${full ? `<path class="hero-a" d="${smooth(a)}V180H-4Z"></path>` : ''}${runs.map((l) => (l.length > 1 ? `<path d="${smooth(l)}" fill="none" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"></path>` : `<circle cx="${l[0][0].toFixed(1)}" cy="${l[0][1].toFixed(1)}" r="3" fill="var(--on)"></circle>`)).join('')}<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5" fill="var(--on)"></circle>`;
-    graph = `<svg class="chart" width="100%" viewBox="0 0 326 150" data-low="118" ${points(xy, on.map((p) => p.t))} role="img" aria-label="${title}, fra ${plain(lo)} til ${plain(hi)}">${body}${cursor('on')}</svg><div class="spread vt-x"><span>${year ? monthName(P[0].from) : shortDate(P[0].from)}</span><span>${lo === hi ? plain(lo) : steps ? `Mest ${plain(hi)}` : `${plain(lo)}–${plain(hi)}`}</span><span>${day ? (steps ? 'I dag' : 'I natt') : year ? 'Denne måneden' : 'Denne uka'}</span></div>`;
+    const body = steps ? `<g transform="translate(16 0)"><path class="hero-a" d="${P.map((p, i) => (p.v === null ? c.all[i] : '')).join('')}"></path>${poles(on.map((p) => ({ d: c.all[p.i], v: V[p.i], now: p.i === P.length - 1 })), 'on', 'color-mix(in srgb, var(--c) 18%, transparent)')}</g>` : `${full ? `<path class="hero-a" d="${smooth(a)}V180H-4Z"></path>` : ''}${runs.map((l) => (l.length > 1 ? `<path d="${smooth(l)}" fill="none" stroke="var(--on)" stroke-width="2.5" stroke-linecap="round"></path>` : `<circle cx="${l[0][0].toFixed(1)}" cy="${l[0][1].toFixed(1)}" r="3" fill="var(--on)"></circle>`)).join('')}<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5" fill="var(--on)"></circle>`;
+    graph = `<svg class="chart" width="100%" viewBox="0 0 326 150" data-low="118" ${points(xy, on.map((p) => p.t))} role="img" aria-label="${title}, fra ${plain(lo)} til ${plain(hi)}">${body}${steps ? '' : cursor('on')}</svg><div class="spread vt-x"><span>${year ? monthName(P[0].from) : shortDate(P[0].from)}</span><span>${lo === hi ? plain(lo) : steps ? `Mest ${plain(hi)}` : `${plain(lo)}–${plain(hi)}`}</span><span>${day ? (steps ? 'I dag' : 'I natt') : year ? 'Denne måneden' : 'Denne uka'}</span></div>`;
   }
   const whole = mean(lastDays(R, k, until, daysBetween(P[0].from, until) + 1));
   return `<div class="full detail hd page vt" data-key="vital-${k}" data-back="close-vital">

@@ -324,17 +324,19 @@ export function closeBar(root, page, bar, done) {
   return true;
 }
 
-/** Viser nærmeste punkt, og verdien øverst i kortet. @param {Move} g @param {number} x */
+/** Viser nærmeste punkt, og verdien øverst i kortet. Er grafen søyler, lyser søylen opp i stedet for å få en markør. @param {Move} g @param {number} x */
 function read(g, x) {
   const pts = /** @type {[number, number, string][]} */ (JSON.parse(g.el.getAttribute('data-graph') || '[]')), r = g.el.getBoundingClientRect(), at = (x - r.left) / r.width * 326;
-  const card = g.el.closest('.card, .hero'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null), cur = g.el.querySelector('.cur');
-  if (!pts.length || !card || !out || !cur) return;
+  const card = g.el.closest('.card, .hero'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null), cur = g.el.querySelector('.cur'), bars = g.el.querySelectorAll('.pole');
+  if (!pts.length || !card || !out || !(cur || bars.length)) return;
   const p = pts.reduce((a, b) => (Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a));
   out.dataset.was ??= out.textContent || ''; out.textContent = p[2]; card.classList.add('reading');
+  if (!cur) { const i = pts.indexOf(p); bars.forEach((b, j) => b.classList.toggle('lit', j === i)); return; }
   cur.querySelector('path')?.setAttribute('d', `M${p[0]} 8V${g.el.dataset.low ?? 142}`); cur.querySelector('circle')?.setAttribute('cx', String(p[0])); cur.querySelector('circle')?.setAttribute('cy', String(p[1]));
 }
 /** @param {HTMLElement} el */
 function unread(el) {
   const card = el.closest('.card, .hero'), out = /** @type {HTMLElement|null} */ (card?.querySelector('.delta') ?? null); card?.classList.remove('reading');
+  for (const b of el.querySelectorAll('.pole.lit')) b.classList.remove('lit');
   if (out && out.dataset.was !== undefined) { out.textContent = out.dataset.was; delete out.dataset.was; }
 }

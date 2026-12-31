@@ -164,7 +164,7 @@ nav button { border-radius: 29px; font-size: 12px; font-weight: 600; display: fl
 .pick { background: none; cursor: pointer; } .pick-in { cursor: default; }
 .sheet, .pick-in { position: relative; } .sheet::before, .pick-in::before { content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--s3); }
 [data-close] > .bar44 { touch-action: none; } .cal { touch-action: pan-y; overflow: hidden; } [data-graph] { touch-action: pan-y; cursor: crosshair; }
-.cur { visibility: hidden; } .reading .cur { visibility: visible; } .reading .metric { display: none; }
+.cur { visibility: hidden; } .reading .cur { visibility: visible; } .reading .metric { display: none; } .reading .pole:not(.nil) { fill-opacity: 0.35; } .reading .pole.lit { fill: currentColor; fill-opacity: 1; }
 .rest { overflow: hidden; } .rest i { position: absolute; inset: 0; background: var(--btn); transform-origin: left; transition: transform 0.26s linear; } .rest > :not(i) { position: relative; }
 @keyframes up { from { transform: translateY(100%); } } @keyframes dim { from { opacity: 0; } }
 @keyframes from-r { from { transform: translateX(60px); opacity: 0; } } @keyframes from-l { from { transform: translateX(-60px); opacity: 0; } }
