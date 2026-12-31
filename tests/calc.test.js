@@ -106,6 +106,7 @@ test('alle øvelser har muskler, råd og figur', () => {
 });
 test('søk: kroppshev gir pull-ups, og alle ordene må finnes', () => {
   const find = (/** @type {string} */ q) => choices().filter((id) => matches(id, q));
+  assert.deepEqual(find('kneboy'), find('knebøy')); assert.ok(find('kneboy').includes('kneboy')); assert.deepEqual(find('tahev'), find('tåhev'));
   assert.deepEqual(find('kroppshev'), ['pullup', 'ringpull', 'chinup']); assert.deepEqual(find('kettlebell swing'), ['kbsving']); assert.deepEqual(find('brede armhevinger'), ['pushup']); assert.equal(find('').length, 103);
 });
 test('egne øvelser og egne navn', () => {

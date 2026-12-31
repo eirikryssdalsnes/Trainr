@@ -520,9 +520,11 @@ function checkForgotten() {
   const h = Math.floor((now - n.start) / 36e5);
   S.ask = { title: `Økten har vart i ${h} timer`, yes: 'Avslutt økten', no: 'Fortsett å trene', fn: () => { n.min = false; finish(n.lastAt ? n.lastAt + 60000 : now); } };
 }
+/** Uten en gyldig varighet kan ikke økten lagres. Et tomt felt ble før til ett minutt. */
+export const validDraft = () => { const m = parse(S.draft?.minutes); return m !== null && m >= 1 && m <= 2880; };
 /** @param {number} [end] */
 export function finish(end) {
-  const b = live(); if (!b) return;
+  const b = live(); if (!b || (S.draft && !validDraft())) return;
   if (S.draft) settle(S.draft);
   const exercises = clean(b);
   if (!exercises.length) return discard();

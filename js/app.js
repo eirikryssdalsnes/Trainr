@@ -17,6 +17,7 @@ import { renderSlots } from './morph.js';
 import { armSound, chime, keepAwake } from './device.js';
 import { boxOf, closeBar, dismiss, finishLeaving, grow, holdStill, isLeaving, leave, listen, openBar, swallow } from './gestures.js';
 import { clock } from './format.js';
+import { dateKey } from './dates.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training, vital } from './views/tabs.js';
 import { ask, detail, list, logging, lifts, mini, picker, sheets, template } from './views/overlays.js';
@@ -147,9 +148,12 @@ root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target inst
 // Klokka regnes alltid fra starttidspunktet.
 let resting = false, second = 0;
 const IDLE = 30 * 60000; // glemmes økten, skal ikke skjermen stå på
+let checked = Date.now();
+/** Står appen åpen over midnatt, byttes dagen med en gang. @param {number} now */
+function newDay(now) { if (Math.abs(now - checked) < 20000) return; checked = now; if (S.ready && document.visibilityState === 'visible' && dateKey(now) !== S.today) A.wake(); }
 setInterval(() => {
   const s = S.session, now = Date.now();
-  if (now - second > 1000 || now < second) { second = now; keepAwake(!!s && now - Math.max(s.start, s.lastAt ?? 0) < IDLE); if (s) A.tick(); }
+  if (now - second > 1000 || now < second) { second = now; keepAwake(!!s && now - Math.max(s.start, s.lastAt ?? 0) < IDLE); if (s) A.tick(); newDay(now); }
   if (!s) { resting = false; return; }
   const r = s.restUntil > now;
   document.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = clock((now - s.start) / 1000); });
@@ -173,7 +177,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !((S.session?.restUntil ?? 0) > Date.now()) && !S.form && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.pauseAsk && !S.intro && !S.install) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !((S.session?.restUntil ?? 0) > Date.now()) && !S.form && !S.make && !S.rename && !S.own && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.pauseAsk && !S.intro && !S.install) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

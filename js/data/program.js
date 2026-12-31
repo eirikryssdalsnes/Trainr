@@ -162,8 +162,10 @@ export const exercise = (id) => shown[id] || { name: id, muscle: '', step: 2.5, 
 /** @type {Work} */ const NONE = { main: [], help: [], tip: '' };
 /** Musklene øvelsen trener. @param {string} id @returns {Work} */
 export const workOf = (id) => own[id] ?? WORK[id] ?? NONE;
+/** Små bokstaver uten æ, ø og å, så «kneboy» også finner knebøy. @param {string} s */
+const plain = (s) => s.toLowerCase().replace(/ø/g, 'o').replace(/å/g, 'a').replace(/æ/g, 'ae');
 /** Alle ordene i søket må finnes i navnet eller de andre navnene. @param {string} id @param {string} query */
-export function matches(id, query) { const e = exercise(id), text = `${e.name} ${e.also ?? ''}`.toLowerCase(); return query.toLowerCase().split(/[\s-]+/).every((w) => text.includes(w)); }
+export function matches(id, query) { const e = exercise(id), text = plain(`${e.name} ${e.also ?? ''}`); return plain(query).split(/[\s-]+/).every((w) => text.includes(w)); }
 /** Hvor like to øvelser er, ut fra musklene. @param {string} a @param {string} b */
 export function likeness(a, b) {
   const p = workOf(a), q = workOf(b), both = (/** @type {string[]} */ l, /** @type {string[]} */ m) => l.filter((k) => m.includes(k)).length;

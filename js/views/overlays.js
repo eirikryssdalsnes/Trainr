@@ -1,5 +1,5 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { S, activeTemplates, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validTemplate, validForm, validSet } from '../state.js';
+import { S, activeTemplates, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validDraft, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
 import { hasSpeed, lapBars, movingSec, speed, speedText, lastDone, previous, suggest, working } from '../calc.js';
 import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
@@ -138,7 +138,7 @@ export function logging() {
     ${open ? `<div class="sets"><div class="set-h"><span>Sett</span><span>Forrige</span><span>Nå</span></div>${sets}<div class="two6 three"><button class="txt" data-act="add-set:${i}">Legg til sett</button><button class="txt dim2" data-act="rem-set:${i}">${e.sets.length > 1 ? 'Fjern sett' : 'Fjern øvelse'}</button><button class="txt dim2" data-act="more:${i}" aria-label="Mer om ${esc(x.name)}">Mer</button></div></div>` : ''}</div>`;
   }).join('');
   return `<div class="full log rise" data-key="draft"${d.dirty ? '' : ' data-exit="close-draft"'}>
-  <div class="bar44">${round('close-draft', 'Lukk', D.close, 's2')}<div class="mid"><div class="s-name">${esc(d.name)}</div><div class="s-time">${longDate(d.date, S.today)}</div></div><button class="round ac" data-act="finish" aria-label="Lagre økten">${line(D.check, 22, 3)}</button></div>
+  <div class="bar44">${round('close-draft', 'Lukk', D.close, 's2')}<div class="mid"><div class="s-name">${esc(d.name)}</div><div class="s-time">${longDate(d.date, S.today)}</div></div><button class="round ac" data-act="finish" aria-label="Lagre økten"${validDraft() ? '' : ' disabled'}>${line(D.check, 22, 3)}</button></div>
   <div class="log-body"><div class="two"><label class="name">Navn<input data-input="draft:name" maxlength="60" autocomplete="off" enterkeyhint="done" value="${esc(d.name)}"></label><label class="name">Dato<input type="date" data-input="draft:date" max="${S.today}" value="${d.date}"></label></div><div class="card mins"><b>Varighet <span class="dim">min</span></b>${stepper('min', 'minutes', d.minutes, 'Varighet i minutter', 'Kortere', 'Lengre', 'numeric')}</div>${cards}
   <button class="add-ex" data-act="picker">Legg til øvelse</button>${noteField('note', d.note)}${d.editId ? `<button class="danger" data-act="delete:${d.editId}">Slett økten</button>` : ''}</div></div>`;
 }
