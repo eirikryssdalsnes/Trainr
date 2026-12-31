@@ -50,7 +50,7 @@ export function insight(w, log, info, form) {
   return w.type === 'lop' && form && w.km && w.avgHr && !w.gm?.in && w.durationSec >= 600 && w.km >= 2 ? run(w, form) : null;
 }
 
-const LEG_SETS = 5, SMALL = ['tahev', 'tahevsitt', 'tahevpress', 'abduksjon', 'adduksjon', 'setekabel'];
+const LEG_SETS = 5, SMALL = ['kneboyfri', 'ettbeinsbro', 'tahev', 'tahevsitt', 'tahevpress', 'abduksjon', 'adduksjon', 'setekabel'];
 /** Er dette en tung beinøkt? Tåhev og hofteøvelser teller ikke, markløft gjør det. @param {{id:string, sets:number}[]} list @param {(id:string) => Info} info */
 export const heavyLegs = (list, info) => list.reduce((a, e) => a + (!SMALL.includes(e.id) && (info(e.id).muscle === 'Bein' || e.id === 'mark') ? e.sets : 0), 0) >= LEG_SETS;
 /** @param {string} text */

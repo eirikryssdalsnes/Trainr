@@ -17,6 +17,8 @@ MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','ko
      **dict.fromkeys(('triceps','tricepsmanual','tricepskabel','fransk','kickback'),('triceps','')),'smalbenk':('bryst,triceps','fremreskulder'),'benkdips':('triceps','fremreskulder'),
      # mage.py
      **dict.fromkeys(('planke','situps','crunch','kabelcrunch','beinhevheng','knehev','beinhevligg','magehjul','deadbug'),('mage','skramage')),**dict.fromkeys(('sideplanke','russisk','pallof'),('skramage','mage')),'sykkelcrunch':('mage,skramage',''),
+     # hjemme.py
+     **dict.fromkeys(('kneboyfri','splittboy'),('forside,sete','innside')),'ettbeinsbro':('sete','bakside'),'glidecurl':('bakside','sete'),'pike':('fremreskulder','sideskulder,triceps'),'ryggstrekk':('korsrygg','sete'),'gulvpress':('bryst','fremreskulder,triceps'),'kbpress':('fremreskulder,sideskulder','triceps,ovrerygg'),
      **dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
 sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
 import os; os.makedirs(UTM,exist_ok=True); NB={'deadbug':50,'sykkelcrunch':40,'russisk':36,'situps':42,'beinhevheng':42,'beinhevligg':38,'knehev':36,'kabelcrunch':34,'magehjul':36}.get(OV,30); RP=int(RESA)
@@ -39,6 +41,8 @@ KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'
      # mage.py
      'planke':(-48,1,1.62,(0,.0,.26)),'sideplanke':(-14,9,1.95,(-.02,0,.32)),**dict.fromkeys(('situps','crunch'),(-58,24,1.62,(0,.12,.33))),'beinhevligg':(-60,20,2.0,(0,-.05,.46)),'deadbug':(-66,20,2.2,(0,.10,.38)),'sykkelcrunch':(-62,20,1.8,(0,-.12,.30)),'russisk':(-34,28,1.45,(0,-.12,.36)),
      **dict.fromkeys(('beinhevheng','knehev'),(-46,9,2.55,(0,-.10,1.14))),'magehjul':(-62,2,2.2,(0,-.42,.42)),'kabelcrunch':(-62,7,2.35,(0,-.38,.98)),'pallof':(-36,9,2.15,(.38,-.10,.90)),
+     # hjemme.py
+     'kneboyfri':(-52,8,1.98,(0,-.10,.87)),'splittboy':(-112,8,1.95,(0,.02,.84)),'ettbeinsbro':(-60,7,1.75,(0,-.05,.32)),'glidecurl':(-72,3,1.95,(0,-.06,.32)),'pike':(-34,4,1.62,(0,-.12,.44)),'ryggstrekk':(138,38,1.8,(0,.06,.12)),'gulvpress':(-140,38,1.75,(0,.14,.34)),'kbpress':(-24,14,2.4,(0,0,1.07)),
      'pushup':(-35,4,1.45,(0,.06,.30)),'diamant':(-35,4,1.45,(0,.06,.30)),'dips':(-55,8,2.1,(0,.02,.93))}[OV]
 if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
 VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
@@ -155,7 +159,7 @@ def beinpress(u):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
         BYGD['pl']=d
     for q,l in BYGD['pl']: q.location=PL+l
-exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read()); exec(open('skuldre.py').read()); exec(open('armer.py').read()); exec(open('mage.py').read())
+exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read()); exec(open('skuldre.py').read()); exec(open('armer.py').read()); exec(open('mage.py').read()); exec(open('hjemme.py').read())
 NAVN={'skulder':'skulderpress','planke':'plankehold'}   # øvelser der funksjonen heter noe annet enn id-en
 ALLE=range(NB) if BI=='alle' else [int(x) for x in BI.split(',')]
 for i in ALLE:

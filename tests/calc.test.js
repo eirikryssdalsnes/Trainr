@@ -90,14 +90,15 @@ test('alle øvelser har muskler, råd og figur', () => {
     const w = workOf(id); assert.ok(w.main.length && I[id], id); assert.ok(x.gone || w.tip.length > 20, id); assert.ok(MUSCLES.includes(x.muscle), id);
     for (const m of [...w.main, ...w.help]) assert.ok(MUSCLE[m] && (FRONT[m] || BACK[m]), `${id} ${m}`); assert.ok(!w.main.some((m) => w.help.includes(m)), id);
   }
-  assert.equal(choices().length, 103); assert.equal(Object.keys(EXERCISES).length, 104);
+  assert.equal(choices().length, 111); assert.equal(Object.keys(EXERCISES).length, 112);
   // Tatt ut av lista, men gamle økter beholder navn og muskler.
   assert.ok(!choices().includes('pushupbred')); assert.equal(exercise('pushupbred').name, 'Brede armhevinger'); assert.deepEqual(workOf('pushupbred').main, ['bryst']);
 });
 test('søk: kroppshev gir pull-ups, og alle ordene må finnes', () => {
   const find = (/** @type {string} */ q) => choices().filter((id) => matches(id, q));
+  assert.equal(find('hjemme').length, 20); for (const id of ['kneboyfri', 'gulvpress', 'pushup', 'planke']) assert.ok(find('hjemme').includes(id), id);
   assert.deepEqual(find('kneboy'), find('knebøy')); assert.ok(find('kneboy').includes('kneboy')); assert.deepEqual(find('tahev'), find('tåhev'));
-  assert.deepEqual(find('kroppshev'), ['pullup', 'ringpull', 'chinup']); assert.deepEqual(find('kettlebell swing'), ['kbsving']); assert.deepEqual(find('brede armhevinger'), ['pushup']); assert.equal(find('').length, 103);
+  assert.deepEqual(find('kroppshev'), ['pullup', 'ringpull', 'chinup']); assert.deepEqual(find('kettlebell swing'), ['kbsving']); assert.deepEqual(find('brede armhevinger'), ['pushup']); assert.equal(find('').length, 111);
 });
 test('egne øvelser og egne navn', () => {
   useMine({ '*': {}, benk: { name: 'Flatbenk' }, 'egen-1': { make: { name: 'Sledepush', main: ['forside', 'sete'], help: ['legger'] } }, 'egen-2': { make: { name: 'Heng', kind: 'time', main: ['underarm'], help: [], gone: true } }, ukjent: { name: 'X' } });

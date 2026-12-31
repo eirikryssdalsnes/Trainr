@@ -104,4 +104,12 @@ export const STEPS = {
   sykkelcrunch: ['Legg deg på ryggen med hendene lett bak hodet.', 'Vri overkroppen og før skulderen mot det motsatte kneet.', 'Bytt side rolig mens beina veksler.'],
   kabelrotasjon: ['Still deg med siden mot trinsa og hold håndtaket med begge hender.', 'Vri overkroppen bort fra trinsa, med nesten strake armer.', 'Slipp rolig tilbake.'],
   pallof: ['Still deg med siden mot trinsa og hold håndtaket inntil brystet.', 'Press hendene rett fram og hold et sekund.', 'Før dem rolig tilbake.'],
+  gulvpress: ['Legg deg på gulvet med bøyde knær og en manual i hver hånd.', 'Senk dem til overarmene så vidt er i gulvet.', 'Press dem opp igjen til armene er strake.'],
+  ryggstrekk: ['Legg deg på magen med armene langs siden.', 'Løft brystet rolig noen centimeter fra gulvet.', 'Hold et sekund, og senk deg ned igjen.'],
+  pike: ['Stå med hendene i gulvet og hofta høyt, som en omvendt V.', 'Bøy albuene og senk hodet mot gulvet, litt foran hendene.', 'Press deg opp igjen til armene er strake.'],
+  kbpress: ['Hold kettlebellen ved skulderen, så den hviler mot underarmen.', 'Press den rett opp til armen er strak.', 'Senk den rolig tilbake til skulderen.'],
+  kneboyfri: ['Stå med beina i skulderbredde og armene rett fram.', 'Senk deg til lårene er minst vannrette, med hele foten i gulvet.', 'Press deg opp igjen til du står rett.'],
+  splittboy: ['Stå med det ene beinet langt foran det andre.', 'Senk deg rett ned til det bakre kneet nesten er i gulvet.', 'Press deg opp med det fremre beinet, uten å flytte føttene.'],
+  ettbeinsbro: ['Legg deg på ryggen med det ene kneet bøyd og det andre beinet strakt.', 'Press hofta opp til kroppen er rett fra kne til skulder.', 'Senk den rolig ned igjen uten at hofta vipper.'],
+  glidecurl: ['Legg deg med hælene på et håndkle på glatt gulv, og løft hofta.', 'La hælene gli rolig fra deg uten å slippe hofta ned.', 'Dra dem tilbake til de er under knærne.'],
 };

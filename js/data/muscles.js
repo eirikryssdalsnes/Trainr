@@ -45,6 +45,7 @@ export const WORK = {
   kabelflyesned: w('bryst', 'fremreskulder', 'Hold albuene litt bøyd hele veien. Ellers tar skuldrene over.'),
   diamant: w('bryst triceps', 'fremreskulder', 'Kjennes det i håndleddene, kan du flytte hendene litt fra hverandre.'),
   pullover: w('bryst', 'bredrygg', 'Ha en liten bøy i albuene, og hold den hele veien. Bøyer og strekker du armene, blir det en tricepsøvelse.'),
+  gulvpress: w('bryst', 'fremreskulder triceps', 'Ta en kort pause nederst, så du ikke spretter albuene i gulvet. Gulvet sparer skuldrene, men brystet blir strukket mindre enn på en benk.'),
   // Rygg
   nedtrekk: w('bredrygg', 'ovrerygg biceps', 'Tenk at du drar albuene ned mot hofta. Hvor bredt du holder, har lite å si for ryggen.'),
   nedtrekksmal: w('bredrygg', 'ovrerygg biceps', 'Når håndflatene peker mot hverandre, får du mer hjelp av biceps.'),
@@ -64,6 +65,7 @@ export const WORK = {
   brystroing: w('bredrygg ovrerygg', 'biceps bakreskulder', 'Med albuene inntil kroppen trener du mest den brede ryggmuskelen. Fører du albuene ut, jobber øvre del av ryggen mer.'),
   shrugsstang: w('ovrerygg', '', 'Bruk stropper hvis grepet ryker før ryggen er sliten.'),
   ringpull: w('bredrygg', 'ovrerygg biceps', 'La hendene dreie naturlig på vei opp. Musklene jobber som i vanlige pull-ups, men du må også holde ringene i ro.'),
+  ryggstrekk: w('korsrygg', 'sete', 'Se ned i gulvet, så nakken er rett. Strekker du armene framover, blir det tyngre.'),
   // Skuldre
   skulder: w('fremreskulder sideskulder', 'triceps ovrerygg', 'Kjennes det i skuldrene, kan du ha albuene litt foran kroppen. Peker de rett ut til siden, trener du mer av sideskulderen.'),
   militar: w('fremreskulder sideskulder', 'triceps ovrerygg', 'Stram sete og mage, og før hodet fram når stanga har passert. Svaier du mye i ryggen, tar brystet over.'),
@@ -77,6 +79,8 @@ export const WORK = {
   omvendtmaskin: w('bakreskulder', 'ovrerygg', 'Bruk de loddrette håndtakene, med håndflatene mot hverandre. Det trener bakre skulder mer enn når håndflatene peker ned.'),
   facepull: w('bakreskulder', 'ovrerygg', 'Drei hendene bakover på slutten. Drar du lavere enn ansiktet, blir det mer som en roing.'),
   opptrekk: w('sideskulder ovrerygg', 'fremreskulder biceps', 'Bredt grep trener skuldre og øvre del av ryggen mer enn smalt. Ikke dra albuene høyere enn skuldrene.'),
+  pike: w('fremreskulder', 'sideskulder triceps', 'Jo høyere hofta er, desto mer må skuldrene løfte. Legger du føttene på en stol, blir det enda tyngre.'),
+  kbpress: w('fremreskulder sideskulder', 'triceps ovrerygg', 'Stram sete og mage, så du ikke lener deg til siden. Hold håndleddet rett, så kettlebellen ikke drar hånda bakover.'),
   // Biceps
   hammer: w('biceps', 'underarm', 'Hold tomlene opp hele veien. Vrir du håndflatene opp, blir det en vanlig bicepscurl, og underarmene får mindre å gjøre.'),
   sittcurl: w('biceps', '', 'Hold albuene i ro. Fører du dem fram, hjelper skuldrene til.'),
@@ -124,6 +128,10 @@ export const WORK = {
   setekabel: w('sete', '', 'Ikke gå lenger bak enn at hofta er strak. Etter det er det korsryggen som jobber.'),
   nordic: w('bakside', '', 'Blir det for tungt, kan du bøye litt i hofta.'),
   tahevpress: w('legger', '', 'La hælene komme langt ned før du presser igjen.'),
+  kneboyfri: w('forside sete', 'innside', 'Senk deg rolig og stopp et sekund nederst hvis du vil ha det tyngre. Går du dypere, får setet mer å gjøre.'),
+  splittboy: w('forside sete', 'innside', 'Hold det meste av vekten på det fremre beinet. Et langt steg trener setet mer, og et kort trener forsiden av lårene mer.'),
+  ettbeinsbro: w('sete', 'bakside', 'Vipper hofta, kan du bruke begge beina på vei opp og bare ett på vei ned. Med hælen nær setet jobber setet mest.'),
+  glidecurl: w('bakside', 'sete', 'Sokker på glatt gulv fungerer også. Blir det for tungt, kan du bare gli ut, legge hofta ned og starte på nytt.'),
   // Mage
   planke: w('mage', 'skramage', 'Stram setet og magen, så du ikke svaier i ryggen. Flytter du albuene lenger fram, blir det mye tyngre.'),
   sideplanke: w('skramage', 'mage', 'Ikke la hofta synke. Løft det øverste beinet hvis du vil ha det tyngre.'),

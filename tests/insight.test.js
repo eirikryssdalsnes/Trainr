@@ -39,7 +39,7 @@ test('kollisjon: tung beinøkt dagen før en hard tur, planlagt eller gjort', ()
   const plan = [p('a', '2026-12-28', 'styrke', 'Bein'), p('b', '2026-12-29', 'lop', 'Intervaller'), p('c', '2026-12-30', 'lop', 'Intervaller'), p('d', '2027-01-04', 'lop', 'Langtur')];
   assert.deepEqual([...clashes(plan, [], legs, exercise)], ['b']);
   assert.deepEqual([...clashes(plan, [w('x', '2027-01-03', Array(5).fill(s(80, 8)))], legs, exercise)], ['b', 'd']);
-  assert.ok(!heavyLegs([{ id: 'tahev', sets: 6 }], exercise)); assert.ok(heavyLegs([{ id: 'mark', sets: 3 }, { id: 'utfall', sets: 2 }], exercise));
+  assert.ok(!heavyLegs([{ id: 'tahev', sets: 6 }], exercise)); assert.ok(!heavyLegs([{ id: 'kneboyfri', sets: 6 }], exercise)); assert.ok(heavyLegs([{ id: 'mark', sets: 3 }, { id: 'utfall', sets: 2 }], exercise));
 });
 
 test('kommentaren vises bare de første dagene etter økten', () => {

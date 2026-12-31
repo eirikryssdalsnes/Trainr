@@ -20,6 +20,7 @@ Koden som lager figuren og bevegelsene i `film/`. Appen laster ikke noe herfra.
 | `skuldre.py` | Skulderøvelsene. `grip` er som `tak`, men legger fingrene utenpå håndtaket. Skulderpress med manualer heter `skulderpress` i koden, siden `skulder` er hjelpefunksjonen i `rygg.py` |
 | `armer.py` | Biceps- og tricepsøvelsene. `armboy` holder overarmen stille og bøyer albuen, `fingre` legger fingrene rundt det som holdes, og `armtau` og `lavtaarn` gir tau og lav trinse |
 | `mage.py` | Mageøvelsene. `krum` gir hver ryggvirvel sin egen vinkel, `vri` vrir ryggen rundt sin egen akse, og `strekkbein` peker et bein i en valgt retning. Planke heter `plankehold` i koden, siden `planke` er hjelpefunksjonen for armhevinger |
+| `hjemme.py` | Hjemmeøvelsene. `liggebro` løfter hofta mens skuldrene ligger i gulvet, og `handkle` lager håndkleet |
 | `film.py`, `legg_inn.py` | Setter sammen filmen og legger den inn i appen. `FART` i `film.py` gir én øvelse eget tempo (kettlebell swing) eller en lengre stopp (plankene) |
 
 **Kontroll:** `KONTROLL=1` foran `anim.py` skriver hva som går gjennom kropp, gulv eller utstyr, og hopp i bevegelsen. Med `BARE=1` i tillegg tegnes ingenting, så alle 30 bildene kan sjekkes på et par minutter. Lår mot pute (opptil 3 cm) og armene på apparatene der de er festet, er som det skal.
