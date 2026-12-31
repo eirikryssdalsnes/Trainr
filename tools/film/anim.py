@@ -15,9 +15,11 @@ MUS={'beinpress':('forside,sete','innside'),'kneboy':('forside,sete,innside','ko
      # armer.py
      **dict.fromkeys(('sittcurl','curl','stangcurl','kabelcurl','skracurl','scottcurl','konsentrasjon'),('biceps','')),**dict.fromkeys(('hammer','hammerkabel'),('biceps','underarm')),'omvendtcurl':('underarm','biceps'),'handledd':('underarm',''),
      **dict.fromkeys(('triceps','tricepsmanual','tricepskabel','fransk','kickback'),('triceps','')),'smalbenk':('bryst,triceps','fremreskulder'),'benkdips':('triceps','fremreskulder'),
+     # mage.py
+     **dict.fromkeys(('planke','situps','crunch','kabelcrunch','beinhevheng','knehev','beinhevligg','magehjul','deadbug'),('mage','skramage')),**dict.fromkeys(('sideplanke','russisk','pallof'),('skramage','mage')),'sykkelcrunch':('mage,skramage',''),
      **dict.fromkeys(('diamant','dips'),('bryst,triceps','fremreskulder'))}[OV]
 sys.argv=['figur','staa','0','x.png','1',*MUS,SMPA]; exec(open('figur.py').read().split("if __name__=='__main__'")[0])
-import os; os.makedirs(UTM,exist_ok=True); NB=30; RP=int(RESA)
+import os; os.makedirs(UTM,exist_ok=True); NB={'deadbug':50,'sykkelcrunch':40,'russisk':36,'situps':42,'beinhevheng':42,'beinhevligg':38,'knehev':36,'kabelcrunch':34,'magehjul':36}.get(OV,30); RP=int(RESA)
 KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'benk':(-155,42,2.04,(.02,.12,.66)),'kabelrotasjon':(-16,9,2.12,(.44,0,.90)),
      'benkmanual':(-155,42,1.75,(.02,.10,.62)),'flyes':(-155,42,1.80,(.0,.10,.62)),'pullover':(-122,24,1.90,(0,.17,.66)),'skra':(-38,24,1.95,(0,.02,.70)),'skrastang':(-38,24,2.12,(0,.06,.74)),'decline':(-142,32,2.06,(0,.02,.62)),
      'brystpress':(-40,14,1.95,(0,.02,.78)),'skramaskin':(-40,14,2.12,(0,.12,.86)),'pecdeck':(-24,16,1.98,(0,.02,.80)),'kabelflyes':(-18,10,2.42,(0,.38,.92)),'kabelflyesned':(-18,10,2.42,(0,.38,.92)),
@@ -34,6 +36,9 @@ KAM={'beinpress':(-102,16,2.12,(0,-.33,.735)),'kneboy':(-58,8,1.98,(0,.0,.87)),'
      'hammer':(-38,10,1.75,(0,-.05,.66)),'sittcurl':(-38,10,1.75,(0,-.05,.66)),'curl':(-25,8,1.95,(0,0,.88)),'stangcurl':(-24,8,2.0,(0,0,.88)),'omvendtcurl':(-32,12,2.0,(0,0,.88)),'kabelcurl':(-50,10,2.15,(0,-.42,.94)),'hammerkabel':(-48,10,2.15,(0,-.44,.94)),
      'skracurl':(-42,14,1.85,(0,.05,.66)),'scottcurl':(-26,24,1.85,(.02,-.14,.64)),'konsentrasjon':(24,12,1.6,(0,-.15,.58)),'handledd':(-32,30,1.05,(0,-.40,.56)),
      'triceps':(128,10,2.3,(0,-.40,1.0)),'tricepskabel':(-60,8,2.4,(0,.20,1.02)),'tricepsmanual':(-66,10,1.9,(0,.0,.80)),'fransk':(-38,28,1.95,(-.03,.14,.66)),'smalbenk':(-38,28,2.1,(0,.10,.66)),'kickback':(-76,30,1.75,(0,.02,.62)),'benkdips':(-134,18,1.65,(0,-.12,.60)),
+     # mage.py
+     'planke':(-48,1,1.62,(0,.0,.26)),'sideplanke':(-14,9,1.95,(-.02,0,.32)),**dict.fromkeys(('situps','crunch'),(-58,24,1.62,(0,.12,.33))),'beinhevligg':(-60,20,2.0,(0,-.05,.46)),'deadbug':(-66,20,2.2,(0,.10,.38)),'sykkelcrunch':(-62,20,1.8,(0,-.12,.30)),'russisk':(-34,28,1.45,(0,-.12,.36)),
+     **dict.fromkeys(('beinhevheng','knehev'),(-46,9,2.55,(0,-.10,1.14))),'magehjul':(-62,2,2.2,(0,-.42,.42)),'kabelcrunch':(-62,7,2.35,(0,-.38,.98)),'pallof':(-36,9,2.15,(.38,-.10,.90)),
      'pushup':(-35,4,1.45,(0,.06,.30)),'diamant':(-35,4,1.45,(0,.06,.30)),'dips':(-55,8,2.1,(0,.02,.93))}[OV]
 if os.environ.get('KAMV'): KAM=eval(os.environ['KAMV'])
 VINKEL=KAM[0]; p,o=lag_figur(); lys(); gulv()
@@ -150,8 +155,8 @@ def beinpress(u):
                 bpy.ops.mesh.primitive_cylinder_add(vertices=96,radius=rr,depth=.042,rotation=(0,math.pi/2,0)); c=bpy.context.object; c.data.shade_smooth(); b=c.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3; b.limit_method='ANGLE'; c.data.materials.append(M2); d.append((c,SR*.32+TR*.02+Vector((s*x,0,0))))
         BYGD['pl']=d
     for q,l in BYGD['pl']: q.location=PL+l
-exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read()); exec(open('skuldre.py').read()); exec(open('armer.py').read())
-NAVN={'skulder':'skulderpress'}   # øvelser der funksjonen heter noe annet enn id-en
+exec(open('bryst.py').read()); exec(open('rygg.py').read()); exec(open('bein.py').read()); exec(open('skuldre.py').read()); exec(open('armer.py').read()); exec(open('mage.py').read())
+NAVN={'skulder':'skulderpress','planke':'plankehold'}   # øvelser der funksjonen heter noe annet enn id-en
 ALLE=range(NB) if BI=='alle' else [int(x) for x in BI.split(',')]
 for i in ALLE:
     t=i/(NB-1); u=.5-.5*math.cos(math.pi*t); globals()[NAVN.get(OV,OV)](u); kontroll(i) if os.environ.get('KONTROLL') else None; os.environ.get('BARE') or tegn(f'{os.getcwd()}/{UTM}/{i:02d}.png',SMPA)

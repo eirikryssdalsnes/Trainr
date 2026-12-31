@@ -1,5 +1,5 @@
 // Laget av tools/build-sw.mjs. Ikke endre for hånd.
-const VERSION = 'trainr-ec7045dda35e';
+const VERSION = 'trainr-f69cfd7e4629';
 const FILES = ["./","css/app.css","icons/trainr-180.png","icons/trainr-192.png","icons/trainr-512.png","js/account.js","js/app.js","js/back.js","js/calc.js","js/data/avatars.js","js/data/body.js","js/data/film.js","js/data/how.js","js/data/icons.js","js/data/muscles.js","js/data/program.js","js/dates.js","js/db.js","js/device.js","js/film.js","js/form.js","js/format.js","js/gestures.js","js/health.js","js/insight.js","js/intro.js","js/morph.js","js/pause.js","js/place.js","js/platform.js","js/state.js","js/superset.js","js/sync/api.js","js/sync/config.js","js/sync/sync.js","js/views/account.js","js/views/exercise.js","js/views/install.js","js/views/intro.js","js/views/overlays.js","js/views/tabs.js","js/views/ui.js","js/views/watch.js","js/vo2.js","js/watch/brands.js","js/watch/garmin.js","js/watch/problem.js","js/watch/tls.js","js/watch/tunnel.js","js/watch/watch.js","js/watch/weather.js","manifest.webmanifest","supabase/functions/garmin/fit.js","supabase/functions/garmin/map.js"];
 // Alle filene hentes ferske før en ny versjon tas i bruk, så to versjoner aldri blandes.
 self.addEventListener('install', (e) => e.waitUntil((async () => {

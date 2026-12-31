@@ -4,7 +4,7 @@ Koden som lager figuren og bevegelsene i `film/`. Appen laster ikke noe herfra.
 
 **Trenger:** Python 3, `pip install bpy==5.3.1 numpy pillow`, og `ffmpeg`. Kroppsmodellen er MakeHuman (CC0) og hentes av `lag.sh` første gang.
 
-**Lage film:** `bash tools/film/lag.sh beinpress` tegner 30 bilder (5–8 minutter), setter dem sammen, legger filmen i `film/` og oppdaterer `js/data/film.js`. Kjør så `node tools/build-sw.mjs` og testene.
+**Lage film:** `bash tools/film/lag.sh beinpress` tegner 30 bilder (flere i øvelser med lang bevegelse, se `NB` i `anim.py`) (5–8 minutter), setter dem sammen, legger filmen i `film/` og oppdaterer `js/data/film.js`. Kjør så `node tools/build-sw.mjs` og testene.
 
 **Se på start, midt og bunn først:** `python3 anim.py beinpress prove 480 12 0,15,29` i denne mappa. `KAMV="(-60,10,2.0,(0,0,.9))"` foran prøver en annen vinkel: retning, høyde, utsnitt og midtpunkt.
 
@@ -19,7 +19,8 @@ Koden som lager figuren og bevegelsene i `film/`. Appen laster ikke noe herfra.
 | `bein.py` | Beinøvelsene. `beinet` holder låret og leggen rett vei hele bevegelsen, `ankel` løfter hælen med tåballen i ro, og `undervri` vrir underarmen når håndleddet er bøyd rundt 90 grader |
 | `skuldre.py` | Skulderøvelsene. `grip` er som `tak`, men legger fingrene utenpå håndtaket. Skulderpress med manualer heter `skulderpress` i koden, siden `skulder` er hjelpefunksjonen i `rygg.py` |
 | `armer.py` | Biceps- og tricepsøvelsene. `armboy` holder overarmen stille og bøyer albuen, `fingre` legger fingrene rundt det som holdes, og `armtau` og `lavtaarn` gir tau og lav trinse |
-| `film.py`, `legg_inn.py` | Setter sammen filmen og legger den inn i appen. `FART` i `film.py` gir én øvelse eget tempo (kettlebell swing) |
+| `mage.py` | Mageøvelsene. `krum` gir hver ryggvirvel sin egen vinkel, `vri` vrir ryggen rundt sin egen akse, og `strekkbein` peker et bein i en valgt retning. Planke heter `plankehold` i koden, siden `planke` er hjelpefunksjonen for armhevinger |
+| `film.py`, `legg_inn.py` | Setter sammen filmen og legger den inn i appen. `FART` i `film.py` gir én øvelse eget tempo (kettlebell swing) eller en lengre stopp (plankene) |
 
 **Kontroll:** `KONTROLL=1` foran `anim.py` skriver hva som går gjennom kropp, gulv eller utstyr, og hopp i bevegelsen. Med `BARE=1` i tillegg tegnes ingenting, så alle 30 bildene kan sjekkes på et par minutter. Lår mot pute (opptil 3 cm) og armene på apparatene der de er festet, er som det skal.
 
