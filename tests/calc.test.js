@@ -154,3 +154,11 @@ test('kroppsvekt følger reps i alt, og vekten når den ble brukt sist', () => {
   assert.deepEqual(progressOf([a, b], 'body'), { heavy: true, marks: [{ date: b.date, v: 10, sets: [s(10, 5)] }] });
   assert.equal(progressOf([h('2026-12-01', [s(0, 45), s(0, 60)])], 'time').marks[0].v, 105);
 });
+test('planlagt tennis får ikke hake av en skitur, men av tennis fra klokka', () => {
+  const p = (id, name, sport) => ({ id, date: '2026-12-22', type: 'annet', templateId: null, name, sport }), o = (id, name, sport, more = {}) => w(id, '2026-12-22', null, { type: 'annet', name, sport, source: 'garmin', ...more });
+  const plan = [p('tennis', 'Tennis', 'tennis')], ski = o('1', 'Oslo Langrenn', 'cross_country_skiing_ws');
+  assert.equal(planDone(plan, [ski]).size, 0); assert.equal(planDone(plan, [ski, o('2', 'Asker Tennis', 'tennis_v2')]).size, 1);
+  assert.equal(planDone([p('annet', 'Yoga', 'other')], [o('3', 'Asker Cardio', 'indoor_cardio')]).size, 1);
+  assert.deepEqual([...planDone([p('annet', 'Yoga', 'other'), plan[0]], [o('4', 'Asker Tennis', 'tennis_v2')])], ['tennis']);
+  assert.equal(planDone([p('gammel', 'Tennis')], [ski]).size, 0);
+});

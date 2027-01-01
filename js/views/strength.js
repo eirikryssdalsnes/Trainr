@@ -1,7 +1,7 @@
 // Styrke i Statistikk, og resultatene øverst på siden for én øvelse. Viser bare det som er løftet, aldri beregnede tall.
 import { S } from '../state.js';
 import { WEEK, history, lastResults, muscleSets, progressOf, tone, working } from '../calc.js';
-import { addDays, longDate, shortDate } from '../dates.js';
+import { addDays, nearDate, shortDate } from '../dates.js';
 import { MUSCLE } from '../data/muscles.js';
 import { exercise, shortName, workOf } from '../data/program.js';
 import { dot, figure } from './exercise.js';
@@ -68,6 +68,6 @@ export function result(id) {
   ${record(id)}
   ${marks.length > 2 ? `<div class="card pr-g"><div class="spread"><h2>${title}</h2><span class="delta"></span></div>
   ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, P.map((x, i) => `${full(i)}, ${shortDate(x.date)}`))} role="img" aria-label="${title}, fra ${text(0)} til ${text(P.length - 1)}">${GRID}<path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path>${P.length < 25 ? c.xy.slice(0, -1).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="var(--ac)"></circle>`).join('') : ''}<circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)"></circle>${labels(c.xy, marked.map((i) => ({ i, t: text(i) })))}${cursor('ac')}</svg>
-  <div class="spread axis"><span>${longDate(P[0].date, S.today)}</span><span>${longDate(P[P.length - 1].date, S.today)}</span></div>` : `<div class="chart-empty">${P.length ? 'Bare én økt i perioden' : 'Ingen økter i perioden'}</div>`}
+  <div class="spread axis"><span>${nearDate(P[0].date, S.today)}</span><span>${nearDate(P[P.length - 1].date, S.today)}</span></div>` : `<div class="chart-empty">${P.length ? 'Bare én økt i perioden' : 'Ingen økter i perioden'}</div>`}
   <div class="periods">${[[91, '3 mnd'], [182, '6 mnd'], [365, '1 år']].map(([k, l]) => `<button class="${S.period === k ? 'on' : ''}" data-act="period:${k}" aria-pressed="${S.period === k}">${l}</button>`).join('')}</div></div>` : ''}`;
 }

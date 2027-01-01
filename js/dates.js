@@ -41,6 +41,8 @@ export function moveTo(ms, date) {
 }
 /** '27. desember', med årstall når det ikke er i år. @param {string} key @param {string} [today] */
 export function longDate(key, today = dateKey()) { const { y, m, d } = parts(key); return `${d}. ${MONTHS[m - 1]}${y === parts(today).y ? '' : ' ' + y}`; }
+/** Som longDate, men uten årstall når dagen er mindre enn et halvt år unna. I januar er «23. desember» tydelig nok. @param {string} key @param {string} today */
+export const nearDate = (key, today) => longDate(key, Math.abs(daysBetween(key, today)) < 183 ? key : today);
 /** '27. des' @param {string} key */
 export const shortDate = (key) => `${parts(key).d}. ${MONTHS[parts(key).m - 1].slice(0, 3)}`;
 /** 'Søndag 27. desember' @param {string} key @param {string} [today] */

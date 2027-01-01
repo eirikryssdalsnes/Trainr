@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, addMonths, dateKey, dayDate, daysBetween, daysInMonth, greeting, longDate, timeOf, weekStart, weekday, moveTo } from '../js/dates.js';
+import { addDays, addMonths, dateKey, dayDate, daysBetween, daysInMonth, greeting, longDate, nearDate, timeOf, weekStart, weekday, moveTo } from '../js/dates.js';
 const at = (iso) => Date.parse(iso);
 
 test('datoen følger norsk tid, ikke UTC', () => {
@@ -34,4 +34,8 @@ test('flyttes en økt til en annen dato, beholdes klokkeslettet også over somme
 test('hilsenen følger klokka i Norge', () => {
   const by = { '03:59': 'kveld', '04:00': 'morgen', '09:59': 'morgen', '10:00': 'formiddag', '12:00': 'ettermiddag', '17:59': 'ettermiddag', '18:00': 'kveld', '00:12': 'kveld' };
   for (const [t, w] of Object.entries(by)) { assert.equal(greeting(at(`2026-12-31T${t}:00+01:00`), 'Kari'), `God ${w}, Kari`, t); assert.equal(greeting(at(`2026-07-01T${t}:00+02:00`)), `God ${w}`, t); }
+});
+test('årstallet utelates når dagen er nær, også over nyttår', () => {
+  assert.equal(nearDate('2026-12-23', '2027-01-01'), '23. desember'); assert.equal(nearDate('2027-03-02', '2027-01-01'), '2. mars');
+  assert.equal(nearDate('2026-06-16', '2027-01-01'), '16. juni 2026'); assert.equal(nearDate('2026-02-01', '2026-12-01'), '1. februar');
 });

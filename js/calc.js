@@ -1,6 +1,7 @@
 import { addDays, weekStart } from './dates.js';
 import { hasSpeed as speedy, isCourt, liftSport } from '../supabase/functions/garmin/map.js';
 import { gather, pairsIn } from './superset.js';
+import { sportIcon } from './data/sports.js';
 
 // Beregninger. Alt her er dekket av tester.
 /** warm: oppvarming, som ikke teller i framgang eller antall sett. @typedef {{kg:number, reps:number, warm?:boolean}} DoneSet */
@@ -156,12 +157,14 @@ export const runWeeks = (log, today, weeks) => Array.from({ length: weeks }, (_,
   return { from, to, ...runSum(log.filter((w) => w.date >= from && w.date <= to)) };
 });
 
+/** Planlagt tennis er ikke gjort med en skitur. Er idretten ukjent hos en av dem, holder det at begge er «annet». @param {Planned} p @param {Workout} w @param {boolean} exact */
+const sameSport = (p, w, exact) => { if (p.type !== 'annet') return true; const a = sportIcon(p.sport ?? p.name), b = sportIcon(sportOf(w)); return a === b || (!exact && (a === 'klokke' || b === 'klokke')); };
 /** Hvilke planlagte økter som er gjort. Hver økt teller for én plan samme dag: først samme faste økt, så samme type. @param {Planned[]} plan @param {Workout[]} log @returns {Set<string>} */
 export function planDone(plan, log) {
   /** @type {Set<string>} */ const done = new Set(), used = new Set();
   for (const exact of [true, false]) for (const p of plan) {
     if (done.has(p.id)) continue;
-    const w = log.find((x) => !used.has(x.id) && x.date === p.date && x.type === p.type && (!exact || (!!p.templateId && x.templateId === p.templateId)));
+    const w = log.find((x) => !used.has(x.id) && x.date === p.date && x.type === p.type && sameSport(p, x, exact) && (!exact || p.type === 'annet' || (!!p.templateId && x.templateId === p.templateId)));
     if (w) { done.add(p.id); used.add(w.id); }
   }
   return done;

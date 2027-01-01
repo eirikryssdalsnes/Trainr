@@ -1,7 +1,7 @@
 // Muskelfiguren, siden for én øvelse, og skjemaet for egne øvelser.
 import { S, isFavorite, lockedKind, validMake } from '../state.js';
 import { SESSION, history, muscleSets, setsFrom, tone, toneSteps } from '../calc.js';
-import { longDate } from '../dates.js';
+import { nearDate } from '../dates.js';
 import { BACK, FRONT, OUTLINE } from '../data/body.js';
 import { MUSCLE } from '../data/muscles.js';
 import { exercise, workOf } from '../data/program.js';
@@ -64,7 +64,7 @@ export function page() {
   const x = exercise(id), w = workOf(id), fav = isFavorite(id), H = history(S.log, id).reverse(), own = !!S.settings[id]?.make, steps = STEPS[id];
   /** @type {[string, string][]} */ const L = []; if (H.length) L.push(['resultat', 'Resultat']); if (FILMS[id]) L.push(['film', 'Bevegelse']); if (w.main.length) L.push(['muskler', 'Muskler']);
   const at = (L.find(([k]) => k === S.look) ?? L[L.length - 1])?.[0], res = at === 'resultat';
-  const hist = H.length > (res ? 1 : 0) ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${H.slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${longDate(h.date, S.today)}</span><span>${setsText(h.sets, x.kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : '';
+  const hist = H.length > (res ? 1 : 0) ? `<h2 class="h-hist">Historikk</h2><div class="card hist">${H.slice(0, S.allHistory ? undefined : 5).map((h) => `<div class="spread"><span class="sub2">${nearDate(h.date, S.today)}</span><span>${setsText(h.sets, x.kind)}</span></div>`).join('')}${H.length > 5 && !S.allHistory ? '<button class="txt" data-act="all-history">Vis alle</button>' : ''}</div>` : '';
   const does = steps ? `<div class="card how"><h2>Slik gjør du</h2><ol>${steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>${w.tip ? `<p>${esc(w.tip)}</p>` : ''}</div>` : w.tip ? `<p class="said tip">${esc(w.tip)}</p>` : '';
   const row = (/** @type {number} */ t, /** @type {string} */ label, /** @type {string[]} */ l) => (l.length ? `<div class="m-row2">${dot(t)}<span>${label}</span><b class="grow">${names(l)}</b></div>` : '');
   return `<div class="full detail page" data-key="ex-${id}" data-back="page-close"><div class="spread">${round('page-close', 'Tilbake', D.left)}<button class="round star2${fav ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${fav}" aria-label="Favoritt">${line(STAR, 24, 1.9)}</button></div>

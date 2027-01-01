@@ -1,7 +1,7 @@
 // De fire fanene.
 import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planClashes, planMoves, planOf, planOfWeek, vo2Now, vo2Of } from '../state.js';
 import { hasSpeed, totals, lastWeek, planDone, runSum, runWeeks, speed, speedText, zoneSum } from '../calc.js';
-import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, greeting, longDate, makeKey, parts, shortDate, weekStart, weekday } from '../dates.js';
+import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, greeting, longDate, makeKey, nearDate, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { pairOf } from '../superset.js';
 import { I } from '../data/icons.js';
 import { choices, exercise, shortName } from '../data/program.js';
@@ -14,7 +14,7 @@ import { crop } from './exercise.js';
 import { GRID, chart, cursor, points, smooth, spark } from './graph.js';
 import { strength } from './strength.js';
 import { watchHealth } from './watch.js';
-import { CLASH, D, bigMins, block, colorOf, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, when, words, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, bigMins, block, colorOf, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, soft, when, words, workoutIcon, zoneBars } from './ui.js';
 
 /** @param {string} id */
 const lastOf = (id) => S.log.filter((w) => w.templateId === id).pop();
@@ -36,14 +36,14 @@ const hm = (s) => bigMins(Math.round(s / 60));
 /** @type {import('../health.js').Day[]} */ const NONE = [];
 const rows = () => trusted(S.health?.rows ?? NONE);
 /** 'i dag', 'i går', ukedag eller dato. @param {string} d */
-const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : longDate(d, S.today); };
+const dayName = (d) => { const n = daysBetween(d, S.today); return n === 0 ? 'i dag' : n === 1 ? 'i går' : n < 7 ? DAYS[weekday(d)].toLowerCase() : nearDate(d, S.today); };
 /** Siste økt: det viktigste om den, musklene når det er styrke, og setningen når den har noe å si. @param {import('../calc.js').Workout} w @param {boolean} old når den er eldre enn grafen over @param {boolean} timed når søylen over viser minuttene */
 function latestCard(w, old, timed) {
   const [big, unit] = headline(w), min = minutesOf(w), st = w.type === 'styrke', said = insightOf(w), body = st ? crop(w) : '';
   const facts = [unit === 'min' ? '' : `${big} ${unit}`, w.type === 'lop' && w.km ? `${pace(w.durationSec / w.km)} /km` : hasSpeed(w) ? `${speedText(speed(w))} km/t` : '', mins(min), !st && w.avgHr ? `puls ${w.avgHr}` : ''];
   // Fire tall får ikke plass på én linje. Da går minuttene ut, hvis de står i søylen.
   if (timed && facts.every((x) => x)) facts[2] = '';
-  return `<button class="last t-${colorOf(w)}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${old ? `Siste økt, ${longDate(w.date, S.today)}` : when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts.filter((x) => x).map((x) => x.replace(/ /g, '&nbsp;')).join(', ')}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
+  return `<button class="last t-${colorOf(w)}" data-act="open:${w.id}"><span class="grow"><span class="last-d">${old ? `Siste økt, ${nearDate(w.date, S.today)}` : when(w.date, S.today)}</span><b class="last-n">${esc(titleOf(w))}</b><span class="last-f">${facts.filter((x) => x).map((x) => x.replace(/ /g, '&nbsp;')).join(', ')}</span>${said ? `<span class="last-s">${esc(said).replace(/(\d\.) (?=[a-z])/g, '$1&nbsp;')}</span>` : ''}</span>${body || fig(workoutIcon(w), 72)}</button>`;
 }
 /** Minuttene den høyeste søylen står for. @param {ReturnType<typeof lastWeek>} W */
 const topOf = (W) => Math.max(60, Math.min(150, Math.max(...W.days.map((d) => d.minutes))));
@@ -125,7 +125,7 @@ function weekView(mon) {
 function templateCard(t) {
   const l = lastOf(t.id), n = t.exercises.length, ago = l ? daysBetween(l.date, S.today) : 0;
   return `<div class="tpl"><div class="tpl-top"><button class="grow" data-act="tpl-edit:${t.id}" aria-label="Rediger ${esc(t.name)}"><b class="tpl-name">${esc(t.name)}</b><span class="sub">${l ? (ago ? `Sist ${when(l.date, S.today).toLowerCase()}` : 'Gjort i dag') : `${n} ${n === 1 ? 'øvelse' : 'øvelser'}`}</span></button><button class="play" data-act="begin:${t.id}" aria-label="Start ${esc(t.name)}">${play}</button></div>
-  <button class="tpl-x" data-act="tpl-edit:${t.id}" tabindex="-1">${t.exercises.map((id, i) => { const x = exercise(id), p = planOf(t, id), two = t.exercises[i + 1] !== undefined && pairOf(t.pairs, id)?.includes(t.exercises[i + 1]) && i % 4 < 3; return `<span class="${two ? 'ss-l' : i % 4 && pairOf(t.pairs, id)?.includes(t.exercises[i - 1]) ? 'ss-r' : ''}">${pic(I[id], 44)}<span class="tpl-l">${esc(shortName(id))}</span><b>${p.sets} × ${p.reps}${x.kind === 'time' ? ' s' : ''}</b></span>`; }).join('')}</button></div>`;
+  <button class="tpl-x" data-act="tpl-edit:${t.id}" tabindex="-1">${t.exercises.map((id, i) => { const x = exercise(id), p = planOf(t, id), two = t.exercises[i + 1] !== undefined && pairOf(t.pairs, id)?.includes(t.exercises[i + 1]) && i % 4 < 3; return `<span class="${two ? 'ss-l' : i % 4 && pairOf(t.pairs, id)?.includes(t.exercises[i - 1]) ? 'ss-r' : ''}">${pic(I[id], 44)}<span class="tpl-l">${soft(shortName(id))}</span><b>${p.sets} × ${p.reps}${x.kind === 'time' ? ' s' : ''}</b></span>`; }).join('')}</button></div>`;
 }
 export function training() {
   const n = choices().filter(isFavorite).length, T = activeTemplates();
@@ -209,12 +209,13 @@ function health() {
   nightly('resting_hr', 'Hvilepuls', 'BPM', 8); nightly('hrv', 'HRV', 'ms', 20);
   const sk = latest(R, 'steps', S.today);
   if (sk) {
-    const avg = mean(lastDays(R, 'steps', sk.date < S.today ? sk.date : lastWhole('steps', S.today), 7));
-    tile('vital:steps', `Skritt ${dayName(sk.date)}`, num(sk.v), avg === null ? '' : `Snitt ${num(avg, 0)}`, (W) => { const v = week7('steps', sk.date), c = columns(v, W, 0, 52); let last = 6; while (last && !v[last]) last--; return `<svg class="tile-g" viewBox="0 0 ${W} 52" aria-hidden="true"><path d="${c.stubs}" fill="var(--s3)"></path><path d="${c.bars.filter((_, i) => i !== last).join('')}" fill="var(--ac)" fill-opacity="0.42"></path><path d="${c.bars[last]}" fill="var(--ac)"></path></svg>`; });
+    // Snittet og søylene trenger minst tre dager, som kurvene i de andre flisene.
+    const days = lastDays(R, 'steps', sk.date < S.today ? sk.date : lastWhole('steps', S.today), 7), avg = days.filter((x) => x !== null).length > 2 ? mean(days) : null;
+    tile('vital:steps', `Skritt ${dayName(sk.date)}`, num(sk.v), avg === null ? '' : `Snitt ${num(avg, 0)}`, (W) => { const v = week7('steps', sk.date); if (v.filter((x) => x !== null).length < 3) return ''; const c = columns(v, W, 0, 52); let last = 6; while (last && !v[last]) last--; return `<svg class="tile-g" viewBox="0 0 ${W} 52" aria-hidden="true"><path d="${c.stubs}" fill="var(--s3)"></path><path d="${c.bars.filter((_, i) => i !== last).join('')}" fill="var(--ac)" fill-opacity="0.42"></path><path d="${c.bars[last]}" fill="var(--ac)"></path></svg>`; });
   }
   // Vårt eget tall, ikke klokkas. Det er for usikkert til å vises med desimal.
   const vo = soon() ? null : vo2Now(S.today), V = vo2Of().filter((e, i) => i >= 5 && e.date > addDays(S.today, -183)).map((e) => ({ date: e.date, v: e.v })).filter((e, i, l) => i === l.length - 1 || l[i + 1].date !== e.date);
-  tile(null, 'VO2-maks', vo ? num(vo.v, 0) : '–', soon() ? 'Kommer snart for Polar' : vo ? 'Beregnet' : 'Beregnes av løpeturer', (W) => {
+  tile(null, 'VO2-maks', vo ? num(vo.v, 0) : '–', soon() ? 'Kommer snart for Polar' : vo ? 'Beregnet' : 'Regnes ut fra løpeturer', (W) => {
     if (!vo || V.length < 2) return '';
     const c = chart(V, 52, 6, 44, 5), k = (W - 10) / 310, xy = c.xy.map(([x, y]) => [3 + (x - 8) * k, y]), e = xy[xy.length - 1];
     return `<svg class="tile-g" viewBox="0 0 ${W} 52" fill="none" role="img" aria-label="Fra ${num(V[0].v, 0)} ${shortDate(V[0].date)} til ${num(vo.v, 0)}"><path d="M${xy.map((q) => q.map((n) => n.toFixed(1)).join(' ')).join('L')}" stroke="var(--ac)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5" fill="var(--ac)"></circle></svg>`;
@@ -223,7 +224,8 @@ function health() {
   const foot = !G ? 'Garmin er ikke koblet til' : G.error === 'key' ? 'Garmin-nøkkelen virker ikke. Lag en ny, og legg den inn i Supabase.' : left !== null && left <= 14 ? `Garmin-nøkkelen går ut ${left <= 0 ? 'nå' : 'om ' + left + (left === 1 ? ' dag' : ' dager')}. Lag en ny, og legg den inn i Supabase.` : '';
   const got = G?.syncedAt ? `Hentet fra Garmin ${dateKey(G.syncedAt) === S.today ? '' : shortDate(dateKey(G.syncedAt)) + ' '}kl. ${timeOf(G.syncedAt)}` : '';
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
-  const mine = S.server === false ? watchHealth() : null;
+  // Før det er sjekket hvem som henter, og for dem som ikke er logget inn, skal det ikke stå Garmin.
+  const mine = S.server === false || (!S.server && !G) ? watchHealth() : null;
   return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}<div class="tiles">${tiles.map((t, i) => t(tiles.length % 2 && i === tiles.length - 1 ? 318 : 146)).join('')}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
@@ -231,7 +233,7 @@ function health() {
 export function vital() {
   const k = S.vital; if (!k) return '';
   const R = rows(), until = lastWhole(k, S.today), last = latest(R, k, S.today), sleep = k === 'sleep_s', steps = k === 'steps', [title, unit] = { steps: ['Skritt', ''], sleep_s: ['Søvn', ''], resting_hr: ['Hvilepuls', 'BPM'], hrv: ['HRV', 'ms'] }[k];
-  const about = k === 'hrv' ? 'HRV er variasjonen mellom hjerteslagene. Høyere enn vanlig tyder på at du er uthvilt.' : k === 'resting_hr' ? 'Er den høyere enn vanlig i flere dager, kan du være sliten eller i ferd med å bli syk.' : '';
+  const about = k === 'hrv' ? 'HRV er hvor mye tiden mellom hjerteslagene varierer. Høyere enn vanlig tyder på at du er uthvilt.' : k === 'resting_hr' ? 'Er den høyere enn vanlig i flere dager, kan du være sliten eller i ferd med å bli syk.' : '';
   const plain = (/** @type {number} */ v) => (sleep ? long(v) : num(v, 0));
   const P = spans(R, k, S.today, S.vitalPeriod), day = S.vitalPeriod <= 30, V = P.map((p) => p.v), nums = V.flatMap((v) => v ?? []), hi = Math.max(...nums), lo = Math.min(...nums);
   const name = (/** @type {{from:string, to:string}} */ p) => (day ? shortDate(p.from) : monthName(p.from));

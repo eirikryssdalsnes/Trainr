@@ -12,7 +12,7 @@ import { D, fig, line, logo, num, pic, stack } from './ui.js';
 function log(t) {
   const n = t.done.length, all = n === 3, bn = (/** @type {string} */ f, /** @type {string} */ v, /** @type {string} */ unit, /** @type {string} */ less, /** @type {string} */ more) => `<div class="bn"><button class="step" data-act="intro-${f}:-1" aria-label="${less}">${line(D.minus, 24)}</button><div class="bn-v"><b>${v}</b><small>${unit}</small></div><button class="step" data-act="intro-${f}:1" aria-label="${more}">${line(D.plus, 24)}</button></div>`;
   const chips = [0, 1, 2].map((i) => `<div class="${t.done[i] ? 'ok' : i === n ? 'on' : ''}${i === n - 1 ? ' just' : ''}" data-key="c${i}"><span class="fc-n">${t.done[i] ? line(D.check, 13, 4) : ''}${i + 1}</span><b>${(t.done[i] ?? `${num(t.kg)} × ${t.reps}`).replace(' kg', '')}</b></div>`).join('');
-  return `<div class="i-log"><div class="fx-h"><div class="grow"><h2>Benkpress</h2><div>Forrige gang: 60 kg × 8</div></div>${pic(I.benk, 64)}</div>
+  return `<div class="i-log"><div class="fx-h"><div class="grow"><h2>Benkpress</h2><div>Forrige gang: 60&nbsp;kg&nbsp;×&nbsp;8</div></div>${pic(I.benk, 64)}</div>
   ${all ? '<div class="fx-none">Alle sett er gjort</div>' : `${bn('kg', num(t.kg), 'kg', 'Mindre vekt', 'Mer vekt')}${bn('reps', String(t.reps), 'reps', 'Færre reps', 'Flere reps')}<button class="main b52" data-act="intro-set">Sett ${n + 1} fullført</button>`}
   <div class="fc n3">${chips}</div></div>`;
 }

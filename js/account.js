@@ -12,7 +12,7 @@ const ERRORS = {
   signup_disabled: 'Det er stengt for nye brukere.', user_already_exists: 'E-posten er i bruk. Logg inn i stedet.', email_exists: 'E-posten er i bruk. Logg inn i stedet.',
   weak_password: 'Passordet er for enkelt. Prøv et lengre.', email_address_invalid: 'E-postadressen kan ikke brukes.', validation_failed: 'E-postadressen er ikke gyldig.',
   email_not_confirmed: 'Bekreft e-posten først. Du har fått en lenke.', invalid_credentials: 'Feil e-post eller passord.',
-  email_address_not_authorized: 'E-posten må bekreftes, men kan ikke sendes. Slå av «Confirm email» i Supabase.', over_email_send_rate_limit: 'For mange forsøk. Prøv igjen om en time.',
+  email_address_not_authorized: 'E-posten må bekreftes, men kan ikke sendes. Si fra til Eirik.', over_email_send_rate_limit: 'For mange forsøk. Prøv igjen om en time.',
 };
 /** @param {unknown} e */
 function message(e) {

@@ -645,7 +645,9 @@ export function setSport(k) {
   f.type = k === 'lop' ? 'lop' : 'annet'; f.sport = entry(k)[2]; f.picked = true;
   // Det som ikke er rettet her, hentes fra økten igjen, så et bytte fram og tilbake ikke mister noe.
   const now = formFields(f); if (!ownKm) f.km = kmText(f); else if (km !== null && (now.km === 'm') !== (was.km === 'm')) f.km = inUnit(km, now.km);
-  if (!ownUp) f.up = upText(f);
+  // Høydemeter som er skrevet inn på en fjelltur, skal ikke følge med til svømming eller tennis.
+  if (!ownUp || !now.up) f.up = upText(f);
+  if (!f.up) f.more = f.more.filter((x) => x !== 'up');
   for (const [k, v] of [['km', f.km], ['up', f.up]]) if (v && !f.more.includes(k)) f.more.push(k);
   if (sec !== null) { if (f.type === 'lop') { f.h = ''; f.min = String(Math.floor(sec / 60)); f.sec = String(sec % 60).padStart(2, '0'); } else { f.sec = ''; setTime(f, Math.round(sec / 60)); } }
   if (auto) f.name = autoName(f);

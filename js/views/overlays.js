@@ -46,7 +46,7 @@ export function detail() {
   if (g.fast) stat('Toppfart', g.fast, 'km/t');
   if (g.elev && !st && !byLift(w)) stat(g.down ? 'Meter opp' : 'Høydemeter', num(g.elev), 'm');
   if (g.down) stat('Meter ned', num(g.down), 'm');
-  if (g.top) stat('Høyeste punkt', num(g.top), 'moh.');
+  if (g.top) stat('Høyeste punkt', num(g.top), 'm');
   if (typeof g.temp === 'number') stat('Temperatur', num(g.temp), '°C');
   const origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
   return `<div class="full detail hd page t-${colorOf(w)}" data-key="${w.id}" data-back="close-detail">

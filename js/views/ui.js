@@ -45,6 +45,8 @@ export const headline = (w) => { const km = kmShown(w); return w.type === 'styrk
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** Store ord øverst, som bytter hva siden viser. @param {[string, string, boolean][]} list navn, handling og om det er valgt */
 export const words = (list) => `<h1 class="words">${list.map(([l, act, on]) => `<button class="${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}">${l}</button>`).join('')}</h1>`;
+/** Navnet på en øvelse der det er trangt. Lange ord deles der de er satt sammen, så det ikke blir «bicep-scurl». @param {string} name */
+export const soft = (name) => esc(name).replace(/([a-zæøå]{3})(curl|press|roing|flyes|knebøy|markløft|hevinger|crunch|rotasjon|abduksjon|adduksjon|planke)/gi, '$1\u00ad$2');
 /** '55 min' eller '1 t 24 min'. En enkelt økt vises i minutter opp til 100. @param {number} m @param {number} [most] */
 export const mins = (m, most = 100) => (m < most ? `${m} min` : `${Math.floor(m / 60)} t${m % 60 ? ` ${m % 60} min` : ''}`);
 /** Det samme med store tall og små enheter. Brukes overalt der timer og minutter er et stort tall. @param {number} m @param {number} [most] */
