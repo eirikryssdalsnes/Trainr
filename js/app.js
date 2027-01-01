@@ -20,7 +20,7 @@ import { clock } from './format.js';
 import { dateKey } from './dates.js';
 import { M } from './data/icons.js';
 import { calendar, progress, today, training, vital } from './views/tabs.js';
-import { ask, cardio, choose, detail, list, logging, lifts, mini, picker, sheets, template } from './views/overlays.js';
+import { ask, cardio, choose, detail, list, logging, lifts, mini, picker, sheets, sportPick, template } from './views/overlays.js';
 import { make, page } from './views/exercise.js';
 import { line } from './views/ui.js';
 
@@ -35,7 +35,7 @@ function draw(all) {
   if (!S.ready) return;
   // Løpeformen regnes ut i en rolig stund, så den ikke forsinker den første turen som åpnes.
   if (warm !== S.log) { warm = S.log; setTimeout(() => A.vo2Of(), 500); }
-  const m = mini(), layers = [list(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), choose(), cardio(), sheets(), account(), watch(), pauseAsk(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
+  const m = mini(), layers = [list(), lifts(), vital(), detail(), logging(), template(), picker(), page(), make(), choose(), cardio(), sportPick(), sheets(), account(), watch(), pauseAsk(), intro(), install(), ask()], top = layers.reduce((a, l, i) => (l ? i : a), -1);
   // Fanene blir liggende når de er tegnet én gang, så det går fort å bytte.
   renderSlots(root, [...TABS.map(([k]) => ({ covered: top >= 0, html: k === S.tab ? VIEWS[/** @type {keyof typeof VIEWS} */ (k)]() : null })), { covered: top >= 0, html: `<div class="fade"></div>
   <nav aria-label="Hovedmeny">${TABS.map(([k, l]) => `<button data-act="tab:${k}" class="${k === S.tab ? 'on' : ''}"${k === S.tab ? ' aria-current="page"' : ''}>${line(M[/** @type {keyof typeof M} */ (k)], 24, 2.1)}${l}</button>`).join('')}</nav>${m}` }, ...layers.map((html, i) => ({ html, covered: i < top })), { html: S.error ? `<div class="error">${S.error}</div>` : '', alert: true }], all);
@@ -68,7 +68,7 @@ const ACT = {
   'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-drop': (i) => A.dropExercise(+i), 'tpl-plan': (i, f, d) => A.stepPlan(+i, /** @type {'sets'|'reps'} */ (f), +d),
   lifts: () => A.set({ lifts: true }), 'lifts-close': () => A.set({ lifts: false }), own: A.openOwn, 'own-close': () => A.set({ own: null }), 'own-step': (f, d) => A.stepOwn(/** @type {'kg'|'reps'} */ (f), +d), 'own-save': A.saveOwn, 'own-drop': A.dropFavorite, rec: A.openRecord, 'rec-close': () => A.set({ rec: null }), 'rec-step': (f, d) => A.stepRecord(/** @type {'kg'|'reps'} */ (f), +d), 'rec-save': A.saveRecord, 'rec-drop': A.dropRecord,
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false, addTo: null }), fill: A.openFill, 'fill-with': (v) => { if (S.addTo) A.fillWorkout(S.addTo, v || null); }, 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(t), 'form-step': (f, d) => A.stepForm(f, +d), 'form-more': A.moreForm,
-  'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
+  'close-form': () => A.set({ form: null, sporting: false }), sport: () => A.set({ sporting: true }), 'sport-close': () => A.set({ sporting: false }), 'sport-set': A.setSport, 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
   calendar: A.showCalendar, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(type, id), 'plan-edit': A.editPlan, 'plan-day': (d) => A.setPlanForm('date', d), 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
   watch: W.open, 'watch-close': () => { W.close(); next(); }, 'watch-choose': W.choose, 'watch-pick': (b) => { W.pick(/** @type {W.Brand} */ (b)); next(); }, 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, weather: (v) => { W.answerWeather(v === '1'); next(); }, 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
   'install-skip': () => { A.skipInstall().then(W.check); },

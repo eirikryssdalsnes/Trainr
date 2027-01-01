@@ -1,12 +1,12 @@
 // Øktdetaljer, logging, ark og bekreftelser.
-import { PLAN_AHEAD, S, activeTemplates, formFields, formIcon, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validDraft, validTemplate, validForm, validSet } from '../state.js';
+import { PLAN_AHEAD, S, activeTemplates, formFields, formIcon, formSport, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validDraft, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
 import { byLift, hasSpeed, lapBars, movingSec, speed, speedText, lastDone, previous, suggest, working } from '../calc.js';
 import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
 import { MONTHS, addDays, dayDate, daysBetween, weekStart, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, choices, contrast, exercise, likeness, matches, shortName } from '../data/program.js';
-import { isCardio, SPORTS, sportOrder } from '../data/sports.js';
+import { entry, isCardio, sportOrder } from '../data/sports.js';
 import { clock, pace, parse } from '../format.js';
 import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, nameField, minutesOf, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars, colorOf } from './ui.js';
 import { trained } from './exercise.js';
@@ -232,15 +232,22 @@ function planSheet(p) {
   ${p.date >= S.today && planClashes(p).has(p.id) ? CLASH : ''}<button class="main big" data-act="plan-save"${p.name.trim() ? '' : ' disabled'}>${p.id ? 'Lagre' : 'Legg i planen'}</button>${p.id ? '<button class="danger" data-act="plan-drop">Fjern fra planen</button>' : ''}</div></div>`;
 }
 
+/** @param {string} k @param {string} act */
+const sportRow = (k, act) => `<button class="sp-r t-${isCardio(k) ? 'lop' : 'annet'}" data-act="${act}"><b>${entry(k)[1]}</b>${fig(I[k] ?? I.klokke, 60)}</button>`;
 /** Hva slags økt? Alle idrettene i én liste, både når noe er gjort og når det skal planlegges. */
 export function choose() {
   const plan = !!S.planAdd; if (!plan && (!S.adding || S.addTo)) return '';
   const close = plan ? 'plan-add-close' : 'close-add', act = (/** @type {string} */ k) => (plan ? `plan-new:${k}:` : `add-cardio:${k}`), str = plan ? 'plan-new:styrke:' : 'add-strength:';
   const rows = sportOrder(S.log).map((k) => {
-    if (k !== 'styrke') return `<button class="sp-r t-${isCardio(k) ? 'lop' : 'annet'}" data-act="${act(k)}"><b>${k === 'lop' ? 'Løping' : SPORTS.find((q) => q[0] === k)?.[1] ?? 'Annet'}</b>${fig(I[k], 60)}</button>`;
+    if (k !== 'styrke') return sportRow(k, act(k));
     return `<button class="sp-r t-styrke" data-act="${str}"><b>Styrke</b>${fig(I.overkropp, 60)}</button><div class="chips sp-c"><button class="chip on" data-act="${str}">${plan ? 'Styrkeøkt' : 'Velg øvelser'}</button>${activeTemplates().map((t) => `<button class="chip" data-act="${str}${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
   }).join('');
   return `<div class="full log rise" data-key="${close}" data-exit="${close}"><div class="bar44">${round(close, 'Lukk', D.close, 's2')}<div class="mid t17">${dayDate(S.planAdd ?? S.day, S.today)}</div><span></span></div><div class="log-body sp">${rows}</div></div>`;
+}
+/** Bytt idrett på økten i skjemaet. Styrke har sin egen knapp der, siden den trenger øvelser. */
+export function sportPick() {
+  if (!S.form || !S.sporting) return '';
+  return `<div class="full log rise" data-key="sport-close" data-exit="sport-close"><div class="bar44">${round('sport-close', 'Lukk', D.close, 's2')}<div class="mid t17">Velg idrett</div><span></span></div><div class="log-body sp">${sportOrder(S.log).filter((k) => k !== 'styrke').map((k) => sportRow(k, `sport-set:${k}`)).join('')}</div></div>`;
 }
 /** Løping og andre idretter fyller skjermen med fargen til typen, og tallene rettes rett på. */
 export function cardio() {
@@ -254,8 +261,8 @@ export function cardio() {
   const time = f.type === 'lop' ? row('tid', `${one('min', 'Minutter')}<span class="fm-s">:${one('sec', 'Sekunder', '00')}</span>`, f.min.length + 2, 'tid') : F.h ? row('tid', `${one('h', 'Timer')}<small>t</small>${one('min', 'Minutter')}<small>min</small>`, 3 + f.h.length + f.min.length, 'tid') : row('tid', `${one('min', 'Minutter')}<small>min</small>`, f.min.length, 'tid');
   const up = has('up') ? row('up', `${one('up', 'Høydemeter')}<small>m opp</small>`, f.up.length + 2, 'høydemeter') : '';
   const add = [km ? '' : ['km', 'Legg til km'], F.up && !up ? ['up', 'Legg til høydemeter'] : ''].flatMap((x) => (x ? [`<button class="fm-a" data-act="form-more:${x[0]}">${x[1]}</button>`] : [])).join('');
-  return `<div class="full detail page fm t-${f.type === 'annet' && isCardio(icon, f.name) ? 'lop' : f.type}" data-key="form" data-back="close-form"><div class="fm-in"><div class="fm-t">${round('close-form', 'Lukk', D.close)}${pic(I[icon], 88)}</div>
-  <div class="dr-h">${nameField('form:name', f.name, 60, f.id ? 'Navn' : 'Hva gjorde du?')}<div>${dateField('form:date', f.date, S.today)}</div></div>
+  return `<div class="full detail page fm t-${f.type === 'annet' && isCardio(icon, f.sport) ? 'lop' : f.type}" data-key="form" data-back="close-form"><div class="fm-in"><div class="fm-t">${round('close-form', 'Lukk', D.close)}${pic(I[icon], 88)}</div>
+  <div class="dr-h">${nameField('form:name', f.name, 60, f.id ? 'Navn' : 'Hva gjorde du?')}<div><button class="when" data-act="sport" aria-label="Idrett: ${esc(formSport(f))}. Trykk for å bytte">${esc(formSport(f))}${line(D.down, 14, 3)}</button>${dateField('form:date', f.date, S.today)}</div></div>
   <div class="fx-m">${km}${time}${up}${add}</div>
   ${f.id ? `<div class="spread">${f.type === 'annet' ? `<button class="fm-a" data-act="fill:${f.id}">Gjør om til styrke</button>` : '<span></span>'}<button class="fm-a" data-act="delete:${f.id}">Slett</button></div>` : ''}<button class="main big" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button></div></div>`;
 }

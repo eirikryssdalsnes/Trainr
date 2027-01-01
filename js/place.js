@@ -60,3 +60,16 @@ export function lesson(raw, text, ski) {
   const s = split(raw, ski), t = text.trim().toLowerCase(), p = s?.place.toLowerCase(); if (!p) return null;
   const word = ['på', 'i'].find((w) => t.endsWith(` ${w} ${p}`)); return word ? { place: p, word } : null;
 }
+/** Navn klokka bruker når den ikke vet hva økten er. */
+const VAGUE = new Set(['økt', 'cardio', 'multisport', 'workout', 'annet', 'other', 'aktivitet', 'activity']);
+/** Ordet appen bruker for idretten klokka oppga, hvis den kjenner det. @param {string} key @returns {string|undefined} */
+export const sportWord = (key) => SPORTS[key.toLowerCase().replace(/_v\d+$/, '').replace(/_/g, ' ')];
+/** Navnet fra klokka med en annen idrett: «Asker Cardio» blir «Tennis i Asker», og «Økt» blir «Tennis». Et navn noen har skrevet selv, blir stående. @param {string} name @param {string} sport @param {Record<string, string>} [learned] */
+export function swapped(name, sport, learned) {
+  const words = name.trim().split(/\s+/), known = (/** @type {string[]} */ l) => { const t = l.join(' ').toLowerCase(); return !!SPORTS[t] || VAGUE.has(t) || VAGUE.has(t.replace(/^free /, '')); };
+  for (let n = Math.min(LONGEST, words.length); n > 0; n--) {
+    if (!known(words.slice(-n))) continue;
+    const place = words.slice(0, -n); return !place.length ? sport : isPlace(place) ? `${sport} ${wordFor(place.join(' '), learned)} ${place.join(' ')}` : name;
+  }
+  return name;
+}

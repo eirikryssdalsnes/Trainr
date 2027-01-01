@@ -20,7 +20,8 @@ import { gather, pairsIn } from './superset.js';
  * @property {'manual'|'garmin'|'polar'|'whoop'} source
  * @property {string|null} garminActivityId id hos Garmin, eller et fast tall laget av id-en hos Polar og WHOOP
  * @property {string} [localStart] klokkeslett der økten ble gjort, fra Garmin
- * @property {string} [sport] Garmins navn på aktiviteten
+ * @property {string} [sport] Garmins navn på aktiviteten. På økter man legger inn selv, er det idretten som er valgt
+ * @property {string} [pick] idretten brukeren har valgt på en økt fra klokka. Den går foran sport, som ikke røres
  * @property {number|null} [avgHr]
  * @property {number|null} [maxHr]
  * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number, mv?:number|null, down?:number|null, top?:number|null, runs?:number, runKm?:number, fast?:number}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, mv er sekunder i bevegelse, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle, down er høydemeter ned, top er høyeste punkt, og runs, runKm og fast er antall nedkjøringer, km ned og toppfart i km/t i alpint. null betyr at det ikke finnes
@@ -172,8 +173,8 @@ export function trimPlan(plan, today, max = 18000) {
   return list;
 }
 
-/** Hva slags aktivitet det er: Garmins navn på idretten, ellers navnet på økten. @param {Workout} w */
-export const sportOf = (w) => (w.sport && w.sport !== 'other' ? w.sport : w.name);
+/** Hva slags idrett det er: den brukeren har valgt, ellers den klokka oppga. Vet ikke klokka det, brukes navnet klokka ga, aldri det brukeren skriver. Gamle økter uten idrett går på navnet til de lagres på nytt. @param {Workout} w */
+export const sportOf = (w) => { const watch = !!w.source && w.source !== 'manual'; return w.pick || (w.sport && !(watch && w.sport === 'other') ? w.sport : (watch && w.raw) || w.name); };
 /** Om farten sier noe. Gjelder langrenn, rulleski og gange, ikke ballspill, alpint og lignende. @param {Workout} w */
 export const hasSpeed = (w) => !!w.km && w.type === 'annet' && speedy(sportOf(w));
 /** Alpint fra klokka, der heisen er med i tallene. @param {Workout} w */

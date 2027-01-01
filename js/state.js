@@ -1,6 +1,6 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
-import { asTemplate, byTime, kmShown, upShown, ownNow, previous, trimPlan, working, topSet } from './calc.js';
+import { asTemplate, byTime, kmShown, upShown, ownNow, previous, trimPlan, working, topSet, sportOf } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
@@ -9,8 +9,8 @@ import { clashes, current, heavyLegs, insight, legText } from './insight.js';
 import { EXERCISES, exercise, mostlyLegs, oppositeGroup, useMine } from './data/program.js';
 import { gather, join, kept, mark, pairOf, partnerOf, shift, tidy, turn } from './superset.js';
 import { MUSCLE } from './data/muscles.js';
-import { SPORTS, fieldsOf, sportIcon } from './data/sports.js';
-import { lesson, turned } from './place.js';
+import { entry, fieldsOf, isCardio, sportIcon } from './data/sports.js';
+import { lesson, turned, sportWord, swapped } from './place.js';
 import { skiWord } from '../supabase/functions/garmin/map.js';
 import * as db from './db.js';
 import { ANDROID, INSTALLED, IOS } from './platform.js';
@@ -22,7 +22,7 @@ import { ANDROID, INSTALLED, IOS } from './platform.js';
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[], note?:string}} Base */
 /** @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number}} Session */
 /** @typedef {Base & {editId:string|null, minutes:number|string, sel:[number,number]|null, dirty:boolean}} Draft */
-/** km står i enheten idretten bruker. h: timer, når idretten deler tiden. sec: bare løpeturer. watch: idretten kommer fra klokka og følger ikke navnet. more: felt som er lagt til med et trykk. @typedef {{id:string|null, type:'lop'|'annet', date:string, name:string, sport:string, watch:boolean, km:string, h:string, min:string, sec:string, up:string, more:string[]}} Form */
+/** km står i enheten idretten bruker. h: timer, når idretten deler tiden. sec: bare løpeturer. sport: idretten, med Garmins navn. picked: den er valgt her, og skal lagres. more: felt som er lagt til med et trykk. @typedef {{id:string|null, type:'lop'|'annet', date:string, name:string, sport:string, picked:boolean, km:string, h:string, min:string, sec:string, up:string, more:string[]}} Form */
 /** @typedef {import('./calc.js').Planned} Planned */
 /** @typedef {{title:string, yes:string, no:string, bad?:boolean, fn:()=>void}} Ask */
 
@@ -82,6 +82,7 @@ export const S = {
   /** Hvilken vei man gikk mellom øvelsene sist. */ exDir: 0,
   picking: false, query: '', muscle: 'Favoritter',
   /** Bare det Eirik har endret. Resten følger lista i program.js. @type {Record<string, boolean>} */ favorites: {},
+  /** Lista over idretter er åpen over skjemaet. */ sporting: false,
   adding: false,
   /** Økten fra klokka som skal få øvelser. @type {string|null} */ addTo: null,
   /** @type {Form|null} */ form: null,
@@ -197,16 +198,20 @@ function saveSettings() { useMine(S.settings); guard(db.saveDoc('settings', { ma
 /** Er navnet slik klokka skrev det? @param {Workout} w */
 const fromWatch = (w) => w.source !== 'manual' && w.raw === undefined;
 /** «Langrenn» eller «Skøyteski» når klokka sier at det er det. @param {Workout} w @returns {string|null} */
-const skiOf = (w) => (w.type === 'annet' ? skiWord(w.sport) : null);
+const skiOf = (w) => (w.type === 'annet' ? skiWord(w.pick ?? w.sport) : null);
+/** Navnet på idretten, slik det står i lista. @param {Workout} w */
+const sportLabel = (w) => { if (w.type === 'lop') return entry('lop')[1]; const t = sportOf(w), k = sportIcon(t); return k !== 'klokke' ? entry(k)[1] : sportWord(t) ?? entry(isCardio(k, t) ? 'kondisjon' : 'klokke')[1]; };
+/** Navnet fra klokka slik appen viser det. Har brukeren valgt en annen idrett, følger navnet med. @param {Workout} w @param {string} raw */
+const shownName = (w, raw) => (w.pick && !/^other/.test(w.pick) ? swapped(raw, sportLabel(w), S.settings['*']?.word) : turned(raw, S.settings['*']?.word, skiOf(w)));
 /** Navnet økten vises med. «Asker Tennis» fra klokka blir «Tennis i Asker». @param {Workout} w */
-export const titleOf = (w) => (fromWatch(w) ? turned(w.name, S.settings['*']?.word, skiOf(w)) : w.name);
+export const titleOf = (w) => (fromWatch(w) ? shownName(w, w.name) : w.name);
 /** Nytt navn på en økt. Navnet fra klokka tas vare på, og kommer tilbake når feltet tømmes. Retter brukeren «i» til «på», gjelder det alle økter fra stedet. @param {Workout|undefined} old @param {string} text @param {string} empty @returns {{name:string, raw?:string}} */
 function named(old, text, empty) {
   const name = text.trim(); if (!old || old.source === 'manual') return { name: name || empty };
   if (titleOf(old) === name) return { name: old.name, raw: old.raw };
   const raw = old.raw ?? old.name, l = lesson(raw, name, skiOf(old)); if (!name) return { name: raw, raw: undefined };
   if (l) { S.settings['*'] = { ...S.settings['*'], word: { ...S.settings['*']?.word, [l.place]: l.word } }; saveSettings(); }
-  return turned(raw, S.settings['*']?.word, skiOf(old)) === name ? { name: raw, raw: undefined } : { name, raw };
+  return shownName(old, raw) === name ? { name: raw, raw: undefined } : { name, raw };
 }
 /** @param {'workout'|'exercise'|'note'} what @param {string} id */
 export function openRename(what, id) { if (what === 'note') return set({ rename: { what, id, name: S.log.find((x) => x.id === id)?.note ?? '' } }); const w = what === 'workout' && S.log.find((x) => x.id === id); set({ rename: { what, id, name: w ? titleOf(w) : exercise(id).name } }); }
@@ -220,8 +225,9 @@ export function saveRename() {
   const old = S.log.find((x) => x.id === n.id); if (!old) return draw();
   if (n.what === 'template') return keepAsTemplate(old, n.name.trim());
   if (n.what === 'note') { const note = n.name.trim() || undefined; if (note === old.note) return draw(); const w = make({ ...old, note }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w)); return draw(); }
-  const v = named(old, n.name, old.name); if (v.name === old.name && v.raw === old.raw) return draw();
-  const w = make({ ...old, ...v }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w)); draw();
+  // Nytt navn skal ikke bytte idrett på gamle økter som mangler den.
+  const v = named(old, n.name, old.name), sport = old.type === 'annet' && old.source === 'manual' && !old.sport ? { sport: entry(sportIcon(sportOf(old)))[2] } : {}; if (v.name === old.name && v.raw === old.raw) return draw();
+  const w = make({ ...old, ...v, ...sport }, old.id); S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog(); guard(db.saveWorkout(w)); draw();
 }
 /** Kan økten lagres som fast økt? Ikke når den alt er startet fra en. @param {Workout} w */
 export const canKeep = (w) => w.type === 'styrke' && w.exercises.length > 0 && !activeTemplates().some((t) => t.id === w.templateId);
@@ -330,16 +336,16 @@ export function fillWorkout(id, templateId) {
 }
 /** Lista blir liggende under, så krysset går tilbake til den. @param {string} icon */
 export function addCardio(icon) {
-  const run = icon === 'lop', x = SPORTS.find((q) => q[0] === icon);
-  set({ form: { id: null, type: run ? 'lop' : 'annet', date: S.day, name: run ? 'Løpetur' : x?.[1] ?? '', sport: x?.[2] ?? '', watch: false, km: '', h: '', min: '', sec: '', up: '', more: [] } });
+  const run = icon === 'lop';
+  set({ form: { id: null, type: run ? 'lop' : 'annet', date: S.day, name: plainName(icon), sport: entry(icon)[2], picked: true, km: '', h: '', min: '', sec: '', up: '', more: [] } });
 }
 /** @param {string} id */
 export function editWorkout(id) {
   const w = S.log.find((x) => x.id === id);
   if (!w) return;
   if (w.type !== 'styrke') {
-    /** @type {Form} */ const f = { id, type: w.type, date: w.date, name: titleOf(w), sport: w.sport ?? '', watch: w.source !== 'manual' && !!w.sport && w.sport !== 'other', km: '', h: '', min: '', sec: '', up: upShown(w) ? String(upShown(w)) : '', more: [] };
-    const km = kmShown(w); if (km) { f.km = inUnit(km, formFields(f).km); f.more.push('km'); }
+    /** @type {Form} */ const f = { id, type: w.type, date: w.date, name: titleOf(w), sport: sportOf(w), picked: false, km: '', h: '', min: '', sec: '', up: '', more: [] };
+    f.km = kmText(f); f.up = upText(f); if (f.km) f.more.push('km');
     if (f.up) f.more.push('up');
     if (w.type === 'lop') { f.min = String(Math.floor(w.durationSec / 60)); f.sec = String(Math.round(w.durationSec) % 60).padStart(2, '0'); } else setTime(f, Math.max(1, Math.round(w.durationSec / 60)));
     return set({ form: f });
@@ -612,8 +618,39 @@ export const tick = () => { const had = S.ask; checkForgotten(); if (S.ask !== h
 export const closeTemplate = () => (S.tpl?.dirty ? set({ ask: { title: 'Forkaste endringene?', yes: 'Forkast', no: 'Fortsett å redigere', bad: true, fn: () => { S.tpl = null; } } }) : set({ tpl: null }));
 export const deleteTemplate = () => { const t = S.tpl; if (t?.id) set({ ask: { title: `Slette ${templateById(t.id)?.name}?`, yes: 'Slett', no: 'Behold', bad: true, fn: () => storeTemplates(S.templates.map((x) => (x.id === t.id ? { ...x, deleted: true } : x))) } }); };
 
-/** Idretten i skjemaet. Den følger navnet mens det skrives, ellers den som ble valgt. @param {Form} f */
-export const formIcon = (f) => { if (f.type === 'lop') return 'lop'; const by = f.watch ? 'klokke' : sportIcon(f.name); return by === 'klokke' ? sportIcon(f.sport) : by; };
+/** Idretten i skjemaet. Den velges, og følger aldri navnet. @param {Form} f */
+export const formIcon = (f) => (f.type === 'lop' ? 'lop' : sportIcon(f.sport));
+/** Navnet en ny økt får av idretten. De som ikke står i lista, må man navngi selv. @param {string} k */
+const plainName = (k) => (k === 'lop' ? 'Løpetur' : k === 'kondisjon' || k === 'klokke' ? '' : entry(k)[1]);
+/** Økten slik den blir med idretten i skjemaet. Den klokka oppga, røres aldri. @param {Form} f @param {Workout|undefined} old @returns {Partial<Workout>} */
+function sportFields(f, old) {
+  const run = f.type === 'lop';
+  if (old && old.source !== 'manual') return f.picked ? { type: f.type, pick: run ? (old.sport ? 'running' : undefined) : f.sport === old.sport ? undefined : f.sport } : {};
+  const k = sportIcon(f.sport); return { type: f.type, sport: run ? undefined : f.picked || old?.sport ? f.sport : entry(k)[2] };
+}
+/** @param {Form} f */
+const oldOf = (f) => S.log.find((w) => w.id === f.id);
+/** @param {Form} f */
+export const formSport = (f) => { const old = oldOf(f); return sportLabel(/** @type {Workout} */ ({ source: 'manual', ...old, name: '', raw: old?.raw ?? old?.name, ...sportFields(f, old) })); };
+/** Navnet økten får når man ikke skriver noe selv. @param {Form} f */
+const autoName = (f) => { const old = oldOf(f); return old && old.source !== 'manual' ? shownName({ ...old, ...sportFields(f, old) }, old.raw ?? old.name) : plainName(formIcon(f) === 'klokke' && isCardio('klokke', f.sport) ? 'kondisjon' : formIcon(f)); };
+/** Distansen og høydemeterne fra økten, slik de vises for idretten i skjemaet. I ballspill og alpint er noen av dem skjult. @param {Form} f */
+const kmText = (f) => { const old = oldOf(f), v = old && kmShown({ ...old, ...sportFields(f, old) }); return v ? inUnit(v, formFields(f).km) : ''; };
+/** @param {Form} f */
+const upText = (f) => { const old = oldOf(f), v = old && upShown({ ...old, ...sportFields(f, old) }); return v ? String(v) : ''; };
+/** Bytter idrett. Tallene regnes om, så 1,5 km blir 1500 m, og navnet følger med når man ikke har skrevet et eget. @param {string} k */
+export function setSport(k) {
+  const f = S.form; if (!f) return; S.sporting = false;
+  const km = kmOf(f), sec = secondsOf(f), auto = f.name.trim() === autoName(f), was = formFields(f), ownKm = f.km.trim() !== kmText(f), ownUp = f.up.trim() !== upText(f);
+  f.type = k === 'lop' ? 'lop' : 'annet'; f.sport = entry(k)[2]; f.picked = true;
+  // Det som ikke er rettet her, hentes fra økten igjen, så et bytte fram og tilbake ikke mister noe.
+  const now = formFields(f); if (!ownKm) f.km = kmText(f); else if (km !== null && (now.km === 'm') !== (was.km === 'm')) f.km = inUnit(km, now.km);
+  if (!ownUp) f.up = upText(f);
+  for (const [k, v] of [['km', f.km], ['up', f.up]]) if (v && !f.more.includes(k)) f.more.push(k);
+  if (sec !== null) { if (f.type === 'lop') { f.h = ''; f.min = String(Math.floor(sec / 60)); f.sec = String(sec % 60).padStart(2, '0'); } else { f.sec = ''; setTime(f, Math.round(sec / 60)); } }
+  if (auto) f.name = autoName(f);
+  draw();
+}
 /** @param {Form} f */
 export const formFields = (f) => fieldsOf(formIcon(f));
 /** @param {number} km @param {string} [unit] */
@@ -635,10 +672,7 @@ export function validForm(f) {
 /** @param {'name'|'km'|'h'|'min'|'sec'|'up'|'date'} field @param {string} v */
 export function setForm(field, v) {
   const f = S.form; if (!f || (field === 'date' && !validDate(v))) return;
-  // Bytter navnet idrett, regnes tallene om, så 1,5 km blir 1500 m.
-  const km = kmOf(f), sec = secondsOf(f), was = formFields(f); f[field] = v;
-  const now = formFields(f); if (km !== null && (now.km === 'm') !== (was.km === 'm')) f.km = inUnit(km, now.km);
-  if (f.type === 'annet' && sec !== null && !!now.h !== !!was.h) setTime(f, Math.round(sec / 60));
+  f[field] = v;
   draw();
 }
 /** Viser et felt som ikke hører til idretten, eller som er valgfritt. @param {string} field */
@@ -656,12 +690,11 @@ export function saveForm() {
   const f = S.form; if (!f || !validForm(f)) return;
   const old = S.log.find((w) => w.id === f.id), sec = Number(secondsOf(f)), min = Math.max(1, Math.round(sec / 60)), up = Math.round(parse(f.up) ?? 0);
   // Andre økter vises i hele minutter. Er de ikke endret, beholdes sekundene fra klokka. Det samme gjelder distansen.
-  const same = old && f.type === 'annet' && Math.max(1, Math.round(old.durationSec / 60)) === min, had = old ? kmShown(old) : null, kept = !!old && f.km.trim() === (had ? inUnit(had, formFields(f).km) : ''), km = kept ? old.km : kmOf(f) || null;
-  /** @type {Partial<Workout>} */ const more = up === (old ? upShown(old) : 0) ? {} : { gm: { ...old?.gm, elev: up || undefined } };
+  const same = old && f.type === 'annet' && old.type === 'annet' && Math.max(1, Math.round(old.durationSec / 60)) === min, kept = !!old && f.km.trim() === kmText(f), km = kept ? old.km : kmOf(f) || null;
+  /** @type {Partial<Workout>} */ const more = f.up.trim() === upText(f) ? {} : { gm: { ...old?.gm, elev: up || undefined } };
   if (old && !kept && old.source !== 'manual') more.ownKm = 1;
-  // Sier navnet hvilken idrett det er, trengs ikke valget fra lista. Idretten fra klokka røres aldri.
-  if (f.type === 'annet' && (!old || old.source === 'manual')) more.sport = sportIcon(f.name) === 'klokke' && f.sport ? f.sport : undefined;
-  store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : f.type === 'lop' ? sec : min * 60, type: f.type, ...named(old, f.name, f.type === 'lop' ? 'Løpetur' : SPORTS.find((q) => q[2] === f.sport)?.[1] ?? 'Annet'), km, ...more }, f.id));
+  const kind = sportFields(f, old), k = formIcon(f), blank = f.type === 'lop' ? 'Løpetur' : k === 'klokke' ? (isCardio(k, f.sport) ? 'Kondisjon' : 'Annet') : entry(k)[1];
+  store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : f.type === 'lop' ? sec : min * 60, type: f.type, ...kind, ...named(old && { ...old, ...kind }, f.name, blank), km, ...more }, f.id));
 }
 export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = null; if (yes && a) a.fn(); draw(); }
 
@@ -712,8 +745,8 @@ export function planNew(what, templateId) {
   const date = S.planAdd; if (!date) return;
   const t = templateById(templateId);
   if (t) return storePlan([...S.plan, { id: planId(), date, type: 'styrke', templateId: t.id, name: t.name }]);
-  const x = SPORTS.find((q) => q[0] === what), type = what === 'styrke' || what === 'lop' ? what : 'annet';
-  set({ planAdd: null, planForm: { id: '', date, type, templateId: null, name: type === 'lop' ? 'Løpetur' : type === 'styrke' ? 'Styrke' : x?.[1] ?? '', detail: '', ...(x ? { sport: x[2] } : {}) } });
+  const type = what === 'styrke' || what === 'lop' ? what : 'annet';
+  set({ planAdd: null, planForm: { id: '', date, type, templateId: null, name: type === 'styrke' ? 'Styrke' : plainName(what), detail: '', ...(type === 'annet' ? { sport: entry(what)[2] } : {}) } });
 }
 /** @param {string} id */
 export const editPlan = (id) => { const p = S.plan.find((x) => x.id === id); if (p) set({ planForm: { ...p } }); };

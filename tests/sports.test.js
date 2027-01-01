@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPORTS, fieldsOf, isCardio, sportIcon, sportOrder } from '../js/data/sports.js';
+import { sportOf } from '../js/calc.js';
+import { sportWord, swapped } from '../js/place.js';
+import { SPORTS, entry, fieldsOf, isCardio, sportIcon, sportOrder } from '../js/data/sports.js';
 import { I } from '../js/data/icons.js';
 const w = (type, name = '', source = 'manual', sport = undefined) => ({ type, name, source, sport });
 
@@ -22,4 +24,14 @@ test('kondisjon skilles fra resten', () => {
   for (const t of ['cross_country_skiing_ws', 'Langrenn', 'cycling', 'indoor_cycling', 'open_water_swimming', 'hiking', 'walking', 'backcountry_skiing', 'indoor_cardio', 'hiit', 'kayaking_v2', 'Roing', 'free_multisport']) assert.ok(c(t), t);
   for (const t of ['tennis_v2', 'paddelball', 'squash', 'basketball', 'volleyball', 'yoga', 'resort_skiing', 'Økt', 'other', '']) assert.ok(!c(t), t);
   assert.deepEqual(SPORTS.filter(([k]) => !isCardio(k)).map(([k]) => k), ['tennis', 'padel', 'squash', 'alpint']);
+});
+test('idretten er det som er valgt, aldri det brukeren skriver', () => {
+  assert.equal(sportOf({ source: 'garmin', sport: 'other', name: 'Roing med far', raw: 'Økt' }), 'Økt'); assert.equal(sportOf({ source: 'garmin', sport: 'other', name: 'Asker Tennis' }), 'Asker Tennis');
+  assert.equal(sportOf({ source: 'garmin', sport: 'indoor_cardio', pick: 'tennis', name: 'x' }), 'tennis'); assert.equal(sportOf({ source: 'manual', sport: 'other', name: 'Tennis' }), 'other'); assert.equal(sportOf({ source: 'manual', name: 'Tennis' }), 'Tennis');
+  assert.ok(isCardio('klokke', entry('kondisjon')[2])); assert.ok(!isCardio('klokke', entry('klokke')[2])); assert.deepEqual(sportOrder([]).slice(-2), ['kondisjon', 'klokke']);
+});
+test('navnet fra klokka følger idretten, men ikke et navn noen har skrevet', () => {
+  assert.equal(swapped('Økt', 'Tennis'), 'Tennis'); assert.equal(swapped('Asker Cardio', 'Tennis'), 'Tennis i Asker'); assert.equal(swapped('Asker Gåtur', 'Fjelltur'), 'Fjelltur i Asker'); assert.equal(swapped('Tennis', 'Padel'), 'Padel');
+  assert.equal(swapped('Rolig Løping', 'Langrenn'), 'Rolig Løping'); assert.equal(swapped('Kamp mot Ola', 'Tennis'), 'Kamp mot Ola'); assert.equal(swapped('Free multisport', 'Roing'), 'Roing');
+  assert.equal(sportWord('basketball'), 'Basketball'); assert.equal(sportWord('tennis_v2'), 'Tennis'); assert.equal(sportWord('indoor_cardio'), undefined);
 });
