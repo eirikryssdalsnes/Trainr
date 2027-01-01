@@ -6,9 +6,9 @@ import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
 import { MONTHS, addDays, dayDate, daysBetween, weekStart, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
 import { EXERCISES, MUSCLES, choices, contrast, exercise, likeness, matches, shortName } from '../data/program.js';
-import { SPORTS, sportOrder } from '../data/sports.js';
+import { isCardio, SPORTS, sportOrder } from '../data/sports.js';
 import { clock, pace, parse } from '../format.js';
-import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, nameField, minutesOf, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars } from './ui.js';
+import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, nameField, minutesOf, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars, colorOf } from './ui.js';
 import { trained } from './exercise.js';
 
 /** Pulsen gjennom økten, nederst i feltet. @param {import('../calc.js').Workout} w */
@@ -44,7 +44,7 @@ export function detail() {
   if (g.elev && !st) stat('Høydemeter', num(g.elev), 'm');
   if (typeof g.temp === 'number') stat('Temperatur', num(g.temp), '°C');
   const origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
-  return `<div class="full detail hd page t-${w.type}" data-key="${w.id}" data-back="close-detail">
+  return `<div class="full detail hd page t-${colorOf(w)}" data-key="${w.id}" data-back="close-detail">
   <div class="hero"><div class="bar84">${round('close-detail', 'Tilbake', D.left)}<span></span><button class="pill" data-act="edit:${w.id}">Rediger</button></div>
   <div class="hero-t"><h1><button data-act="rename:workout:${w.id}" aria-label="${esc(titleOf(w))}. Trykk for å endre navnet">${esc(titleOf(w))}</button></h1><div>${dayDate(w.date, S.today)}${from ? ` ${from}` : ''}${origin}</div></div>
   <div class="hero-n${big.length > 4 && unit !== 'min' ? ' far' : ''}"><div><b>${unit === 'min' ? bigMins(minutesOf(w), 100) : `${big}<small>${unit}</small>`}</b>${st && n ? `<span>${n} ${n === 1 ? 'øvelse' : 'øvelser'} på ${mins(minutesOf(w))}</span>` : ''}</div>${w.type === 'lop' ? '' : pic(workoutIcon(w), 100)}</div>${curve}</div>
@@ -220,7 +220,7 @@ export function sheets() {
 function planSheet(p) {
   const first = weekStart(p.date < S.today ? p.date : S.today), weeks = Math.floor(daysBetween(first, addDays(weekStart(S.today), 7 * PLAN_AHEAD)) / 7) + 1, t = activeTemplates().find((x) => x.id === p.templateId), name = t?.name ?? p.name, w = /** @type {import('../calc.js').Workout} */ (/** @type {unknown} */ (p));
   const days = Array.from({ length: weeks }, (_, k) => `<div class="wks-w">${[0, 1, 2, 3, 4, 5, 6].map((i) => { const d = addDays(first, k * 7 + i), on = d === p.date; return `<button class="${on ? 'on' : ''}${d === S.today ? ' now' : ''}" data-act="plan-day:${d}" aria-label="${dayDate(d, S.today)}" aria-pressed="${on}"${d < S.today && !on ? ' disabled' : ''}><span>${'MTOTFLS'[i]}</span><b>${parts(d).d}</b></button>`; }).join('')}</div>`).join('');
-  return `<div class="shade" data-outside="plan-form-close"><div class="sheet form pl-s t-${p.type}" data-close="plan-form-close" role="dialog" aria-modal="true" aria-label="${p.id ? 'Planlagt økt' : 'Planlegg økt'}"><div class="bar44">${round('plan-form-close', 'Lukk', D.close, 's3')}<span></span>${fig(workoutIcon(w), 64)}</div>
+  return `<div class="shade" data-outside="plan-form-close"><div class="sheet form pl-s t-${colorOf(w)}" data-close="plan-form-close" role="dialog" aria-modal="true" aria-label="${p.id ? 'Planlagt økt' : 'Planlegg økt'}"><div class="bar44">${round('plan-form-close', 'Lukk', D.close, 's3')}<span></span>${fig(workoutIcon(w), 64)}</div>
   <div class="dr-h">${p.templateId ? `<b class="pl-n">${esc(name)}</b>` : nameField('plan:name', p.name, 40, 'Hva skal du gjøre?')}<div>${dayDate(p.date, S.today)}</div></div>
   <div class="wks">${days}</div>
   <input class="pl-d" data-input="plan:detail" aria-label="Beskrivelse, valgfritt" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${p.type === 'lop' ? 'For eksempel 6 km rolig' : 'Beskrivelse, hvis du vil'}" value="${esc(p.detail)}">
@@ -232,7 +232,7 @@ export function choose() {
   const plan = !!S.planAdd; if (!plan && (!S.adding || S.addTo)) return '';
   const close = plan ? 'plan-add-close' : 'close-add', act = (/** @type {string} */ k) => (plan ? `plan-new:${k}:` : `add-cardio:${k}`), str = plan ? 'plan-new:styrke:' : 'add-strength:';
   const rows = sportOrder(S.log).map((k) => {
-    if (k !== 'styrke') return `<button class="sp-r t-${k === 'lop' ? 'lop' : 'annet'}" data-act="${act(k)}"><b>${k === 'lop' ? 'Løping' : SPORTS.find((q) => q[0] === k)?.[1] ?? 'Annet'}</b>${fig(I[k], 60)}</button>`;
+    if (k !== 'styrke') return `<button class="sp-r t-${isCardio(k) ? 'lop' : 'annet'}" data-act="${act(k)}"><b>${k === 'lop' ? 'Løping' : SPORTS.find((q) => q[0] === k)?.[1] ?? 'Annet'}</b>${fig(I[k], 60)}</button>`;
     return `<button class="sp-r t-styrke" data-act="${str}"><b>Styrke</b>${fig(I.overkropp, 60)}</button><div class="chips sp-c"><button class="chip on" data-act="${str}">${plan ? 'Styrkeøkt' : 'Velg øvelser'}</button>${activeTemplates().map((t) => `<button class="chip" data-act="${str}${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
   }).join('');
   return `<div class="full log rise" data-key="${close}" data-exit="${close}"><div class="bar44">${round(close, 'Lukk', D.close, 's2')}<div class="mid t17">${dayDate(S.planAdd ?? S.day, S.today)}</div><span></span></div><div class="log-body sp">${rows}</div></div>`;
@@ -249,7 +249,7 @@ export function cardio() {
   const time = f.type === 'lop' ? row('tid', `${one('min', 'Minutter')}<span class="fm-s">:${one('sec', 'Sekunder', '00')}</span>`, f.min.length + 2, 'tid') : F.h ? row('tid', `${one('h', 'Timer')}<small>t</small>${one('min', 'Minutter')}<small>min</small>`, 3 + f.h.length + f.min.length, 'tid') : row('tid', `${one('min', 'Minutter')}<small>min</small>`, f.min.length, 'tid');
   const up = has('up') ? row('up', `${one('up', 'Høydemeter')}<small>m opp</small>`, f.up.length + 2, 'høydemeter') : '';
   const add = [km ? '' : ['km', 'Legg til km'], F.up && !up ? ['up', 'Legg til høydemeter'] : ''].flatMap((x) => (x ? [`<button class="fm-a" data-act="form-more:${x[0]}">${x[1]}</button>`] : [])).join('');
-  return `<div class="full detail page fm t-${f.type}" data-key="form" data-back="close-form"><div class="fm-in"><div class="fm-t">${round('close-form', 'Lukk', D.close)}${pic(I[icon], 88)}</div>
+  return `<div class="full detail page fm t-${f.type === 'annet' && isCardio(icon, f.name) ? 'lop' : f.type}" data-key="form" data-back="close-form"><div class="fm-in"><div class="fm-t">${round('close-form', 'Lukk', D.close)}${pic(I[icon], 88)}</div>
   <div class="dr-h">${nameField('form:name', f.name, 60, f.id ? 'Navn' : 'Hva gjorde du?')}<div>${dateField('form:date', f.date, S.today)}</div></div>
   <div class="fx-m">${km}${time}${up}${add}</div>
   ${f.id ? `<div class="spread">${f.type === 'annet' ? `<button class="fm-a" data-act="fill:${f.id}">Gjør om til styrke</button>` : '<span></span>'}<button class="fm-a" data-act="delete:${f.id}">Slett</button></div>` : ''}<button class="main big" data-act="save-form"${validForm(f) ? '' : ' disabled'}>Lagre</button></div></div>`;

@@ -4,7 +4,7 @@ import { working, sportOf } from '../calc.js';
 import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
 import { I } from '../data/icons.js';
 import { mostlyLegs } from '../data/program.js';
-import { sportIcon } from '../data/sports.js';
+import { isCardio, sportIcon } from '../data/sports.js';
 import { templateById, templateIcon, titleOf } from '../state.js';
 import { ANDROID, IOS } from '../platform.js';
 /** @typedef {import('../calc.js').Workout} Workout */
@@ -33,6 +33,8 @@ export const round = (act, label, d, cls = '') => `<button class="round ${cls}" 
 const strengthIcon = (w) => { const t = templateById(w.templateId), ids = (w.exercises ?? []).map((e) => e.id); return mostlyLegs(ids) || (!ids.length && /\b(bein|ben\b|benøkt|legs?\b|knebøy|squats?\b)/i.test(w.name)) ? 'bein' : t ? templateIcon(t) : 'overkropp'; };
 /** @param {Workout} w */
 export const workoutIcon = (w) => (w.type === 'lop' ? I.lop : w.type === 'annet' ? I[sportIcon(sportOf(w))] : I[strengthIcon(w)]);
+/** Fargen på en økt: styrke er leire, kondisjon er blå, og resten er grønt. @param {Workout} w */
+export const colorOf = (w) => (w.type === 'annet' && isCardio(sportIcon(sportOf(w)), sportOf(w)) ? 'lop' : w.type);
 /** @param {Workout} w */
 export const setCount = (w) => w.exercises.reduce((a, e) => a + working(e.sets).length, 0);
 /** Svømming vises i meter. @param {Workout} w */
@@ -50,7 +52,7 @@ export const bigMins = (m, most = 60) => { const h = m < most ? 0 : Math.floor(m
 /** Minuttene en økt varte. @param {Workout} w */
 export const minutesOf = (w) => Math.max(1, Math.round(w.durationSec / 60));
 /** En økt som er gjort, fylt med fargen til typen. @param {Workout} w @param {string} mark ikonet til høyre */
-export const block = (w, mark) => { const [big, unit] = headline(w); return `<button class="block done t-${w.type}" data-act="open:${w.id}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(titleOf(w))}</b><span>${unit === 'min' ? '' : `${big} ${unit}, `}${mins(minutesOf(w))}</span></span>${mark}</button>`; };
+export const block = (w, mark) => { const [big, unit] = headline(w); return `<button class="block done t-${colorOf(w)}" data-act="open:${w.id}">${fig(workoutIcon(w))}<span class="grow"><b>${esc(titleOf(w))}</b><span>${unit === 'min' ? '' : `${big} ${unit}, `}${mins(minutesOf(w))}</span></span>${mark}</button>`; };
 /** Tid i pulssone 1 til 5: én søyle delt etter tid, lysere jo høyere sone. @param {number[]} z */
 export function zoneBars(z) {
   const sum = z.reduce((a, b) => a + b, 0) || 1, t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t${m % 60 ? ' ' + m % 60 : ''}` : `${m} min`; };

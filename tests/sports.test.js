@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPORTS, fieldsOf, sportIcon, sportOrder } from '../js/data/sports.js';
+import { SPORTS, fieldsOf, isCardio, sportIcon, sportOrder } from '../js/data/sports.js';
 import { I } from '../js/data/icons.js';
 const w = (type, name = '', source = 'manual', sport = undefined) => ({ type, name, source, sport });
 
@@ -16,4 +16,10 @@ test('rekkefølgen følger det som er lagt inn for hånd, ikke det klokka har he
   const watch = Array.from({ length: 50 }, () => w('lop', 'Løpetur', 'garmin')); assert.equal(sportOrder(watch)[0], 'styrke');
   const o = sportOrder([...watch, w('annet', 'Padel'), w('annet', 'Padel'), w('annet', 'Kamp', 'manual', 'tennis'), w('annet', 'Yoga'), w('annet', 'Yoga'), w('annet', 'Yoga')]);
   assert.deepEqual(o.slice(0, 4), ['padel', 'tennis', 'styrke', 'lop']); assert.equal(o.at(-1), 'klokke'); assert.equal(new Set(o).size, o.length);
+});
+test('kondisjon skilles fra resten', () => {
+  const c = (t) => isCardio(sportIcon(t), t);
+  for (const t of ['cross_country_skiing_ws', 'Langrenn', 'cycling', 'indoor_cycling', 'open_water_swimming', 'hiking', 'walking', 'backcountry_skiing', 'indoor_cardio', 'hiit', 'kayaking_v2', 'Roing', 'free_multisport']) assert.ok(c(t), t);
+  for (const t of ['tennis_v2', 'paddelball', 'squash', 'basketball', 'volleyball', 'yoga', 'resort_skiing', 'Økt', 'other', '']) assert.ok(!c(t), t);
+  assert.deepEqual(SPORTS.filter(([k]) => !isCardio(k)).map(([k]) => k), ['tennis', 'padel', 'squash', 'alpint']);
 });

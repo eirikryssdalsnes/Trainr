@@ -5,6 +5,10 @@ const WORDS = [[/tennis/, 'tennis'], [/squash|racquetball|badminton|pickle/, 'sq
 /** Figuren til en idrett, klokke når den er ukjent. @param {string} s */
 export const sportIcon = (s) => WORDS.find(([r]) => r.test(s.toLowerCase()))?.[1] ?? 'klokke';
 
+const CARDIO = new Set(['lop', 'ski', 'topptur', 'tur', 'ga', 'sykkel', 'svom']);
+/** Kondisjon er blå som løping, og resten er grønt. Har idretten egen figur, avgjør den. Ellers går det på ordene. @param {string} icon @param {string} [text] idretten fra klokka eller navnet på økten */
+export const isCardio = (icon, text = '') => CARDIO.has(icon) || (icon === 'klokke' && /cardio|kondis|utholden|\brow|roing|ellip|kajakk|kayak|padling|paddling|hiit|stair|trapp|skat|skøyt|mølle|treadmill|running|jogg|løp|multisport|triat|aerob/i.test(text));
+
 /** Lista man velger fra: figur, navn og Garmins navn på idretten. */
 /** @type {[string, string, string][]} */
 export const SPORTS = [['tennis', 'Tennis', 'tennis'], ['padel', 'Padel', 'padel'], ['squash', 'Squash', 'squash'], ['ski', 'Langrenn', 'cross_country_skiing'], ['tur', 'Fjelltur', 'hiking'], ['ga', 'Gåtur', 'walking'], ['sykkel', 'Sykling', 'cycling'], ['svom', 'Svømming', 'swimming'], ['alpint', 'Alpint', 'resort_skiing'], ['topptur', 'Topptur', 'backcountry_skiing']];

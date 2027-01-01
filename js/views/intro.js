@@ -1,4 +1,5 @@
 // Introen: en forside og seks steg der man prøver appen med eksempeltall. Ingenting av dette lagres.
+import { isCardio } from '../data/sports.js';
 import { S } from '../state.js';
 import { getStatus } from '../sync/sync.js';
 import { FILM, STEPS, days } from '../intro.js';
@@ -18,8 +19,8 @@ function log(t) {
 /** @param {Intro} t */
 function calendar(t) {
   const d = days[t.day];
-  return `<div class="card cal"><div class="seven names">${days.map((x) => `<span>${x.name[0]}</span>`).join('')}</div><div class="seven cells">${days.map((x, i) => `<button data-act="intro-day:${i}" class="${i === t.day ? 'sel' : ''}" aria-pressed="${i === t.day}" aria-label="${x.name}"><span class="num">${i + 7}</span><span class="marks">${x.type ? `<i class="t-${x.type}">${pic(I[x.icon], 26)}</i>` : ''}</span></button>`).join('')}</div></div>
-  ${d.type ? `<div class="block done t-${d.type}" data-key="d${t.day}">${fig(I[d.icon])}<span class="grow"><b>${d.title}</b><span>${d.big} ${d.unit}</span></span></div>` : `<div class="empty" data-key="d${t.day}">Ingen økter denne dagen</div>`}`;
+  return `<div class="card cal"><div class="seven names">${days.map((x) => `<span>${x.name[0]}</span>`).join('')}</div><div class="seven cells">${days.map((x, i) => `<button data-act="intro-day:${i}" class="${i === t.day ? 'sel' : ''}" aria-pressed="${i === t.day}" aria-label="${x.name}"><span class="num">${i + 7}</span><span class="marks">${x.type ? `<i class="t-${isCardio(x.icon) ? 'lop' : x.type}">${pic(I[x.icon], 26)}</i>` : ''}</span></button>`).join('')}</div></div>
+  ${d.type ? `<div class="block done t-${isCardio(d.icon) ? 'lop' : d.type}" data-key="d${t.day}">${fig(I[d.icon])}<span class="grow"><b>${d.title}</b><span>${d.big} ${d.unit}</span></span></div>` : `<div class="empty" data-key="d${t.day}">Ingen økter denne dagen</div>`}`;
 }
 /** @param {Intro} t */
 function plan(t) {
@@ -34,7 +35,7 @@ const watch = () => `<div class="two i-watch"><div class="card"><span class="dis
 
 // Figurene som glir forbi på forsiden. Hver rad står to ganger etter hverandre, så den kan gå rundt uten skjøt.
 const PARADE = [['lop', 'kneboy', 'tennis', 'pullup', 'ski', 'planke'], ['sykkel', 'mark', 'lop', 'svom', 'militar', 'tur'], ['utfall', 'padel', 'benk', 'lop', 'alpint', 'curl']], SPORT = new Set(['tennis', 'ski', 'sykkel', 'svom', 'tur', 'padel', 'alpint']);
-const parade = () => `<div class="i-par" aria-hidden="true">${PARADE.map((r) => `<div>${[...r, ...r].map((k) => `<i class="t-${k === 'lop' ? 'lop' : SPORT.has(k) ? 'annet' : 'styrke'}">${pic(I[k], 60)}</i>`).join('')}</div>`).join('')}</div>`;
+const parade = () => `<div class="i-par" aria-hidden="true">${PARADE.map((r) => `<div>${[...r, ...r].map((k) => `<i class="t-${isCardio(k) ? 'lop' : SPORT.has(k) ? 'annet' : 'styrke'}">${pic(I[k], 60)}</i>`).join('')}</div>`).join('')}</div>`;
 const next = (l = 'Neste') => `<button class="main b52" data-act="intro-step:1">${l}</button>`;
 /** @param {Intro} t @param {number} i @returns {{art:string, title:string, text:string, main:string}} */
 function part(t, i) {
