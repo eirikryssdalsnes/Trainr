@@ -11,7 +11,7 @@ import { getStatus } from '../sync/sync.js';
 import { PERIODS, lastDays, lastWhole, latest, mean, spans, trusted, whySleep } from '../health.js';
 import { me } from './account.js';
 import { crop } from './exercise.js';
-import { GRID, chart, cursor, points } from './graph.js';
+import { GRID, chart, cursor, points, smooth, spark } from './graph.js';
 import { strength } from './strength.js';
 import { watchHealth } from './watch.js';
 import { CLASH, D, bigMins, block, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, when, words, workoutIcon, zoneBars } from './ui.js';
@@ -31,8 +31,6 @@ function columns(v, W, top, base) {
   const tall = (/** @type {number} */ x) => Math.max(5, x / (hi || 1) * (base - top));
   return { bars: v.map((x, i) => (x ? one(i, tall(x)) : '')), stubs: v.map((x, i) => (x ? '' : one(i, 3))).join(''), all: v.map((x, i) => one(i, x ? tall(x) : 3)), xy: v.map((x, i) => [step * (i + 0.5), base - (x ? tall(x) : 3)]) };
 }
-/** En myk linje gjennom punktene, som aldri går over eller under dem. @param {number[][]} xy */
-const smooth = (xy) => xy.map(([x, y], i) => { if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const [a, b] = xy[i - 1], m = ((a + x) / 2).toFixed(1); return `C${m} ${b.toFixed(1)} ${m} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join('');
 /** @param {number} s */
 const hm = (s) => bigMins(Math.round(s / 60));
 /** @type {import('../health.js').Day[]} */ const NONE = [];
@@ -191,13 +189,6 @@ const why = (r) => { const t = whySleep(r); return t && `<span class="why">${t}<
 const long = (s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t ${m % 60} min` : `${m} min`; };
 /** 'i natt' eller 'natt til lørdag' @param {string} d */
 const night = (d) => (d === S.today ? 'i natt' : `natt til ${dayName(d)}`);
-/** Kurven i en flis. Med færre enn tre målinger er det ingen kurve å vise. @param {(number|null)[]} v @param {number} W @param {number} least minste spenn */
-function spark(v, W, least) {
-  const P = v.flatMap((x, i) => (x === null ? [] : [[i, x]])); if (P.length < 3) return '';
-  const n = P.map((p) => p[1]), pad = Math.max(0, least - (Math.max(...n) - Math.min(...n))) / 2, lo = Math.min(...n) - pad, hi = Math.max(...n) + pad;
-  const xy = P.map(([i, x]) => [3 + i / (v.length - 1) * (W - 9), 46 - (x - lo) / (hi - lo || 1) * 40]), e = xy[xy.length - 1];
-  return `<svg class="tile-g" viewBox="0 0 ${W} 52" fill="none" aria-hidden="true"><path d="${smooth(xy)}" stroke="var(--ac)" stroke-width="2.8" stroke-linecap="round"></path><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="5" fill="var(--ac)"></circle></svg>`;
-}
 function health() {
   const R = rows(), G = S.health;
   /** Siste sju dager fram til i dag, eller fram til siste måling når den er gammel. @param {import('../health.js').Key} key @param {string} last */
@@ -272,5 +263,5 @@ ${sleep ? `<div class="d-stats">${avg(7, '7 netter')}${avg(30, '30 netter')}</di
 }
 export function progress() {
   const k = S.dev;
-  return `<div class="screen dev" data-key="utvikling">${words([['Styrke', 'dev:styrke', k === 'styrke'], ['Løping', 'dev:lop', k === 'lop'], ['Helse', 'dev:helse', k === 'helse']])}<div class="dev-body ${k === 'styrke' ? '' : 'tight'}${S.devDir > 0 ? ' in-r' : S.devDir < 0 ? ' in-l' : ''}" data-key="${k}" data-steps="${k === 'styrke' ? 1 : k === 'lop' ? 3 : 2}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
+  return `<div class="screen dev" data-key="utvikling">${words([['Styrke', 'dev:styrke', k === 'styrke'], ['Løping', 'dev:lop', k === 'lop'], ['Helse', 'dev:helse', k === 'helse']])}<div class="dev-body tight${S.devDir > 0 ? ' in-r' : S.devDir < 0 ? ' in-l' : ''}" data-key="${k}" data-steps="${k === 'styrke' ? 1 : k === 'lop' ? 3 : 2}">${k === 'styrke' ? strength() : k === 'lop' ? running() : health()}</div></div>`;
 }

@@ -2,7 +2,7 @@
   --bg: #141110; --s0: #1e1a18; --s1: #211c1a; --s2: #2f2826; --s3: #4a403c;
   --fg: #ffffff; --fg2: #cac9c8; --fg3: #a2a09f; --fg4: #858281;
   --ac: #d9a08b; --on: #16100e; --card: #3e312c; --btn: #513e37; --txt: #f4e3dc; --sub: #cdc1bc; --tint: #4d3c35;
-  --run: #9db8c4; --runt: #3f4143; --oth: #c4cad4; --ott: #4a403c;
+  --run: #9db8c4; --runt: #3f4143; --oth: #b6bd8d; --ott: #3c3c2f; --he: #d9c6a8;
   --bad: #ff7089; --bad-btn: #ff4f6e; --bad-on: #2a0008;
   --nav: #2f2826;
   --top: env(safe-area-inset-top, 0px); --bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) - 10px));
@@ -206,7 +206,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .full { will-change: transform; }
 @media (prefers-reduced-motion: no-preference) { .page { animation: page 0.26s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } .rise { animation: up 0.26s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } .push { animation: page 0.34s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } .under.go { animation: away 0.34s 0.03s cubic-bezier(0.32, 0.72, 0, 1) backwards; } }
 .i-art { display: flex; flex-direction: column; gap: 12px; } .i-art .look-t > div, .i-art .look .body svg { max-height: calc(100dvh - 400px); } .i-art .film video { object-fit: contain; }
-.i-watch .card { display: flex; flex-direction: column; gap: 12px; padding: 24px 16px; align-items: center; text-align: center; color: var(--run); } .i-watch .card.sleep { color: var(--ac); } .i-watch b { color: var(--fg); } .i-watch .disc { background: var(--s2); color: inherit; width: 60px; height: 60px; }
+.i-watch .card { display: flex; flex-direction: column; gap: 12px; padding: 24px 16px; align-items: center; text-align: center; color: var(--run); } .i-watch .card.sleep { color: var(--he); } .i-watch b { color: var(--fg); } .i-watch .disc { background: var(--s2); color: inherit; width: 60px; height: 60px; }
 
 /* Hjemskjerm, og topp og bunn der iPhones statuslinje ikke ligger over appen */
 .i-app { display: grid; place-items: center; padding-top: 24px; } .i-app span { width: 96px; height: 96px; border-radius: 24px; background: var(--card); color: var(--ac); display: grid; place-items: center; }
@@ -233,10 +233,12 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .sheet p a { color: var(--ac); font-weight: 600; text-decoration: none; padding: 12px 0; }
 /* Helse: siste natt i et felt, resten i fliser, og hver måling på sin egen side */
 .card.go > .nw { font-weight: 500; } .go .s14 { display: block; } .go .grow b { display: block; }
+/* Helse har sand i stedet for leire, både i Statistikk og på siden for én måling. */
+.dev-body[data-key='helse'], .vt { --ac: var(--he); --card: #3e3830; --btn: #554d42; --sub: #c9c2b8; --deep: #827665; --rem: #f1e9de; }
 /* Fylt farge er en økt som er gjort. Målinger står på brunt, med hvite tall og grafer i hovedfargen. */
 .hs { width: 100%; border-radius: 22px; padding: 14px 16px 16px; background: var(--card); display: flex; flex-direction: column; gap: 12px; text-align: left; } .hs .spread > span { display: flex; align-items: center; gap: 4px; }
 .hs-n { font-size: 60px; line-height: 0.95; font-weight: 600; letter-spacing: -2.4px; white-space: nowrap; }
-.phases { display: flex; gap: 3px; height: 30px; border-radius: 10px; overflow: hidden; } .phases i { min-width: 4px; border-radius: 4px; } .phases .deep { background: #8f6253; } .phases .light { background: var(--ac); } .phases .rem { background: #f6dccf; } .phases .awake { box-shadow: inset 0 0 0 2px var(--sub); border-radius: 4px 10px 10px 4px; }
+.phases { display: flex; gap: 3px; height: 30px; border-radius: 10px; overflow: hidden; } .phases i { min-width: 4px; border-radius: 4px; } .phases .deep { background: var(--deep); } .phases .light { background: var(--ac); } .phases .rem { background: var(--rem); } .phases .awake { box-shadow: inset 0 0 0 2px var(--sub); border-radius: 4px 10px 10px 4px; }
 .phase-l { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; font-size: 14px; line-height: 1.35; } .phase-l > span { color: var(--sub); } .phase-l b { display: block; white-space: nowrap; color: var(--fg); }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; } .tile { min-width: 0; border-radius: 22px; padding: 12px 14px 14px; background: var(--s1); display: flex; flex-direction: column; text-align: left; } .tile > * { flex: none; }
 .tile-t { display: flex; justify-content: space-between; align-items: center; font-size: 15px; } .tile-t svg { color: var(--fg3); } .tile-n { font-size: 32px; line-height: 1.2; font-weight: 500; white-space: nowrap; } .tile-n small { font-size: 16px; } .tile-s { font-size: 14px; color: var(--fg2); } .tile-g { width: 100%; height: auto; margin-top: auto; padding-top: 10px; box-sizing: content-box; }
@@ -292,7 +294,7 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .w7.idle { position: relative; } .w7.idle .w7-s > i { height: var(--tall); border-radius: 14px; background: var(--s0); } .w7 p { position: absolute; left: 0; right: 0; top: calc(var(--tall) / 2); margin: 0; transform: translateY(-50%); text-align: center; font-size: 20px; font-weight: 600; color: var(--fg2); } .w7-s { display: flex; flex-direction: column-reverse; gap: 3px; } .w7-s > i { height: 6px; border-radius: 3px; background: var(--s2); } .now .w7-s > i { background: var(--ac); }
 .w7-b { --ib: var(--c); flex: none; height: calc(var(--tall) * var(--h)); min-height: 46px; padding: 6px 0 9px; border-radius: 14px; background: var(--c); color: var(--on); display: flex; flex-direction: column; align-items: center; justify-content: space-between; } .w7-b b { font-size: 16px; line-height: 1; }
 /* Siste økt */
-.last { --ib: var(--lb); --lb: var(--card); --m0: #5d4c45; background: var(--lb); border-radius: 22px; padding: 16px; display: flex; gap: 12px; text-align: left; min-height: 150px; overflow: hidden; } .last.t-lop { --lb: #2b3438; } .last.t-annet { --lb: #303237; } .last .m-out { fill: #4d3f39; }
+.last { --ib: var(--lb); --lb: var(--card); --m0: #5d4c45; background: var(--lb); border-radius: 22px; padding: 16px; display: flex; gap: 12px; text-align: left; min-height: 150px; overflow: hidden; } .last.t-lop { --lb: #2b3438; } .last.t-annet { --lb: #323127; } .last .m-out { fill: #4d3f39; }
 .last .grow > * { display: block; } .last-d { font-size: 14px; color: var(--sub); } .last-n { font-size: 24px; line-height: 1.2; } .last-f { margin-top: 2px; font-size: 15px; color: var(--sub); } .last-s { margin-top: 10px; font-size: 15px; line-height: 1.4; } .last .fig { align-self: flex-start; } .way { min-height: 128px; align-items: center; } .way .fig { align-self: center; }
 .crop { flex: none; width: 129px; margin: 0 -6px -16px 0; position: relative; align-self: stretch; min-height: 150px; } .crop svg { position: absolute; top: 0; left: 0; width: 129px; height: 330px; } .crop.low svg { top: auto; bottom: 6px; }
 
@@ -362,8 +364,11 @@ i.tm { font-style: normal; white-space: nowrap; } i.tm small { font-size: max(14
 @media (max-height: 739px) { .i-par div:nth-child(3) { display: none; } } @media (max-height: 599px) { .i-par div:nth-child(2) { display: none; } .i-hello .i-app span { width: 96px; height: 96px; } }
 
 /* Styrke: musklene siste sju dager, og siste resultat for hver øvelse. Resultatene øverst på øvelsessiden */
-button.ex-line { width: 100%; text-align: left; } .wk7 .body svg { height: 200px; } .wk7 .body { gap: 28px; }
-.pr-list { padding: 2px 16px; } .pr-list .ex-line { min-height: 65px; padding: 8px 0; } .pr-list .ex-line + .ex-line, .pr-list .txt { border-top: 1px solid var(--s2); } .pr-list .txt { width: 100%; } .pr-list b { display: block; } .pr-v { flex: none; max-width: 48%; text-align: right; } .pr-v .s14 { color: var(--fg2); }
+button.ex-line { width: 100%; text-align: left; }
+.wk7 { --m0: #5d4c45; } .wk7 .m-out { fill: #4d3f39; } .wk7 .body svg { height: 200px; } .wk7 .body { gap: 28px; } .wk7 .m-key { color: var(--sub); }
+/* Flisene deler rader to og to, så tallene står likt også når ett av navnene går over to linjer. */
+.ex-tiles > .tile { display: grid; grid-template-rows: subgrid; grid-row: span 4; row-gap: 0; align-content: start; } .ex-tiles { row-gap: 10px; } .ex-tiles .tile-t { align-items: flex-start; gap: 6px; line-height: 1.25; } .ex-tiles .tile-t b { min-width: 0; hyphens: auto; overflow-wrap: break-word; } .ex-tiles .tile-t svg { flex: none; margin-top: 1px; } .ex-tiles .tile-g { align-self: end; }
+.rec-row { min-height: 56px; } .rec-row b { white-space: nowrap; } @media (max-width: 359px) { .rec-row i { display: block; text-align: right; font-size: 14px; } } .rec-row i { font-style: normal; color: var(--fg3); margin-left: 10px; } .rec-row .add { color: var(--ac); } .rec-when { display: flex; justify-content: center; color: var(--fg2); }
 .pr-h { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; margin: -4px 0 -6px; } .pr-h h2 { flex: 1; font-size: 20px; } .dot.m0 { background: var(--m0); }
 .pr-now { border-radius: 22px; padding: 16px; background: var(--card); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .pr-now span { display: block; overflow-wrap: anywhere; } .pr-now b { display: block; font-size: 40px; line-height: 1.2; font-weight: 500; white-space: nowrap; } .pr-now small { font-size: 18px; margin-left: 4px; } .pr-one { grid-template-columns: 1fr; } .pr-d { margin-top: 2px; font-size: 14px; color: var(--sub); } .pr-l { font-size: 15px; color: var(--sub); }
 .pr-g h2 { font-size: 18px; } .pr-g .spread:first-child { min-height: 26px; } .pr-t { fill: var(--fg2); font-size: 13px; } .pr-t.now { fill: var(--fg); font-weight: 600; } .reading .pr-t { visibility: hidden; } .pr-now i { font-style: normal; } @media (max-width: 359px) { .pr-now b { font-size: 34px; } .page > .look-w { font-size: 18px; gap: 16px; } .pr-g.reading h2 { display: none; } .pr-g.reading .spread:first-child { justify-content: flex-end; } }

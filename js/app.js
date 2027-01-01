@@ -66,7 +66,7 @@ const ACT = {
   step: (f, i, j, d) => A.stepValue(/** @type {'kg'|'reps'} */ (f), +i, +j, +d),
   picker: A.showPicker, 'close-picker': () => A.set({ picking: false }), muscle: (muscle) => A.set({ muscle }), pick: A.pickExercise, favorite: A.toggleFavorite,
   'tpl-edit': (id) => A.openTemplate(id || null), 'tpl-close': A.closeTemplate, 'tpl-save': A.saveTemplate, 'tpl-delete': A.deleteTemplate, 'tpl-drop': (i) => A.dropExercise(+i), 'tpl-plan': (i, f, d) => A.stepPlan(+i, /** @type {'sets'|'reps'} */ (f), +d),
-  lifts: () => A.set({ lifts: true }), 'lifts-close': () => A.set({ lifts: false }), own: A.openOwn, 'own-close': () => A.set({ own: null }), 'own-step': (f, d) => A.stepOwn(/** @type {'kg'|'reps'} */ (f), +d), 'own-save': A.saveOwn, 'own-drop': A.dropFavorite,
+  lifts: () => A.set({ lifts: true }), 'lifts-close': () => A.set({ lifts: false }), own: A.openOwn, 'own-close': () => A.set({ own: null }), 'own-step': (f, d) => A.stepOwn(/** @type {'kg'|'reps'} */ (f), +d), 'own-save': A.saveOwn, 'own-drop': A.dropFavorite, rec: A.openRecord, 'rec-close': () => A.set({ rec: null }), 'rec-step': (f, d) => A.stepRecord(/** @type {'kg'|'reps'} */ (f), +d), 'rec-save': A.saveRecord, 'rec-drop': A.dropRecord,
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false, addTo: null }), fill: A.openFill, 'fill-with': (v) => { if (S.addTo) A.fillWorkout(S.addTo, v || null); }, 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(t), 'form-step': (f, d) => A.stepForm(f, +d), 'form-more': A.moreForm,
   'close-form': () => A.set({ form: null }), 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
   calendar: A.showCalendar, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(type, id), 'plan-edit': A.editPlan, 'plan-day': (d) => A.setPlanForm('date', d), 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
@@ -122,6 +122,7 @@ root.addEventListener('input', (e) => {
   const [name, a, b] = (t.dataset.input || '').split(':');
   if (name === 'kg' || name === 'reps') A.setValue(name, +a, +b, t.value);
   else if (name === 'own') A.setOwn(/** @type {'kg'|'reps'} */ (a), t.value);
+  else if (name === 'rec') A.setRecord(/** @type {'kg'|'reps'|'date'} */ (a), t.value);
   else if (name === 'minutes') A.setMinutes(t.value);
   else if (name === 'tpl-name') A.nameTemplate(t.value);
   else if (name === 'make-name') A.editMake((m) => { m.name = t.value; });
@@ -145,7 +146,7 @@ root.addEventListener('beforeinput', (e) => {
   if (add && !e.data) return;
   e.preventDefault(); t.value = add ? e.data || '' : ''; t.dispatchEvent(new Event('input', { bubbles: true }));
 });
-root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes|own|form:(km|h|min|sec|up))/.test(t.dataset.input || '')) { fresh = t; setTimeout(() => t.setSelectionRange(99, 99)); } });
+root.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof HTMLInputElement && /^(kg|reps|minutes|own|rec:(kg|reps)|form:(km|h|min|sec|up))/.test(t.dataset.input || '')) { fresh = t; setTimeout(() => t.setSelectionRange(99, 99)); } });
 root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form) e.target.blur(); });
 
 // Klokka regnes alltid fra starttidspunktet.
@@ -180,7 +181,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (fresh && !((S.session?.restUntil ?? 0) > Date.now()) && !S.form && !S.make && !S.rename && !S.own && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.pauseAsk && !S.intro && !S.install) location.reload(); return; }
+    if (document.visibilityState === 'hidden') { if (fresh && !((S.session?.restUntil ?? 0) > Date.now()) && !S.form && !S.make && !S.rename && !S.own && !S.rec && !S.account && !S.tpl && !S.planForm && !S.watchUi && !S.pauseAsk && !S.intro && !S.install) location.reload(); return; }
     A.wake(); reg.then((r) => r?.update().catch(() => {}));
   });
 } else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') A.wake(); });

@@ -138,7 +138,7 @@ function pass(el, from, done) {
   then(a, () => { done(); a.cancel(); });
 }
 
-const REPEAT = /^(step|own-step|form-step|rest|tpl-plan|intro-kg|intro-reps):/, WAIT = 380;
+const REPEAT = /^(step|own-step|rec-step|form-step|rest|tpl-plan|intro-kg|intro-reps):/, WAIT = 380;
 /** Trykk som holdes: tallene løper, og planlagte økter løftes. @param {HTMLElement} root @param {{repeat:(act:string) => void, move:(id:string, day:string) => void}} on @param {() => void} taken kalles når trykket er blitt til noe annet enn et sveip */
 function presses(root, on, taken) {
   let id = -1, x = 0, y = 0, timer = 0, running = false;

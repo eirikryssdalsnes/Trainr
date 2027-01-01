@@ -49,7 +49,7 @@ export const S = {
   /** Supersettet som lages. a er den første øvelsen, null til den er valgt. @type {{a:number|null}|null} */ pair: null,
   /** Øvelsen som skal ha en ny øvelse i supersett. @type {number|null} */ pairPick: null,
   /** Settet som nettopp ble fullført, til bevegelsen. */ justDone: '',
-  /** Det brukeren har valgt per øvelse: pausetid, vekt lagt inn utenom øktene (own), eget navn og egne øvelser (make). Under «*» ligger det appen har lært om «i» og «på». Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own, word?:Record<string, string>} & import('./data/program.js').Mine>} */ settings: {},
+  /** Det brukeren har valgt per øvelse: pausetid, vekt lagt inn utenom øktene (own), rekord (rec), eget navn og egne øvelser (make). Under «*» ligger det appen har lært om «i» og «på». Eldre notater kan ligge her, men vises ikke. @type {Record<string, {rest?:number, note?:string, own?:import('./calc.js').Own, rec?:{kg:number, reps:number, date:string}, word?:Record<string, string>} & import('./data/program.js').Mine>} */ settings: {},
   /** Siden for én øvelse. @type {string|null} */ page: null, /** Det øverst på siden. @type {'resultat'|'film'|'muskler'} */ look: 'film',
   /** Muskelen som er trykket på i øktdetaljene. @type {string|null} */ muscleOn: null,
   /** Økten som nettopp er fullført, mens musklene lyser opp. @type {string|null} */ lit: null,
@@ -58,6 +58,7 @@ export const S = {
   /** Egen øvelse som lages eller redigeres. role er det neste trykk på en muskel gir. @type {{id:string|null, name:string, kind:'kg'|'body'|'time', main:string[], help:string[], role:'main'|'help', dirty:boolean}|null} */ make: null,
   /** Siden med favorittøvelsene. */ lifts: false,
   /** Vekten som legges inn der. @type {{id:string, kg:number|string|null, reps:number|string|null}|null} */ own: null,
+  /** Rekorden som legges inn på øvelsessiden. @type {{id:string, kg:number|string|null, reps:number|string|null, date:string}|null} */ rec: null,
   /** @type {Template[]} */ templates: [],
   /** Fast økt som redigeres. @type {{id:string|null, name:string, exercises:string[], plan:Record<string, {sets:number, reps:number}>, pairs:[string, string][], dirty:boolean}|null} */ tpl: null,
   /** Fra Garmin, via databasen. @type {{rows:import('./health.js').Day[], syncedAt:number|null, error:string|null, expires:string|null, brand?:string}|null} */ health: null,
@@ -177,6 +178,18 @@ export function saveOwn() {
   S.settings[o.id] = { ...S.settings[o.id], own: { kg: Number(parse(o.kg)), reps: Number(parse(o.reps)), date: dateKey(), at: Date.now() } };
   S.own = null; saveSettings();
 }
+/** @param {string} id */
+export function openRecord(id) { const r = S.settings[id]?.rec, c = currentOf(id), x = exercise(id); set({ rec: { id, kg: r ? r.kg : c ? c.kg : x.kind ? 0 : null, reps: r ? r.reps : x.kind ? c?.reps ?? x.reps : 1, date: r?.date ?? S.today } }); }
+/** @param {'kg'|'reps'|'date'} field @param {number|string} v */
+export const setRecord = (field, v) => { if (!S.rec || (field === 'date' && (!v || String(v) > S.today))) return; S.rec = { ...S.rec, [field]: v }; draw(); };
+/** @param {'kg'|'reps'} field @param {number} dir */
+export const stepRecord = (field, dir) => { if (S.rec) setRecord(field, stepped(S.rec.id, field, S.rec[field], dir) ?? 0); };
+export function saveRecord() {
+  const o = S.rec; if (!o || !validSet({ kg: o.kg, reps: o.reps, done: false })) return;
+  S.settings[o.id] = { ...S.settings[o.id], rec: { kg: Number(parse(o.kg)), reps: Number(parse(o.reps)), date: o.date } };
+  S.rec = null; saveSettings();
+}
+export const dropRecord = () => { const id = S.rec?.id; if (id) set({ ask: { title: 'Slette rekorden?', yes: 'Slett', no: 'Behold', bad: true, fn: () => { const { rec, ...rest } = S.settings[id] ?? {}; S.settings[id] = rest; S.rec = null; saveSettings(); } } }); };
 export const dropFavorite = () => { const o = S.own; S.own = null; if (o) toggleFavorite(o.id); };
 
 // ---------- egne navn og egne øvelser ----------

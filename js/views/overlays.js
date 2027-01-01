@@ -82,8 +82,17 @@ export function lifts() {
 }
 function own() {
   const o = S.own; if (!o) return '';
-  const x = exercise(o.id), time = x.kind === 'time', c = currentOf(o.id), kg = x.kind ? 'Ekstra kg' : 'Kg', reps = time ? 'Sekunder' : 'Reps';
-  return sheet(esc(shortName(o.id)), c ? `Nå: ${setsText([c], x.kind)}` : '', 'own-close', `<div class="set-in${time ? ' one' : ''}">${time ? '' : `<div><div class="lab">${kg}</div><div class="stepper">${stepper('own-step:kg', 'own:kg', show(o.kg), kg, 'Mindre vekt', 'Mer vekt', 'decimal')}</div></div>`}<div><div class="lab">${reps}</div><div class="stepper">${stepper('own-step:reps', 'own:reps', show(o.reps), reps, time ? 'Kortere tid' : 'Færre reps', time ? 'Lengre tid' : 'Flere reps', 'numeric')}</div></div></div><button class="main b52" data-act="own-save"${validSet({ kg: o.kg, reps: o.reps, done: false }) ? '' : ' disabled'}>Lagre</button><button class="danger" data-act="own-drop">Fjern fra favoritter</button>`, 'form own');
+  const x = exercise(o.id), c = currentOf(o.id);
+  return sheet(esc(shortName(o.id)), c ? `Nå: ${setsText([c], x.kind)}` : '', 'own-close', `${setFields('own', o)}<button class="main b52" data-act="own-save"${validSet({ kg: o.kg, reps: o.reps, done: false }) ? '' : ' disabled'}>Lagre</button><button class="danger" data-act="own-drop">Fjern fra favoritter</button>`, 'form own');
+}
+function rec() {
+  const o = S.rec; if (!o) return '';
+  return sheet('Rekord', esc(shortName(o.id)), 'rec-close', `${setFields('rec', o)}<div class="rec-when">${dateField('rec:date', o.date, S.today)}</div><button class="main b52" data-act="rec-save"${validSet({ kg: o.kg, reps: o.reps, done: false }) ? '' : ' disabled'}>Lagre</button>${S.settings[o.id]?.rec ? '<button class="danger" data-act="rec-drop">Slett rekorden</button>' : ''}`, 'form own');
+}
+/** Kg og reps med pluss og minus. Brukes for vekten man tar nå, og for rekorden. @param {string} act @param {{id:string, kg:number|string|null, reps:number|string|null}} o */
+function setFields(act, o) {
+  const x = exercise(o.id), time = x.kind === 'time', kg = x.kind ? 'Ekstra kg' : 'Kg', reps = time ? 'Sekunder' : 'Reps';
+  return `<div class="set-in${time ? ' one' : ''}">${time ? '' : `<div><div class="lab">${kg}</div><div class="stepper">${stepper(`${act}-step:kg`, `${act}:kg`, show(o.kg), kg, 'Mindre vekt', 'Mer vekt', 'decimal')}</div></div>`}<div><div class="lab">${reps}</div><div class="stepper">${stepper(`${act}-step:reps`, `${act}:reps`, show(o.reps), reps, time ? 'Kortere tid' : 'Færre reps', time ? 'Lengre tid' : 'Flere reps', 'numeric')}</div></div></div>`;
 }
 
 /** Et stort tall med pluss og minus. Teksten bak feltet holder bredden, så enheten står rett ved siden av. @param {'kg'|'reps'} f @param {number} i @param {number} j @param {string|number} v @param {string} unit @param {string} label @param {[string, string]} says */
@@ -197,6 +206,7 @@ export function sheets() {
   if (S.more !== null) return more();
   if (S.over && S.session && !S.session.min && !S.draft) return whole();
   if (S.own) return own();
+  if (S.rec) return rec();
   const n = S.rename;
   if (n?.what === 'note') return sheet('Notat', '', 'rename-close', `<textarea class="note-w" data-input="rename" aria-label="Notat" rows="3" maxlength="500" placeholder="Skriv noe om økten">\n${esc(n.name)}</textarea><button class="main b52" data-act="rename-save">Lagre</button>`, 'form');
   if (n) { const app = n.what === 'exercise' ? EXERCISES[n.id]?.name ?? '' : ''; return sheet(n.what === 'template' ? 'Lagre som fast økt' : 'Endre navn', app && app !== exercise(n.id).name ? esc(app) : '', 'rename-close', `<div class="dr-h">${nameField('rename', n.name, { workout: 60, exercise: 40, template: 30 }[n.what], app || 'Navn')}</div><button class="main b52" data-act="rename-save"${n.name.trim() || app ? '' : ' disabled'}>Lagre</button>`, 'form'); }
