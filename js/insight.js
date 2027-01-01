@@ -35,17 +35,33 @@ function strength(w, before, info) {
   return found.sort((a, b) => a.rank - b.rank || b.size - a.size)[0]?.text ?? null;
 }
 const COST = 20; // sekunder per km før bakker og varme er verdt å nevne
-/** @param {Workout} w @param {NonNullable<ReturnType<typeof import('./form.js').runForm>>} form */
-function run(w, form) {
+const HIGH = 1.3; // så langt over det ventede pulsen må ligge, målt i hvor mye turene vanligvis spriker
+const MONTH = 28, HALF = 180; // dager
+/** Det i treningen som forklarer høy puls: lite løping i det siste, eller en hard tur dagen før. null når ingen av dem er tydelig. @param {Workout} w @param {Workout[]} log */
+function reason(w, log) {
+  const runs = log.filter((x) => x.type === 'lop' && x.km && x.date < w.date).map((x) => ({ w: x, km: Number(x.km), ago: daysBetween(x.date, w.date) })); if (!runs.length) return null;
+  const sum = (/** @type {number} */ from, /** @type {number} */ to) => runs.reduce((a, r) => a + (r.ago >= from && r.ago <= to ? r.km : 0), 0), span = Math.min(HALF, Math.max(...runs.map((r) => r.ago)) - MONTH);
+  // Det vanlige er snittet for halvåret før. Uten minst tre måneder å sammenligne med vet vi ikke hva som er vanlig.
+  const now = sum(1, MONTH), usual = span >= 90 ? sum(MONTH + 1, MONTH + span) / span * MONTH : 0;
+  if (usual >= 15 && now < usual * 0.4) return now < 1 ? 'etter fire uker uten løping' : `etter lite løping: ${Math.round(now)} km siste fire uker, mot rundt ${Math.round(usual)} til vanlig`;
+  const mid = (/** @type {number[]} */ l) => [...l].sort((a, b) => a - b)[l.length >> 1], half = runs.filter((r) => r.ago <= HALF), loads = half.flatMap((r) => r.w.gm?.load ?? []);
+  const hard = half.find((r) => r.ago === 1 && half.length >= 6 && (r.km >= mid(half.map((x) => x.km)) * 1.5 || (loads.length >= 6 && (r.w.gm?.load ?? 0) >= mid(loads) * 1.3)));
+  return hard ? `dagen etter en ${hard.km >= mid(half.map((x) => x.km)) * 1.5 ? 'lang' : 'hard'} tur på ${Math.round(hard.km)} km` : null;
+}
+/** @param {Workout} w @param {Workout[]} log @param {NonNullable<ReturnType<typeof import('./form.js').runForm>>} form */
+function run(w, log, form) {
   const l = form.look(w), five = (/** @type {number} */ n) => Math.round(n / 5) * 5, hot = l.warm >= 5, hilly = l.hills >= 5;
-  // Høy puls nevnes ikke. Bakker og varme er alt trukket fra, så det som er igjen, har ingen grunn appen kjenner.
-  if (l.hills + l.warm < COST) return null;
+  if (l.hills + l.warm < COST) {
+    // Bakker og varme er alt trukket fra i off. Høy puls nevnes bare når treningen viser hvorfor. Intervaller gir høy puls og rolig snitt, så de kan ikke vurderes slik.
+    const broken = w.laps?.some((x) => x[3]) || ['VO2MAX', 'ANAEROBIC_CAPACITY', 'SPEED'].includes(w.gm?.effect ?? ''), why = l.off !== null && l.off > HIGH && !broken ? reason(w, log) : null;
+    return why && `Høyere puls enn vanlig for tempoet, ${why}.`;
+  }
   return `${hot && hilly ? 'Varmen og bakkene' : hot ? 'Varmen' : 'Bakkene'} kostet rundt ${five(l.hills + l.warm)} sekunder per km. På flat vei${hot ? ' i 15 grader' : ''} tilsvarer turen ${pace(l.even)} per km.`;
 }
 /** Én setning om økten, bare når den sier noe tallene ikke viser. Ellers null. @param {Workout} w @param {Workout[]} log sortert @param {(id:string) => Info} info @param {ReturnType<typeof import('./form.js').runForm>} form */
 export function insight(w, log, info, form) {
   if (w.type === 'styrke') { const i = log.findIndex((x) => x.id === w.id); return strength(w, i < 0 ? log : log.slice(0, i), info); }
-  return w.type === 'lop' && form && w.km && w.avgHr && !w.gm?.in && w.durationSec >= 600 && w.km >= 2 ? run(w, form) : null;
+  return w.type === 'lop' && form && w.km && w.avgHr && !w.gm?.in && w.durationSec >= 600 && w.km >= 2 ? run(w, log, form) : null;
 }
 
 const LEG_SETS = 5, SMALL = ['kneboyfri', 'ettbeinsbro', 'tahev', 'tahevsitt', 'tahevpress', 'abduksjon', 'adduksjon', 'setekabel'];

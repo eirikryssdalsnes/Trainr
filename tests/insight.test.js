@@ -30,6 +30,22 @@ test('løpetur: bare når bakker og varme kostet noe, og aldri en gjetning om pu
   assert.equal(insight({ ...r, gm: { gap: 344, temp: 0 } }, [r], exercise, form({ hills: 5, off: 2.4 })), null);
   assert.equal(insight(r, [r], exercise, null), null);
 });
+test('høy puls nevnes bare når treningen viser hvorfor', () => {
+  const lop = (date, km, more = {}) => ({ id: date, date, type: 'lop', km, durationSec: km * 340, avgHr: 150, exercises: [], gm: { gap: 338, temp: 0, load: 100 }, ...more }), form = (off, v) => ({ look: () => ({ hills: 2, warm: 0, even: 330, off, ...v }) });
+  const day = (n) => new Date(Date.UTC(2026, 11, 31) - n * 864e5).toISOString().slice(0, 10), usual = Array.from({ length: 25 }, (_, i) => lop(day(203 - i * 7), 8)), w = lop('2026-12-31', 5);
+  const tell = (log, off = 2, v) => insight(w, [...log, w], exercise, form(off, v));
+  const low = [...usual, lop(day(15), 4), lop(day(1), 5)], even = [...usual, ...[22, 15, 8].map((n) => lop(day(n), 8))];
+  assert.equal(tell(low), 'Høyere puls enn vanlig for tempoet, etter lite løping: 9 km siste fire uker, mot rundt 32 til vanlig.');
+  assert.equal(tell(usual), 'Høyere puls enn vanlig for tempoet, etter fire uker uten løping.');
+  assert.equal(tell(low, 1), null); assert.equal(tell(low, null), null); assert.equal(tell(low, -2), null);
+  assert.equal(tell(even), null); // ingen tydelig grunn
+  assert.equal(tell([lop(day(40), 8), lop(day(20), 2)]), null); // for kort historikk
+  assert.equal(tell([...even, lop(day(1), 16)]), 'Høyere puls enn vanlig for tempoet, dagen etter en lang tur på 16 km.');
+  assert.equal(tell([...even, lop(day(1), 8, { gm: { load: 150 } })]), 'Høyere puls enn vanlig for tempoet, dagen etter en hard tur på 8 km.');
+  assert.equal(tell([...even, lop(day(1), 6)]), null); assert.equal(tell([...even, lop(day(2), 16)]), null);
+  assert.match(tell(low, 2, { hills: 30 }), /^Bakkene/);
+  const gaps = { ...w, laps: [[1, 300, 170], [0.2, 90, 130, 1]] }; assert.equal(insight(gaps, [...low, gaps], exercise, form(2)), null);
+});
 test('harde turer kjennes igjen på teksten', () => {
   for (const t of ['6 x 800 m', 'Intervaller', 'Terskel 3×10 min', 'tempo 5 km', 'rolig langtur', 'Bakkeløp', 'hard tur']) assert.ok(hardRun(t), t);
   for (const t of ['6 km rolig', 'Løpetur', 'rolig tempo', 'lett jogg 30 min', '']) assert.ok(!hardRun(t), t);
