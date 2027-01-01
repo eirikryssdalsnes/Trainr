@@ -13,19 +13,20 @@ test('ingen setning ved første gang, lik økt eller vanlig framgang', () => {
 });
 test('beste sett når det bryter en stillstand, og stillstand sies bare én gang', () => {
   const flat = ['2026-10-01', '2026-10-10', '2026-10-20', '2026-10-30', '2026-11-10'].map((d, i) => w('f' + i, d, [s(80, 8)]));
-  assert.equal(say(flat), 'Ingen framgang i knebøy på fire økter. Beste er 80 kg × 8 fra 1. oktober.');
+  assert.equal(say(flat), 'Framgangen i knebøy har stoppet opp de siste fire øktene. Rekorden er fortsatt 80 kg × 8 fra 1. oktober.');
   assert.equal(say([...flat, w('g', '2026-11-20', [s(80, 8)])]), null);
-  assert.equal(say([...flat, w('h', '2026-11-20', [s(85, 8)])]), 'Ditt beste sett i knebøy hittil: 85 kg × 8.');
+  assert.equal(say([...flat, w('h', '2026-11-20', [s(85, 8)])]), 'Ny rekord i knebøy: 85 kg × 8.');
 });
 test('beste siden sist: bare når det er lenge siden', () => {
   const log = [w('a', '2026-08-01', [s(100, 5)]), ...['2026-10-01', '2026-10-08', '2026-10-15'].map((d, i) => w('l' + i, d, [s(80, 5)])), w('z', '2026-12-01', [s(100, 5)])];
-  assert.equal(say(log), 'Ditt beste sett i knebøy siden 1. august: 100 kg × 5.');
+  assert.equal(say(log), '100 kg × 5 er det beste du har gjort i knebøy siden 1. august.');
 });
 test('løpetur: bare når bakker og varme kostet noe, og aldri en gjetning om pulsen', () => {
   const r = { id: 'r', date: '2026-07-01', type: 'lop', km: 8, durationSec: 2640, avgHr: 150, exercises: [], gm: { gap: 320, temp: 26 } }, form = (v) => ({ look: () => ({ hills: 0, warm: 0, even: 330, off: 0, ...v }) });
   assert.equal(insight(r, [r], exercise, form({ hills: 5, warm: 9 })), null);
-  assert.equal(insight(r, [r], exercise, form({ hills: 12, warm: 26, even: 292 })), 'Varmen og bakkene kostet rundt 40 sekunder per km. På flat vei i 15 grader tilsvarer turen 4:52 per km.');
-  assert.equal(insight(r, [r], exercise, form({ hills: 22, even: 308 })), 'Bakkene kostet rundt 20 sekunder per km. På flat vei tilsvarer turen 5:08 per km.');
+  assert.equal(insight(r, [r], exercise, form({ hills: 12, warm: 26, even: 292 })), 'Varmen og bakkene kostet deg rundt 40 sekunder per km. Uten dem ville tempoet vært rundt 4:52.');
+  assert.equal(insight(r, [r], exercise, form({ warm: 24, even: 306 })), 'Varmen kostet deg rundt 25 sekunder per km. Uten den ville tempoet vært rundt 5:06.');
+  assert.equal(insight(r, [r], exercise, form({ hills: 22, even: 308 })), 'Bakkene kostet deg rundt 20 sekunder per km. Uten dem ville tempoet vært rundt 5:08.');
   assert.equal(insight(r, [r], exercise, form({ off: 2.4 })), null);
   assert.equal(insight({ ...r, gm: { gap: 344, temp: 0 } }, [r], exercise, form({ hills: 5, off: 2.4 })), null);
   assert.equal(insight(r, [r], exercise, null), null);
@@ -35,13 +36,13 @@ test('høy puls nevnes bare når treningen viser hvorfor', () => {
   const day = (n) => new Date(Date.UTC(2026, 11, 31) - n * 864e5).toISOString().slice(0, 10), usual = Array.from({ length: 25 }, (_, i) => lop(day(203 - i * 7), 8)), w = lop('2026-12-31', 5);
   const tell = (log, off = 2, v) => insight(w, [...log, w], exercise, form(off, v));
   const low = [...usual, lop(day(15), 4), lop(day(1), 5)], even = [...usual, ...[22, 15, 8].map((n) => lop(day(n), 8))];
-  assert.equal(tell(low), 'Høyere puls enn vanlig for tempoet, etter lite løping: 9 km siste fire uker, mot rundt 32 til vanlig.');
-  assert.equal(tell(usual), 'Høyere puls enn vanlig for tempoet, etter fire uker uten løping.');
+  assert.equal(tell(low), 'Pulsen var høyere enn den pleier i dette tempoet. Det er naturlig når du har løpt lite i det siste.');
+  assert.equal(tell(usual), 'Pulsen var høyere enn den pleier i dette tempoet. Det er naturlig etter en lang pause fra løpingen.');
   assert.equal(tell(low, 1), null); assert.equal(tell(low, null), null); assert.equal(tell(low, -2), null);
   assert.equal(tell(even), null); // ingen tydelig grunn
   assert.equal(tell([lop(day(40), 8), lop(day(20), 2)]), null); // for kort historikk
-  assert.equal(tell([...even, lop(day(1), 16)]), 'Høyere puls enn vanlig for tempoet, dagen etter en lang tur på 16 km.');
-  assert.equal(tell([...even, lop(day(1), 8, { gm: { load: 150 } })]), 'Høyere puls enn vanlig for tempoet, dagen etter en hard tur på 8 km.');
+  assert.equal(tell([...even, lop(day(1), 16)]), 'Pulsen var høyere enn den pleier i dette tempoet. Det er naturlig dagen etter en lang tur.');
+  assert.equal(tell([...even, lop(day(1), 8, { gm: { load: 150 } })]), 'Pulsen var høyere enn den pleier i dette tempoet. Det er naturlig dagen etter en hard tur.');
   assert.equal(tell([...even, lop(day(1), 6)]), null); assert.equal(tell([...even, lop(day(2), 16)]), null);
   assert.match(tell(low, 2, { hills: 30 }), /^Bakkene/);
   const gaps = { ...w, laps: [[1, 300, 170], [0.2, 90, 130, 1]] }; assert.equal(insight(gaps, [...low, gaps], exercise, form(2)), null);
@@ -63,5 +64,5 @@ test('kommentaren vises bare de første dagene etter økten', () => {
 });
 test('ingen setning om stillstand når det beste settet er for gammelt', () => {
   const gaps = (first) => [first, '2026-10-20', '2026-10-27', '2026-11-03', '2026-11-10'].map((d, i) => w('g' + i, d, [s(80, 8)]));
-  assert.equal(say(gaps('2026-03-01')), null); assert.match(say(gaps('2026-10-01')) ?? '', /^Ingen framgang/);
+  assert.equal(say(gaps('2026-03-01')), null); assert.match(say(gaps('2026-10-01')) ?? '', /^Framgangen i/);
 });

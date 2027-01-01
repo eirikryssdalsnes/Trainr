@@ -35,31 +35,38 @@ export function spans(rows, key, today, days) {
   return Array.from({ length: 12 }, (_, i) => { const ym = addMonths(today.slice(0, 7), i - 11), { y, m: mm } = parts(ym + '-01'); return of(ym + '-01', `${ym}-${daysInMonth(y, mm)}`); });
 }
 
-/** Det som trakk ned, som navn og som setning. Først når delen var dårlig, så når den var litt svak. @type {Record<string, [string, string, string, string]>} */
-const WEAK = {
-  len: ['kort natt', 'litt kort natt', 'natta var for kort', 'natta var litt kort'],
-  rem: ['lite REM', 'litt lite REM', 'det var lite REM', 'det var litt lite REM'],
-  deep: ['lite dyp søvn', 'litt lite dyp søvn', 'det var lite dyp søvn', 'det var litt lite dyp søvn'],
-  awake: ['mange oppvåkninger', 'noen oppvåkninger', 'du våknet mange ganger', 'du våknet noen ganger'],
-  calm: ['urolig søvn', 'litt urolig søvn', 'søvnen var urolig', 'søvnen var litt urolig'],
-  stress: ['høyt stress', 'litt høyt stress', 'stresset var høyt', 'stresset var litt høyt'],
+/** Delene av natta, sagt slik man ville sagt det selv: hvem, verbet og resten. Først når delen var dårlig, så når den var litt svak, og til slutt når den var bra. @typedef {[string, string, string]} Say */
+/** @type {Record<string, [Say, Say, Say]>} */
+const SAY = {
+  len: [['du', 'sov', 'for kort'], ['du', 'sov', 'litt kort'], ['du', 'sov', 'lenge nok']],
+  rem: [['du', 'fikk', 'lite REM-søvn'], ['du', 'fikk', 'litt lite REM-søvn'], ['du', 'fikk', 'godt med REM-søvn']],
+  deep: [['du', 'fikk', 'lite dyp søvn'], ['du', 'fikk', 'litt lite dyp søvn'], ['du', 'fikk', 'godt med dyp søvn']],
+  awake: [['du', 'våknet', 'mange ganger'], ['du', 'våknet', 'noen ganger'], ['du', 'våknet', 'lite']],
+  calm: [['du', 'sov', 'urolig'], ['du', 'sov', 'litt urolig'], ['du', 'sov', 'rolig']],
+  stress: [['kroppen', 'var', 'stresset'], ['kroppen', 'var', 'litt stresset'], ['kroppen', 'hvilte', 'godt']],
 };
-/** Det som var bra, som navn og som setning. @type {Record<string, [string, string]>} */
-const FINE = { len: ['lang nok natt', 'Lengden var bra'], rem: ['god REM-søvn', 'REM-søvnen var bra'], deep: ['god dyp søvn', 'Dyp søvn var bra'], awake: ['få oppvåkninger', 'Du våknet lite'], calm: ['rolig søvn', 'Du sov rolig'], stress: ['lavt stress', 'Stresset var lavt'] };
-const up = (/** @type {string} */ s) => s[0].toUpperCase() + s.slice(1);
-/** Hvorfor søvnscoren ble som den ble: høyst tre ting. Tom når klokka ikke har vurdert natta. Klokka oppgir ikke hvor mye hver del teller, så teksten sier aldri antall poeng. @param {Day} r */
+/** @type {Say} */ const LONG = ['du', 'sov', 'litt vel lenge'];
+/** Én setning av det som er likt først og det som står imot, bundet sammen med «men». Hvem og verbet gjentas ikke når de er de samme. @param {Say[]} first @param {Say[]} but */
+function sentence(first, but) {
+  const all = [...first, ...but]; if (!all.length) return '';
+  const text = all.map((c, i) => {
+    const p = all[i - 1]; if (!p) return c.join(' ');
+    const same = p[0] === c[0], rest = !same ? c.join(' ') : p[1] === c[1] ? c[2] : `${c[1]} ${c[2]}`;
+    return first.length && i === first.length ? `, men ${rest}` : same ? ` og ${rest}` : `, og ${rest}`;
+  }).join('');
+  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+}
+/** Hvorfor søvnscoren ble som den ble: høyst tre ting, i én setning. Tom når klokka ikke har vurdert natta. Klokka oppgir ikke hvor mye hver del teller, så teksten sier aldri antall poeng. @param {Day} r */
 export function whySleep(r) {
   const p = /** @type {Record<string, string>} */ (r.sleep_parts ?? {}), score = r.sleep_score; if (!score) return '';
-  const order = Object.keys(WEAK), rank = (/** @type {string} */ k) => 'PFGE'.indexOf((p[k] ?? 'G')[0]);
-  // Mer REM eller dyp søvn enn anbefalt er ikke noe å trekke fram. En for lang natt får sin egen setning.
+  const order = Object.keys(SAY), rank = (/** @type {string} */ k) => 'PFGE'.indexOf((p[k] ?? 'G')[0]), say = (/** @type {string} */ k) => SAY[k][Math.min(2, rank(k))];
+  // Mer REM eller dyp søvn enn anbefalt er ikke noe å trekke fram. En for lang natt får sin egen tekst.
   const weak = order.filter((k) => p[k] && rank(k) < 2 && !p[k].endsWith('+')).sort((a, b) => rank(a) - rank(b)), fine = order.filter((k) => p[k] && rank(k) > 1).sort((a, b) => rank(b) - rank(a));
-  const long = p.len?.endsWith('+') && rank('len') < 2, noun = (/** @type {string} */ k) => WEAK[k][rank(k)], says = (/** @type {string} */ k) => WEAK[k][2 + rank(k)];
+  const long = p.len?.endsWith('+') && rank('len') < 2;
   if (score >= 80) {
-    const len = fine.includes('len'), best = fine.filter((k) => k !== 'len').slice(0, 2).map((k) => FINE[k][0]), bad = weak.filter((k) => score < 90 || rank(k) === 0)[0];
-    const good = len ? `Lang nok natt${best.length ? ` med ${best.join(' og ')}` : ''}.` : best.length ? `${up(best.join(' og '))} løftet scoren.` : '';
-    return [good, bad ? `${up(says(bad))}.` : long ? 'Natta var i lengste laget.' : ''].filter(Boolean).join(' ');
+    const good = [...fine.filter((k) => k === 'len'), ...fine.filter((k) => k !== 'len')].slice(0, 2), bad = weak.filter((k) => score < 90 || rank(k) === 0)[0];
+    return sentence(good.map(say), bad ? [say(bad)] : long ? [LONG] : []);
   }
-  const [a, b] = weak, good = fine[0] && p.len?.[0] !== 'P' ? `${FINE[fine[0]][1]}.` : '';
-  const down = !a ? (long ? 'Natta var i lengste laget.' : '') : a === 'len' ? `${up(says(a))}${b ? `, og ${says(b)}` : ''}.` : !b ? `${up(noun(a))} trakk ned.` : rank(a) < rank(b) ? `${up(noun(a))} trakk mest ned, og ${says(b)}.` : `${up(noun(a))} og ${noun(b)} trakk ned.`;
-  return [down, good].filter(Boolean).join(' ');
+  const down = weak.length ? weak.slice(0, 2).map(say) : long ? [LONG] : [];
+  return sentence(down, fine[0] && p.len?.[0] !== 'P' ? [say(fine[0])] : []);
 }

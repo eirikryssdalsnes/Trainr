@@ -23,14 +23,14 @@ function strength(w, before, info) {
     if (since < 0 && old.length >= 4) {
       // Bare når det bryter en stillstand. Ellers er det vanlig framgang, som er lett å se.
       const peak = old.reduce((a, h, i) => (score(h.set) >= score(old[a].set) * 0.995 && score(h.set) > score(old[a].set) ? i : a), 0);
-      if (old.length - 1 - peak >= 3) found.push({ rank: 1, size: v / score(old[peak].set), text: `Ditt beste sett i ${name} hittil: ${text}.` });
+      if (old.length - 1 - peak >= 3) found.push({ rank: 1, size: v / score(old[peak].set), text: `Ny rekord i ${name}: ${text}.` });
     } else if (since >= 3) {
       const h = old[old.length - 1 - since];
-      if (daysBetween(h.date, w.date) >= 42) found.push({ rank: 1, size: 1, text: `Ditt beste sett i ${name} siden ${longDate(h.date, w.date)}: ${text}.` });
+      if (daysBetween(h.date, w.date) >= 42) found.push({ rank: 1, size: 1, text: `${text} er det beste du har gjort i ${name} siden ${longDate(h.date, w.date)}.` });
     }
     // Nøyaktig fire økter uten framgang, så det sies én gang og ikke hver gang.
     const all = [...old.map((h) => ({ date: h.date, set: h.set })), { date: w.date, set: top }]; let peak = 0; all.forEach((h, i) => { if (score(h.set) > score(all[peak].set) * 1.005) peak = i; });
-    const ago = daysBetween(all[peak].date, w.date); if (all.length - 1 - peak === 4 && ago >= 21 && ago <= STALE && v >= score(all[peak].set) * 0.9) found.push({ rank: 2, size: 1, text: `Ingen framgang i ${name} på fire økter. Beste er ${setsText([all[peak].set], x.kind)} fra ${longDate(all[peak].date, w.date)}.` });
+    const ago = daysBetween(all[peak].date, w.date); if (all.length - 1 - peak === 4 && ago >= 21 && ago <= STALE && v >= score(all[peak].set) * 0.9) found.push({ rank: 2, size: 1, text: `Framgangen i ${name} har stoppet opp de siste fire øktene. Rekorden er fortsatt ${setsText([all[peak].set], x.kind)} fra ${longDate(all[peak].date, w.date)}.` });
   }
   return found.sort((a, b) => a.rank - b.rank || b.size - a.size)[0]?.text ?? null;
 }
@@ -43,10 +43,10 @@ function reason(w, log) {
   const sum = (/** @type {number} */ from, /** @type {number} */ to) => runs.reduce((a, r) => a + (r.ago >= from && r.ago <= to ? r.km : 0), 0), span = Math.min(HALF, Math.max(...runs.map((r) => r.ago)) - MONTH);
   // Det vanlige er snittet for halvåret før. Uten minst tre måneder å sammenligne med vet vi ikke hva som er vanlig.
   const now = sum(1, MONTH), usual = span >= 90 ? sum(MONTH + 1, MONTH + span) / span * MONTH : 0;
-  if (usual >= 15 && now < usual * 0.4) return now < 1 ? 'etter fire uker uten løping' : `etter lite løping: ${Math.round(now)} km siste fire uker, mot rundt ${Math.round(usual)} til vanlig`;
+  if (usual >= 15 && now < usual * 0.4) return now < 1 ? 'etter en lang pause fra løpingen' : 'når du har løpt lite i det siste';
   const mid = (/** @type {number[]} */ l) => [...l].sort((a, b) => a - b)[l.length >> 1], half = runs.filter((r) => r.ago <= HALF), loads = half.flatMap((r) => r.w.gm?.load ?? []);
   const hard = half.find((r) => r.ago === 1 && half.length >= 6 && (r.km >= mid(half.map((x) => x.km)) * 1.5 || (loads.length >= 6 && (r.w.gm?.load ?? 0) >= mid(loads) * 1.3)));
-  return hard ? `dagen etter en ${hard.km >= mid(half.map((x) => x.km)) * 1.5 ? 'lang' : 'hard'} tur på ${Math.round(hard.km)} km` : null;
+  return hard ? `dagen etter en ${hard.km >= mid(half.map((x) => x.km)) * 1.5 ? 'lang' : 'hard'} tur` : null;
 }
 /** @param {Workout} w @param {Workout[]} log @param {NonNullable<ReturnType<typeof import('./form.js').runForm>>} form */
 function run(w, log, form) {
@@ -54,9 +54,9 @@ function run(w, log, form) {
   if (l.hills + l.warm < COST) {
     // Bakker og varme er alt trukket fra i off. Høy puls nevnes bare når treningen viser hvorfor. Intervaller gir høy puls og rolig snitt, så de kan ikke vurderes slik.
     const broken = w.laps?.some((x) => x[3]) || ['VO2MAX', 'ANAEROBIC_CAPACITY', 'SPEED'].includes(w.gm?.effect ?? ''), why = l.off !== null && l.off > HIGH && !broken ? reason(w, log) : null;
-    return why && `Høyere puls enn vanlig for tempoet, ${why}.`;
+    return why && `Pulsen var høyere enn den pleier i dette tempoet. Det er naturlig ${why}.`;
   }
-  return `${hot && hilly ? 'Varmen og bakkene' : hot ? 'Varmen' : 'Bakkene'} kostet rundt ${five(l.hills + l.warm)} sekunder per km. På flat vei${hot ? ' i 15 grader' : ''} tilsvarer turen ${pace(l.even)} per km.`;
+  return `${hot && hilly ? 'Varmen og bakkene' : hot ? 'Varmen' : 'Bakkene'} kostet deg rundt ${five(l.hills + l.warm)} sekunder per km. Uten ${hot && !hilly ? 'den' : 'dem'} ville tempoet vært rundt ${pace(l.even)}.`;
 }
 /** Én setning om økten, bare når den sier noe tallene ikke viser. Ellers null. @param {Workout} w @param {Workout[]} log sortert @param {(id:string) => Info} info @param {ReturnType<typeof import('./form.js').runForm>} form */
 export function insight(w, log, info, form) {

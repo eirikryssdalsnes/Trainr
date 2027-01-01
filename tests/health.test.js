@@ -24,11 +24,15 @@ test('perioder: dager og måneder', () => {
 test('rader fra før skritt kom, gir ingen verdi', () => assert.equal(latest([{ date: '2026-12-17' }], 'steps', '2026-12-17'), null));
 test('forklaringen på søvnscoren', () => {
   const w = (sleep_score, sleep_parts) => whySleep(r('2026-12-01', { sleep_score, sleep_parts }));
-  assert.equal(w(71, { len: 'F-', deep: 'E', rem: 'P-', awake: 'F', calm: 'F', stress: 'F' }), 'Lite REM trakk mest ned, og natta var litt kort. Dyp søvn var bra.');
-  assert.equal(w(36, { len: 'P-', deep: 'E', rem: 'P-' }), 'Natta var for kort, og det var lite REM.', 'en svært kort natt begynner med lengden');
-  assert.equal(w(92, { len: 'G-', deep: 'E', rem: 'F-', awake: 'E' }), 'Lang nok natt med god dyp søvn og få oppvåkninger.');
-  assert.equal(w(83, { len: 'F-', deep: 'E', rem: 'G', awake: 'E' }), 'God dyp søvn og få oppvåkninger løftet scoren. Natta var litt kort.');
-  assert.equal(w(75, { len: 'F+', rem: 'F+', deep: 'E' }), 'Natta var i lengste laget. Dyp søvn var bra.', 'mye REM er ikke noe som trakk ned');
-  assert.equal(w(75, { awake: 'P', calm: 'P', len: 'G-' }), 'Mange oppvåkninger og urolig søvn trakk ned. Lengden var bra.');
+  assert.equal(w(71, { len: 'F-', deep: 'E', rem: 'P-', awake: 'F', calm: 'F', stress: 'F' }), 'Du fikk lite REM-søvn og sov litt kort, men fikk godt med dyp søvn.');
+  assert.equal(w(36, { len: 'P-', deep: 'E', rem: 'P-' }), 'Du sov for kort og fikk lite REM-søvn.', 'en svært kort natt begynner med lengden');
+  assert.equal(w(92, { len: 'G-', deep: 'E', rem: 'F-', awake: 'E' }), 'Du sov lenge nok og fikk godt med dyp søvn.');
+  assert.equal(w(83, { len: 'F-', deep: 'E', rem: 'G', awake: 'E' }), 'Du fikk godt med dyp søvn og våknet lite, men sov litt kort.');
+  assert.equal(w(75, { len: 'F+', rem: 'F+', deep: 'E' }), 'Du sov litt vel lenge, men fikk godt med dyp søvn.', 'mye REM er ikke noe som trakk ned');
+  assert.equal(w(75, { awake: 'P', calm: 'P', len: 'G-' }), 'Du våknet mange ganger og sov urolig, men lenge nok.');
+  assert.equal(w(82, { len: 'G', rem: 'F-', deep: 'E' }), 'Du sov lenge nok og fikk godt med dyp søvn, men litt lite REM-søvn.');
+  assert.equal(w(28, { len: 'P-', stress: 'P' }), 'Du sov for kort, og kroppen var stresset.');
+  assert.equal(w(77, { rem: 'P-', stress: 'F', len: 'G' }), 'Du fikk lite REM-søvn, og kroppen var litt stresset, men du sov lenge nok.');
+  assert.equal(w(70, { deep: 'G' }), 'Du fikk godt med dyp søvn.');
   assert.deepEqual([w(80, null), w(80, undefined), w(null, { len: 'E' }), w(70, {})], ['', '', '', ''], 'uten vurdering vises ingenting');
 });
