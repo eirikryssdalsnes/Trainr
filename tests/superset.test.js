@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gather, join, kept, mark, pairsIn, partnerOf, placeOf, shift, tidy, turn } from '../js/superset.js';
-import { asTemplate, weightRecord } from '../js/calc.js';
+import { asTemplate } from '../js/calc.js';
 import { EXERCISES, contrast, oppositeGroup } from '../js/data/program.js';
 
 const ex = (id, n, pair, warm = 0) => ({ id, ...(pair ? { pair } : {}), sets: [...Array(warm).fill(0).map(() => ({ warm: true, done: false })), ...Array(n).fill(0).map(() => ({ done: false }))] });
@@ -46,15 +46,6 @@ test('i en fast økt holdes de to sammen når noe flyttes', () => {
 test('en økt med supersett kan bli fast økt', () => {
   const s = (reps) => ({ kg: 50, reps }), l = [{ id: 'benk', pair: 1, sets: [s(8)] }, { id: 'roing', pair: 1, sets: [s(8)] }, { id: 'curl', sets: [s(8)] }];
   assert.deepEqual(pairsIn(l), [['benk', 'roing']]); assert.deepEqual(asTemplate(l).pairs, [['benk', 'roing']]); assert.equal('pairs' in asTemplate([l[2]]), false);
-});
-test('ny vektrekord', () => {
-  const w = (date, ...kg) => ({ id: date, date, type: 'styrke', exercises: [{ id: 'benk', sets: kg.map((k) => ({ kg: k, reps: 5 })) }] }), log = [w('2026-12-01', 80, 75), w('2026-12-12', 80), w('2026-12-20', 70)];
-  const at = (kg, today = [], own) => weightRecord(log, 'benk', '2026-12-29', kg, today, own);
-  assert.deepEqual(at(82.5), { up: 2.5, date: '2026-12-12' });
-  assert.equal(at(80), null); assert.equal(at(82.5, [82.5]), null); assert.deepEqual(at(85, [82.5]), { up: 5, date: '2026-12-12' });
-  assert.equal(weightRecord(log, 'knebøy', '2026-12-29', 100, []), null);
-  assert.equal(at(82.5, [], { kg: 90, reps: 5, date: '2026-12-21', at: 1 }), null);
-  assert.equal(weightRecord([{ ...log[0], exercises: [{ id: 'benk', sets: [{ kg: 90, reps: 1, warm: true }] }] }], 'benk', '2026-12-29', 95, []), null);
 });
 test('motsatte muskler foreslås først', () => {
   const best = (id) => Object.keys(EXERCISES).filter((x) => x !== id && !EXERCISES[x].gone).sort((a, b) => contrast(id, b) - contrast(id, a)).slice(0, 5).map((x) => EXERCISES[x].muscle);

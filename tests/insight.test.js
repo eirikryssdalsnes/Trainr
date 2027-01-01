@@ -6,20 +6,21 @@ const s = (kg, reps) => ({ kg, reps });
 const w = (id, date, sets, ex = 'kneboy') => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, source: 'manual', exercises: [{ id: ex, sets }] });
 const say = (log) => insight(log[log.length - 1], log, exercise, null);
 
-test('ingen setning ved første gang, lik økt eller vanlig framgang', () => {
-  assert.equal(say([w('a', '2026-12-01', [s(80, 8)])]), null);
-  assert.equal(say([w('a', '2026-12-01', [s(80, 8)]), w('b', '2026-12-08', [s(80, 8)])]), null);
-  assert.equal(say([70, 72.5, 75, 77.5, 80, 82.5].map((kg, i) => w('x' + i, `2026-12-0${i + 1}`, [s(kg, 8)]))), null);
+const run5 = (...kg) => kg.map((k, i) => w('r' + i, ['2026-10-01', '2026-10-10', '2026-10-20', '2026-10-30', '2026-11-10', '2026-11-20'][i], [].concat(k).map((x) => (typeof x === 'number' ? s(x, 8) : x))));
+test('styrke: ingen setning ved første gang, lik økt eller vanlig framgang', () => {
+  assert.equal(say(run5(80)), null); assert.equal(say(run5(80, 80)), null); assert.equal(say(run5(70, 72.5, 75, 77.5, 80, 82.5)), null); assert.equal(say(run5(80, 80, 82.5)), null);
 });
-test('beste sett når det bryter en stillstand, og stillstand sies bare én gang', () => {
-  const flat = ['2026-10-01', '2026-10-10', '2026-10-20', '2026-10-30', '2026-11-10'].map((d, i) => w('f' + i, d, [s(80, 8)]));
-  assert.equal(say(flat), 'Framgangen i knebøy har stoppet opp de siste fire øktene. Rekorden er fortsatt 80 kg × 8 fra 1. oktober.');
-  assert.equal(say([...flat, w('g', '2026-11-20', [s(80, 8)])]), null);
-  assert.equal(say([...flat, w('h', '2026-11-20', [s(85, 8)])]), 'Ny rekord i knebøy: 85 kg × 8.');
+test('styrke: vekten gikk opp etter å ha vært lik, eller har stått stille, og det sies én gang', () => {
+  assert.equal(say(run5(80, 80, 80, 80, 80)), 'Du har ligget på 80 kg i knebøy de siste fem øktene.');
+  assert.equal(say(run5(80, 80, 80, 80, 80, 80)), null);
+  assert.equal(say(run5(80, 80, 80, 80, 82.5)), 'Du økte til 82,5 kg i knebøy etter fire økter på 80 kg.');
+  assert.equal(say(run5(90, 80, 80, 80, 70)), null, 'lavere vekt er ikke noe å si noe om');
+  assert.equal(say(run5([s(80, 6)], [s(80, 6)], [s(80, 7)], [s(80, 7)], [s(80, 8)])), null, 'flere reps på samme vekt er framgang');
 });
-test('beste siden sist: bare når det er lenge siden', () => {
-  const log = [w('a', '2026-08-01', [s(100, 5)]), ...['2026-10-01', '2026-10-08', '2026-10-15'].map((d, i) => w('l' + i, d, [s(80, 5)])), w('z', '2026-12-01', [s(100, 5)])];
-  assert.equal(say(log), '100 kg × 5 er det beste du har gjort i knebøy siden 1. august.');
+test('styrke: ett tungt sett er ikke arbeidsvekten, og oppvarming teller ikke', () => {
+  const day = [s(80, 8), s(80, 8), s(80, 8)];
+  assert.equal(say(run5(day, day, day, [...day, s(100, 3)])), null);
+  assert.equal(say(run5(day, day, day, [{ kg: 90, reps: 3, warm: true }, ...day])), null);
 });
 test('løpetur: bare når bakker og varme kostet noe, og aldri en gjetning om pulsen', () => {
   const r = { id: 'r', date: '2026-07-01', type: 'lop', km: 8, durationSec: 2640, avgHr: 150, exercises: [], gm: { gap: 320, temp: 26 } }, form = (v) => ({ look: () => ({ hills: 0, warm: 0, even: 330, off: 0, ...v }) });
@@ -62,7 +63,7 @@ test('kollisjon: tung beinøkt dagen før en hard tur, planlagt eller gjort', ()
 test('kommentaren vises bare de første dagene etter økten', () => {
   assert.deepEqual(['2026-12-29', '2026-12-28', '2026-12-27', '2026-12-26', '2026-12-01', '2026-12-30'].map((d) => current(d, '2026-12-29')), [true, true, true, false, false, false]);
 });
-test('ingen setning om stillstand når det beste settet er for gammelt', () => {
+test('styrke: ingen setning når øktene ligger for langt tilbake', () => {
   const gaps = (first) => [first, '2026-10-20', '2026-10-27', '2026-11-03', '2026-11-10'].map((d, i) => w('g' + i, d, [s(80, 8)]));
-  assert.equal(say(gaps('2026-03-01')), null); assert.match(say(gaps('2026-10-01')) ?? '', /^Framgangen i/);
+  assert.equal(say(gaps('2026-03-01')), null); assert.match(say(gaps('2026-10-01')) ?? '', /^Du har ligget/);
 });

@@ -35,8 +35,6 @@ import { gather, pairsIn } from './superset.js';
 
 /** Settene som teller. @template {{warm?:boolean}} T @param {T[]} sets @returns {T[]} */
 export const working = (sets) => sets.filter((s) => !s.warm);
-/** Beregnet 1RM etter Epley. Brukes bare til å sammenligne sett, og vises aldri. @param {number} kg @param {number} reps */
-export const epley = (kg, reps) => (reps > 0 ? kg * (1 + reps / 30) : 0);
 
 /** Eldst først. Samme dag: rekkefølgen de ble startet eller lagt inn. @param {Workout} a @param {Workout} b */
 export const byTime = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start ?? a.createdAt) - (b.start ?? b.createdAt));
@@ -61,13 +59,6 @@ export const ownNow = (last, own, date) => (own && !(date && own.date > date) &&
 /** Tyngste sett, og flest reps når vekten er lik. @template {DoneSet} T @param {T[]} sets @returns {T|undefined} */
 export const topSet = (sets) => working(sets).reduce((/** @type {T|undefined} */ a, s) => (!a || s.kg > a.kg || (s.kg === a.kg && s.reps > a.reps) ? s : a), undefined);
 
-/** Ny vektrekord: tyngre enn alt som er gjort før, og enn de andre settene i økten. Er øvelsen aldri gjort, er det ingenting å slå. date er sist gang den gamle rekorden ble løftet.
- * @param {Workout[]} log sortert @param {string} id @param {string} date @param {number} kg @param {number[]} today vekten i de andre settene i økten @param {Own} [own] */
-export function weightRecord(log, id, date, kg, today, own) {
-  /** @type {{kg:number, date:string}|null} */ let best = null;
-  for (const h of [...history(log, id), ...(own ? [own] : [])]) if (h.date <= date && (!best || h.kg >= best.kg)) best = { kg: h.kg, date: h.date };
-  return best && kg > best.kg && today.every((k) => kg > k) ? { up: Math.round((kg - best.kg) * 100) / 100, date: best.date } : null;
-}
 /** Resultat per økt for én øvelse, eldst først. @param {Workout[]} log @param {string} exerciseId */
 export const history = (log, exerciseId) => log.flatMap((w) => {
   const sets = working(w.exercises.find((x) => x.id === exerciseId)?.sets ?? []);
@@ -80,14 +71,17 @@ export function lastResults(log) {
   for (let i = log.length - 1; i >= 0; i--) for (const e of log[i].exercises) { const sets = working(e.sets); if (sets.length && !m.has(e.id)) m.set(e.id, { id: e.id, date: log[i].date, sets }); }
   return [...m.values()];
 }
-/** @typedef {{date:string, set:DoneSet}} Mark */
-/** Det beste settet i hver økt, og det beste av alle. Med vekt teller det tyngste, og flest reps når vekten er lik. Ellers teller reps eller sekunder. Kroppsvekt med ekstra kg følger vekten når den ble brukt sist.
- * @param {{date:string, sets:DoneSet[]}[]} H fra history @param {'body'|'time'} [kind] @returns {{heavy:boolean, best:Mark|null, marks:Mark[]}} */
+/** Vekten man trente med: den flest sett ble gjort på, og den tyngste når det er likt. Ett tungt sett på slutten endrer den ikke. @param {DoneSet[]} sets */
+export function workWeight(sets) { const n = (/** @type {number} */ kg) => sets.filter((s) => s.kg === kg).length; return sets.reduce((a, s) => (n(s.kg) > n(a) || (n(s.kg) === n(a) && s.kg > a) ? s.kg : a), sets[0]?.kg ?? 0); }
+/** v: arbeidsvekten, eller reps eller sekunder i alt. sets er settene tallet gjelder. @typedef {{date:string, v:number, sets:DoneSet[]}} Mark */
+/** Hva man trente med i hver økt. Kroppsvekt med ekstra kg følger vekten når den ble brukt sist.
+ * @param {{date:string, sets:DoneSet[]}[]} H fra history @param {'body'|'time'} [kind] @returns {{heavy:boolean, marks:Mark[]}} */
 export function progressOf(H, kind) {
-  const last = H[H.length - 1], heavy = !kind || (kind === 'body' && !!last?.sets.some((s) => s.kg > 0));
-  const beats = (/** @type {DoneSet} */ a, /** @type {DoneSet} */ b) => (heavy ? a.kg > b.kg || (a.kg === b.kg && a.reps > b.reps) : a.reps > b.reps);
-  const marks = H.map((h) => ({ date: h.date, set: h.sets.reduce((a, s) => (beats(s, a) ? s : a)) })).filter((x) => !kind || !heavy || x.set.kg > 0);
-  return { heavy, marks, best: marks.reduce((/** @type {Mark|null} */ a, x) => (!a || beats(x.set, a.set) ? x : a), null) };
+  const heavy = !kind || (kind === 'body' && !!H[H.length - 1]?.sets.some((s) => s.kg > 0));
+  return { heavy, marks: H.flatMap(({ date, sets }) => {
+    if (!heavy) return [{ date, v: sets.reduce((a, s) => a + s.reps, 0), sets }];
+    const l = kind ? sets.filter((s) => s.kg > 0) : sets, v = workWeight(l); return l.length ? [{ date, v, sets: l.filter((s) => s.kg === v) }] : [];
+  }) };
 }
 
 /** Antall, tid og løpte km. @param {Workout[]} list */

@@ -88,8 +88,6 @@ function own() {
 
 /** Et stort tall med pluss og minus. Teksten bak feltet holder bredden, så enheten står rett ved siden av. @param {'kg'|'reps'} f @param {number} i @param {number} j @param {string|number} v @param {string} unit @param {string} label @param {[string, string]} says */
 const bigNum = (f, i, j, v, unit, label, says) => { const t = String(v) || '–', n = t.length; return `<div class="bn${n > 5 ? ' l6' : n > 4 ? ' l5' : ''}"><button class="step" data-act="step:${f}:${i}:${j}:-1" aria-label="${says[0]}">${line(D.minus, 26)}</button><div class="bn-v"><span class="bn-f"><span aria-hidden="true">${esc(t)}</span><input data-input="${f}:${i}:${j}" aria-label="${label}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" maxlength="7" placeholder="–" value="${esc(v)}"></span><small>${unit}</small></div><button class="step" data-act="step:${f}:${i}:${j}:1" aria-label="${says[1]}">${line(D.plus, 26)}</button></div>`; };
-/** Ny vektrekord, i pausen etter settet. @param {import('../state.js').Session} s @param {string} id øvelsen som står øverst */
-const record = (s, id) => { const r = s.rec; return r ? `<div class="ss-rec"><b>Ny rekord, ${num(r.kg)} kg</b><i>${r.id === id ? `${num(r.up)} kg mer enn ${longDate(r.date, S.today)}` : `${esc(shortName(r.id))}, opp ${num(r.up)} kg`}</i></div>` : ''; };
 /** Økten mens den er i gang: én øvelse om gangen, og pausen mellom settene. */
 function focus() {
   const s = S.session; if (!s) return '';
@@ -104,13 +102,13 @@ function focus() {
   const title = (/** @type {string} */ sub, /** @type {string} */ right) => `<div class="fx-h"><div class="grow"><h1>${esc(shortName(e.id))}</h1><div>${sub}</div></div>${right}</div>`;
   if (rest && j >= 0) {
     const left = Math.min(1, (s.restUntil - Date.now()) / (s.restMs || 90000)), fresh = !e.sets.some((q) => q.done), sec = Math.ceil((s.restUntil - Date.now()) / 1000);
-    const text = `<div class="ps-t${s.rec ? ' ss-t' : ''}"><b class="${sec >= 600 ? 'long' : ''}" data-rest>${clock(sec)}</b><span>${e.sets[j].warm ? 'Oppvarming' : 'Neste sett'}</span><strong>${show2(e.sets[j])}</strong>${record(s, e.id)}</div>`;
+    const text = `<div class="ps-t"><b class="${sec >= 600 ? 'long' : ''}" data-rest>${clock(sec)}</b><span>${e.sets[j].warm ? 'Oppvarming' : 'Neste sett'}</span><strong>${show2(e.sets[j])}</strong></div>`;
     return wrap(`${bar}${title(fresh ? 'Neste øvelse' : `${n} av ${real.length} sett gjort`, '<button class="pill" data-act="peek">Vis sett</button>')}
     <div class="ps" data-key="pause">${text}<div class="ps-f" data-fall style="transform:translateY(${((1 - left) * 100).toFixed(2)}%)" aria-hidden="true"><div class="ps-c" data-hold style="transform:translateY(${((left - 1) * 100).toFixed(2)}%)">${text}</div></div><div class="ps-b"><button data-act="rest-more">+ 30 sek</button><button data-act="skip">Hopp over</button></div></div>`);
   }
   const old = j < 0 ? null : p?.sets.filter((o) => !o.warm === !e.sets[j].warm)[nth(j)];
   const chips = `<div class="fc${e.sets.some((q) => show2(q).replace(' kg', '').length > 9) ? ' tight' : ''} n${Math.min(5, Math.max(4, e.sets.length <= 5 ? e.sets.length : 4))}">${e.sets.map((q, k) => { const l = `<span class="fc-n">${q.done ? line(D.check, 13, 4) : ''}${q.warm ? 'Oppv.' : nth(k) + 1}</span><b>${show2(q).replace(' kg', '').replace(' reps', '')}</b>`; return q.done ? `<button class="ok${S.justDone === `${i}:${k}` ? ' just' : ''}" data-key="c${k}" data-act="set:${i}:${k}" aria-label="${name(k)}, ${show2(q)}. Trykk for å rette">${l}</button>` : `<div class="${k === j ? 'on' : ''}" data-key="c${k}">${l}</div>`; }).join('')}</div>`;
-  const mid = j < 0 ? `<div class="fx-m"><div class="fx-none">${all ? 'Alle sett er gjort' : 'Øvelsen er ferdig'}</div>${all ? record(s, e.id) : ''}</div>${all ? '<button class="main big" data-act="finish">Fullfør økten</button>' : `<button class="main big" data-act="go:${next}">Neste øvelse</button>`}`
+  const mid = j < 0 ? `<div class="fx-m"><div class="fx-none">${all ? 'Alle sett er gjort' : 'Øvelsen er ferdig'}</div></div>${all ? '<button class="main big" data-act="finish">Fullfør økten</button>' : `<button class="main big" data-act="go:${next}">Neste øvelse</button>`}`
     : `<div class="fx-m">${time ? '' : bigNum('kg', i, j, show(e.sets[j].kg), x.kind ? 'ekstra kg' : 'kg', x.kind ? 'Ekstra kg' : 'Kg', ['Mindre vekt', 'Mer vekt'])}${bigNum('reps', i, j, show(e.sets[j].reps), time ? 'sek' : 'reps', time ? 'Sekunder' : 'Reps', time ? ['Kortere tid', 'Lengre tid'] : ['Færre reps', 'Flere reps'])}</div><button class="main big" data-act="done:${i}:${j}"${validSet(e.sets[j]) ? '' : ' disabled'}>${name(j)} fullført</button>`;
   // I et supersett står den andre øvelsen nederst, så lenge den har sett igjen.
   const mate = partnerOf(list, i), then = j >= 0 && next === mate ? turn(list, i, j) : null;

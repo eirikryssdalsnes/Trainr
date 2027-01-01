@@ -1,7 +1,7 @@
 // Det appen sier fra om: én setning etter økten, og kollisjoner i ukeplanen. Rene funksjoner, dekket av tests/insight.test.js.
-import { addDays, daysBetween, longDate } from './dates.js';
-import { epley, working } from './calc.js';
-import { pace, setsText } from './format.js';
+import { addDays, daysBetween } from './dates.js';
+import { history, progressOf, working } from './calc.js';
+import { num, pace } from './format.js';
 /** @typedef {import('./calc.js').Workout} Workout */
 /** @typedef {import('./calc.js').DoneSet} DoneSet */
 /** @typedef {import('./calc.js').Planned} Planned */
@@ -9,28 +9,21 @@ import { pace, setsText } from './format.js';
 
 /** Kommentaren gjelder økten som nettopp er gjort. Etter to dager sier den ikke noe man kan bruke. @param {string} date @param {string} today */
 export const current = (date, today) => { const n = daysBetween(date, today); return n >= 0 && n <= 2; };
-const STALE = 84; // dager. Er det beste settet eldre, kan fire økter uten framgang like gjerne skyldes en pause
-/** Øktene med øvelsen, eldst først. @param {Workout[]} log @param {string} id */
-const times = (log, id) => log.flatMap((w) => { const sets = working(w.exercises.find((e) => e.id === id)?.sets ?? []); return sets.length ? [{ date: w.date, sets }] : []; });
-/** Det viktigste som endret seg i en styrkeøkt, eller null. @param {Workout} w @param {Workout[]} before øktene før denne, eldst først @param {(id:string) => Info} info */
+const STALE = 84; // dager. Er det gått lenger tid, sier øktene mer om en pause enn om treningen
+const COUNT = ['', '', '', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti'];
+const mean = (/** @type {DoneSet[]} */ l) => l.reduce((a, s) => a + s.reps, 0) / l.length;
+/** Det som er verdt å si om vekten man trente med: at den gikk opp etter å ha vært lik lenge, eller at den har stått stille. Ellers null. Handler aldri om rekorder eller enkeltsett.
+ * @param {Workout} w @param {Workout[]} before øktene før denne, eldst først @param {(id:string) => Info} info */
 function strength(w, before, info) {
   /** @type {{rank:number, size:number, text:string}[]} */ const found = [];
-  for (const e of w.exercises) {
-    const x = info(e.id), name = x.name.toLowerCase(), sets = working(e.sets), H = times(before, e.id); if (!sets.length || !H.length) continue;
-    const score = (/** @type {DoneSet} */ s) => (x.kind ? (s.kg ? 0 : s.reps) : epley(s.kg, s.reps)), best = (/** @type {DoneSet[]} */ l) => l.reduce((a, s) => (score(s) > score(a) ? s : a)), top = best(sets), v = score(top), old = H.map((h) => ({ date: h.date, set: best(h.sets) }));
-    if (!v) continue;
-    const since = [...old].reverse().findIndex((h) => score(h.set) >= v * 0.995), text = setsText([top], x.kind);
-    if (since < 0 && old.length >= 4) {
-      // Bare når det bryter en stillstand. Ellers er det vanlig framgang, som er lett å se.
-      const peak = old.reduce((a, h, i) => (score(h.set) >= score(old[a].set) * 0.995 && score(h.set) > score(old[a].set) ? i : a), 0);
-      if (old.length - 1 - peak >= 3) found.push({ rank: 1, size: v / score(old[peak].set), text: `Ny rekord i ${name}: ${text}.` });
-    } else if (since >= 3) {
-      const h = old[old.length - 1 - since];
-      if (daysBetween(h.date, w.date) >= 42) found.push({ rank: 1, size: 1, text: `${text} er det beste du har gjort i ${name} siden ${longDate(h.date, w.date)}.` });
-    }
-    // Nøyaktig fire økter uten framgang, så det sies én gang og ikke hver gang.
-    const all = [...old.map((h) => ({ date: h.date, set: h.set })), { date: w.date, set: top }]; let peak = 0; all.forEach((h, i) => { if (score(h.set) > score(all[peak].set) * 1.005) peak = i; });
-    const ago = daysBetween(all[peak].date, w.date); if (all.length - 1 - peak === 4 && ago >= 21 && ago <= STALE && v >= score(all[peak].set) * 0.9) found.push({ rank: 2, size: 1, text: `Framgangen i ${name} har stoppet opp de siste fire øktene. Rekorden er fortsatt ${setsText([all[peak].set], x.kind)} fra ${longDate(all[peak].date, w.date)}.` });
+  for (const id of new Set(w.exercises.map((e) => e.id))) {
+    const x = info(id), name = x.name.toLowerCase(); if (x.kind) continue;
+    const now = progressOf(history([w], id)).marks[0], old = progressOf(history(before, id)).marks.reverse(); if (!now?.v || !old.length) continue;
+    const run = (/** @type {number} */ kg) => { const n = old.findIndex((m) => m.v !== kg); return n < 0 ? old.length : n; }, recent = (/** @type {number} */ n) => daysBetween(old[n - 1].date, w.date) <= STALE;
+    const held = run(old[0].v), here = run(now.v);
+    if (now.v > old[0].v && held >= 3 && recent(held)) found.push({ rank: 1, size: held, text: `Du økte til ${num(now.v)} kg i ${name} etter ${COUNT[held] ?? held} økter på ${num(old[0].v)} kg.` });
+    // Nøyaktig fem økter på samme vekt, så det sies én gang. Har repsene økt, er det framgang, og da sies det ikke.
+    if (here === 4 && recent(4) && daysBetween(old[3].date, w.date) >= 21 && mean(now.sets) < mean(old[3].sets) + 0.5) found.push({ rank: 2, size: 1, text: `Du har ligget på ${num(now.v)} kg i ${name} de siste fem øktene.` });
   }
   return found.sort((a, b) => a.rank - b.rank || b.size - a.size)[0]?.text ?? null;
 }

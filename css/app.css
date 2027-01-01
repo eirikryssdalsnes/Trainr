@@ -346,14 +346,12 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 .ss-b { position: relative; } .acts .ss-b { border-top-color: transparent; } .ss-b::before { content: ''; position: absolute; left: 17.5px; top: -8px; width: 3px; height: 16px; border-radius: 2px; background: var(--ac); }
 .tpl-i.ss-j { border-top-color: transparent; } .ss-h { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: -6px; font-size: 14px; color: var(--fg3); } .ss-h .txt { font-size: 14px; padding: 0 8px; min-height: 44px; }
 .tpl-x > .ss-l { border-radius: 16px 0 0 16px; margin-right: -6px; } .tpl-x > .ss-r { border-radius: 0 16px 16px 0; }
-.ss-rec { text-align: center; } .ss-rec b, .ps-t .ss-rec b { display: block; font-size: 20px; line-height: 1.3; font-weight: 700; letter-spacing: -0.3px; } .ss-rec i { font-style: normal; font-size: 15px; } .ps-t .ss-rec { margin-top: 3.5vh; padding: 0 20px; } .fx-m > .ss-rec b { color: var(--ac); } .fx-m > .ss-rec i { color: var(--fg2); }
 @media (max-height: 740px) { .fx { gap: 10px; } .bn .step { width: 56px; height: 56px; } .main.big { min-height: 56px; } .fc > * { height: 50px; } .fx-h > svg { width: 64px; height: 64px; } .fx .two6 .txt { min-height: 44px; } .ov-t { min-height: 30px; } }
 @media (max-width: 359px) { .phase-l { font-size: 12.5px; gap: 6px 5px; } .last-n { font-size: 20px; } .crop { width: 104px; margin-left: -8px; } .crop svg { left: -12px; } .words { font-size: 26px; gap: 16px; } .total { font-size: 38px; } .bn { --bn: min(64px, 11vh); } .bn { grid-template-columns: 54px minmax(0, 1fr) 54px; } .bn .step { width: 54px; height: 54px; } .bn.l5 { --bn: 48px; } .bn.l6 { --bn: 38px; } .bn small { font-size: 15px; margin-left: 4px; } .fc b { font-size: 13px; } .fc.n5 b { font-size: 11px; } .hero-n b { font-size: 68px; } .words + .gap8 { gap: 4px; } .w7-b svg { width: 30px; height: 30px; } }
 /* Timer og minutter som stort tall: store tall, små enheter, samme luft overalt */
 i.tm { font-style: normal; white-space: nowrap; } i.tm small { font-size: max(14px, 0.33em); font-weight: 500; letter-spacing: 0; margin: 0 0 0 0.3em; } i.tm small:not(:last-child) { margin-right: 0.55em; }
 .total i.tm small { font-size: 17px; } @media (max-width: 359px) { .hero-n > svg { width: 82px; height: 82px; } }
 .run-top { padding: 0 4px 4px; } .run-top b { display: block; } .run-top span { display: block; margin-top: 8px; font-size: 15px; color: var(--fg2); }
-@media (max-height: 740px) { .ss-t > b { font-size: 13vh; } .ss-t > span { margin-top: 1.5vh; } .ss-t > strong { font-size: 28px; } .ps-t .ss-rec { margin-top: 2vh; } }
 
 /* Hilsenen på Oversikt */
 .hi { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.4px; padding: 4px 8px 14px 0; }

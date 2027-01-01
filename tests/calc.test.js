@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SESSION, WEEK, asTemplate, byTime, epley, history, lastDone, lastResults, ownNow, planDone, previous, progressOf, runSum, runWeeks, muscleSets, setsFrom, suggest, tone, toneSteps, topSet, totals, trimPlan, zoneSum, lapBars, lastWeek } from '../js/calc.js';
+import { SESSION, WEEK, asTemplate, byTime, history, lastDone, lastResults, ownNow, planDone, previous, progressOf, runSum, runWeeks, muscleSets, setsFrom, suggest, tone, toneSteps, topSet, totals, trimPlan, workWeight, zoneSum, lapBars, lastWeek } from '../js/calc.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 const w = (id, date, sets, more = {}) => ({ id, date, start: null, createdAt: 1, durationSec: 3600, type: 'styrke', km: null, exercises: sets ? [{ id: 'benk', sets }] : [], ...more });
 const s = (kg, reps) => ({ kg, reps });
@@ -10,7 +10,6 @@ import { MUSCLE } from '../js/data/muscles.js';
 import { BACK, FRONT } from '../js/data/body.js';
 import { I } from '../js/data/icons.js';
 
-test('Epley sammenligner sett', () => { near(epley(90, 10), 120); near(epley(80, 8), 80 * 38 / 30); assert.equal(epley(80, 0), 0); });
 test('forrige gang: siste økt på eller før datoen, og bare før økten som redigeres', () => {
   const log = [w('a', '2026-12-01', [s(70, 8)]), w('b', '2026-12-08', null), w('c', '2026-12-15', [s(75, 8)]), w('d', '2026-12-22', [s(80, 8)])];
   assert.equal(previous(log, 'benk', '2026-12-27').date, '2026-12-22');
@@ -143,14 +142,15 @@ test('siste resultat for hver øvelse, nyeste først', () => {
   const log = [w('a', '2026-12-01', [s(80, 8)]), { ...w('b', '2026-12-02', null), exercises: [{ id: 'hack', sets: [s(25, 10)] }, { id: 'curl', sets: [{ ...s(5, 10), warm: true }] }] }, w('c', '2026-12-03', [s(82.5, 6)])];
   assert.deepEqual(lastResults(log).map((r) => [r.id, r.date, r.sets[0].kg]), [['benk', '2026-12-03', 82.5], ['hack', '2026-12-02', 25]]);
 });
-test('beste sett er det tyngste, så flest reps, og første gang det ble gjort', () => {
-  const H = history([w('a', '2026-12-01', [s(60, 8), s(60, 7)]), w('b', '2026-12-02', [s(50, 12), s(62.5, 5), s(62.5, 6)]), w('c', '2026-12-03', [s(62.5, 6)])], 'benk'), p = progressOf(H);
-  assert.deepEqual(p.best, { date: '2026-12-02', set: s(62.5, 6) }); assert.deepEqual(p.marks.map((x) => x.set.kg), [60, 62.5, 62.5]);
-  assert.deepEqual(progressOf([]), { heavy: true, best: null, marks: [] });
+test('arbeidsvekten er den flest sett ble gjort på, og den tyngste når det er likt', () => {
+  assert.equal(workWeight([s(80, 8), s(80, 8), s(100, 3)]), 80); assert.equal(workWeight([s(60, 8), s(70, 8), s(80, 8)]), 80); assert.equal(workWeight([]), 0);
+  const H = history([w('a', '2026-12-01', [s(60, 8), s(60, 7)]), w('b', '2026-12-02', [s(50, 12), s(50, 12), s(62.5, 5)])], 'benk');
+  assert.deepEqual(progressOf(H), { heavy: true, marks: [{ date: '2026-12-01', v: 60, sets: [s(60, 8), s(60, 7)] }, { date: '2026-12-02', v: 50, sets: [s(50, 12), s(50, 12)] }] });
+  assert.deepEqual(progressOf([]), { heavy: true, marks: [] });
 });
-test('kroppsvekt følger reps, og vekten når den ble brukt sist', () => {
-  const h = (date, sets) => ({ date, sets }), a = h('2026-12-01', [s(0, 12), s(0, 9)]), b = h('2026-12-02', [s(10, 5), s(0, 8)]);
-  assert.deepEqual(progressOf([b, a], 'body').best, { date: a.date, set: s(0, 12) });
-  assert.deepEqual(progressOf([a, b], 'body'), { heavy: true, best: { date: b.date, set: s(10, 5) }, marks: [{ date: b.date, set: s(10, 5) }] });
-  assert.equal(progressOf([h('2026-12-01', [s(0, 45), s(0, 60)])], 'time').best.set.reps, 60);
+test('kroppsvekt følger reps i alt, og vekten når den ble brukt sist', () => {
+  const h = (date, sets) => ({ date, sets }), a = h('2026-12-01', [s(0, 12), s(0, 9)]), b = h('2026-12-02', [s(10, 5), s(0, 8), s(0, 8)]);
+  assert.deepEqual(progressOf([b, a], 'body').marks.map((m) => m.v), [21, 21]);
+  assert.deepEqual(progressOf([a, b], 'body'), { heavy: true, marks: [{ date: b.date, v: 10, sets: [s(10, 5)] }] });
+  assert.equal(progressOf([h('2026-12-01', [s(0, 45), s(0, 60)])], 'time').marks[0].v, 105);
 });

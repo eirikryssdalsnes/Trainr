@@ -1,6 +1,6 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
-import { asTemplate, byTime, ownNow, previous, trimPlan, weightRecord, working, topSet } from './calc.js';
+import { asTemplate, byTime, ownNow, previous, trimPlan, working, topSet } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
@@ -20,7 +20,7 @@ import { ANDROID, INSTALLED, IOS } from './platform.js';
 /** kg og reps er tekst mens de skrives, null når de mangler. @typedef {{kg:number|string|null, reps:number|string|null, done:boolean, warm?:boolean, again?:boolean}} LiveSet again: settet er åpnet igjen for å rettes */
 /** pair: likt tall på de to øvelsene i et supersett. @typedef {{id:string, sets:LiveSet[], pair?:number}} LiveExercise */
 /** @typedef {{name:string, templateId:string|null, date:string, open:number, exercises:LiveExercise[], note?:string}} Base */
-/** rec: vektrekorden som nettopp ble satt. @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number, rec?:{id:string, kg:number, up:number, date:string, wait?:boolean}|null}} Session */
+/** @typedef {Base & {start:number, restUntil:number, restMs?:number, min:boolean, lastAt?:number, asked?:number}} Session */
 /** @typedef {Base & {editId:string|null, minutes:number|string, sel:[number,number]|null, dirty:boolean}} Draft */
 /** km står i enheten idretten bruker. h: timer, når idretten deler tiden. sec: bare løpeturer. watch: idretten kommer fra klokka og følger ikke navnet. more: felt som er lagt til med et trykk. @typedef {{id:string|null, type:'lop'|'annet', date:string, name:string, sport:string, watch:boolean, km:string, h:string, min:string, sec:string, up:string, more:string[]}} Form */
 /** @typedef {import('./calc.js').Planned} Planned */
@@ -382,12 +382,6 @@ export function stepValue(field, i, j, dir) {
 }
 /** Pausen etter øvelsen. I et supersett gjelder den lengste av de to. @param {LiveExercise[]} list @param {number} i */
 export const pauseOf = (list, i) => { const k = partnerOf(list, i); return Math.max(restOf(list[i].id), k < 0 ? 0 : restOf(list[k].id)); };
-/** Er settet ny vektrekord? @param {Session} s @param {number} i @param {number} j */
-function recordOf(s, i, j) {
-  const e = s.exercises[i], q = e.sets[j], kg = Number(q.kg); if (q.warm || !kg || exercise(e.id).kind === 'time') return null;
-  const others = s.exercises.flatMap((o) => (o.id === e.id ? o.sets.filter((x) => x !== q && x.done && !x.warm).map((x) => Number(x.kg)) : []));
-  const r = weightRecord(S.log, e.id, s.date, kg, others, S.settings[e.id]?.own); return r && { id: e.id, kg, ...r };
-}
 let lastDone = 0;
 /** @param {number} i @param {number} j */
 export function completeSet(i, j) {
@@ -399,7 +393,6 @@ export function completeSet(i, j) {
     const n = /** @type {Session} */ (b), s = n.exercises[i].sets[j];
     s.kg = parse(s.kg); s.reps = parse(s.reps); s.done = true;
     const again = s.again, all = n.exercises.every((e) => e.sets.every((q) => q.done)), t = turn(n.exercises, i, j, again), ms = all || t?.rest === false ? 0 : pauseOf(n.exercises, i) * 1000; delete s.again;
-    const wait = again ? !!n.rec?.wait : t?.rest === false, rec = recordOf(n, i, j) ?? (n.rec?.wait ? n.rec : null); n.rec = rec && { ...rec, wait }; // i et supersett venter linja til pausen
     // Et sett som bare ble rettet, starter ikke pausen på nytt. Etter det siste settet er det ingen pause.
     if (!again || all) { n.restMs = ms; n.restUntil = ms ? Date.now() + ms : 0; }
     n.lastAt = Date.now(); S.justDone = `${i}:${j}`; S.peek = false; S.exDir = t && !t.rest ? Math.sign(t.to - i) : 0;

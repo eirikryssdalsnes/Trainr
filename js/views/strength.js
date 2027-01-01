@@ -13,8 +13,6 @@ import { esc, num, pic, setsText, when } from './ui.js';
 const FIRST = 12; // så mange øvelser vises før «Vis alle»
 const reps = (/** @type {DoneSet[]} */ l) => l.map((s) => s.reps).join(', ');
 const same = (/** @type {DoneSet[]} */ l) => l.every((s) => s.kg === l[0].kg);
-/** '60 kg × 8', '+10 kg × 6', '12 reps' eller '45 sek'. @param {DoneSet} s @param {string|undefined} kind @param {boolean} heavy */
-const setText = (s, kind, heavy) => (heavy ? `${kind ? '+' : ''}${num(s.kg)} kg × ${s.reps}` : `${s.reps} ${kind === 'time' ? 'sek' : 'reps'}`);
 /** Siste resultat til høyre i lista: vekten og repsene under. @param {DoneSet[]} l @param {string|undefined} kind */
 function lastText(l, kind) {
   const k = l.map((s) => s.kg), lo = Math.min(...k), hi = Math.max(...k);
@@ -34,7 +32,7 @@ export function strength() {
   ${part.length ? `<div class="card pr-list" data-key="liste">${part.map((r) => { const x = exercise(r.id), [a, b] = lastText(r.sets, x.kind); return `<button class="ex-line" data-key="${r.id}" data-act="page:${r.id}:resultat">${pic(I[r.id], 38)}<span class="grow"><b>${esc(x.name)}</b><span class="s14">${when(r.date, S.today)}</span></span><span class="pr-v"><b>${a}</b>${b ? `<span class="s14">${b}</span>` : ''}</span></button>`; }).join('')}${part.length < list.length ? '<button class="txt" data-act="all-lifts">Vis alle</button>' : ''}</div>` : '<div class="empty" data-key="ingen">Ingen øvelser ennå</div>'}`;
 }
 
-/** Teksten ved det første, det beste og det siste punktet. Den legges over eller under, der den ikke treffer linja eller en annen tekst, og utelates når det ikke er plass. @param {number[][]} xy @param {{i:number, t:string}[]} list viktigste først */
+/** Teksten ved det første og det siste punktet. Den legges over eller under, der den ikke treffer linja eller en annen tekst, og utelates når det ikke er plass. @param {number[][]} xy @param {{i:number, t:string}[]} list viktigste først */
 function labels(xy, list) {
   /** @type {number[][]} */ const used = [];
   return list.map(({ i, t }) => {
@@ -50,19 +48,22 @@ function labels(xy, list) {
   }).join('');
 }
 
-/** Siste økt, beste sett og grafen. Grafen kommer når øvelsen er gjort tre ganger. @param {string} id */
+/** Siste økt, økten før og grafen. Grafen kommer når øvelsen er gjort tre ganger. @param {string} id */
 export function result(id) {
-  const H = history(S.log, id), { kind } = exercise(id), last = H[H.length - 1]; if (!last) return '';
-  const { heavy, best, marks } = progressOf(H, kind), top = progressOf([last], kind).marks[0]?.set ?? last.sets[0], unit = heavy ? 'kg' : kind === 'time' ? 'sek' : 'reps';
-  const big = (/** @type {DoneSet} */ s) => `<b>${heavy ? (kind ? '+' : '') + num(s.kg) : s.reps}<small>${unit}</small></b>`;
-  // Med ulik vekt i settene står hvert sett for seg, så repsene ikke ser ut til å høre til den tyngste.
-  const under = !heavy ? (last.sets.length > 1 ? `${reps(last.sets)} ${unit}` : '') : same(last.sets) ? `${reps(last.sets)} reps` : last.sets.map((s, i) => `<i class="nw">${num(s.kg)} × ${s.reps}${i < last.sets.length - 1 ? ',' : ''}</i>`).join(' ');
-  const two = H.length > 1 && best, title = heavy ? 'Tyngste sett' : kind === 'time' ? 'Lengste sett' : 'Flest reps i ett sett';
-  const P = marks.filter((x) => x.date > addDays(S.today, -S.period)), v = (/** @type {DoneSet} */ s) => (heavy ? s.kg : s.reps), c = P.length > 1 ? chart(P.map((x) => ({ date: x.date, v: v(x.set) })), 150, 26, 122, heavy ? 10 : kind === 'time' ? 20 : 5) : null;
-  const text = (/** @type {number} */ i) => setText(P[i].set, kind, heavy), hi = P.reduce((a, x, i) => (v(x.set) > v(P[a].set) || (v(x.set) === v(P[a].set) && x.set.reps > P[a].set.reps) ? i : a), 0), marked = [...new Set([P.length - 1, hi, 0])];
-  return `<div class="pr-now${two ? '' : ' pr-one'}"><div><span class="pr-l">Sist</span>${big(top)}<span>${under}</span><span class="pr-d">${when(last.date, S.today)}</span></div>${two ? `<div><span class="pr-l">${heavy ? 'Beste sett' : title === 'Lengste sett' ? title : 'Flest reps'}</span>${big(best.set)}<span>${heavy ? `${best.set.reps} reps` : last.sets.length > 1 ? '&nbsp;' : ''}</span><span class="pr-d">${when(best.date, S.today)}</span></div>` : ''}</div>
+  const H = history(S.log, id), { kind } = exercise(id), last = H[H.length - 1], before = H[H.length - 2]; if (!last) return '';
+  const { heavy, marks } = progressOf(H, kind), plain = kind === 'time' ? 'sek' : 'reps';
+  const tile = (/** @type {string} */ label, /** @type {typeof last} */ h) => {
+    const o = progressOf([h], kind), l = h.sets;
+    // Med ulik vekt i settene står hvert sett for seg, så repsene ikke ser ut til å høre til arbeidsvekten.
+    const under = !o.heavy ? (l.length > 1 ? `${reps(l)} ${plain}` : '') : same(l) ? `${reps(l)} reps` : l.map((s, i) => `<i class="nw">${num(s.kg)} × ${s.reps}${i < l.length - 1 ? ',' : ''}</i>`).join(' ');
+    return `<div><span class="pr-l">${label}</span><b>${o.heavy && kind ? '+' : ''}${num(o.marks[0].v)}<small>${o.heavy ? 'kg' : plain}</small></b><span>${under}</span><span class="pr-d">${when(h.date, S.today)}</span></div>`;
+  };
+  const title = heavy ? 'Vekt' : kind === 'time' ? 'Sekunder i alt' : 'Reps i alt';
+  const P = marks.filter((x) => x.date > addDays(S.today, -S.period)), c = P.length > 1 ? chart(P.map((x) => ({ date: x.date, v: x.v })), 150, 26, 122, heavy ? 10 : kind === 'time' ? 20 : 5) : null;
+  const text = (/** @type {number} */ i) => `${heavy && kind ? '+' : ''}${num(P[i].v)} ${heavy ? 'kg' : plain}`, full = (/** @type {number} */ i) => (heavy ? `${text(i)} × ${reps(P[i].sets)}` : text(i)), marked = [...new Set([P.length - 1, 0])];
+  return `<div class="pr-now${before ? '' : ' pr-one'}">${tile('Sist', last)}${before ? tile('Gangen før', before) : ''}</div>
   ${marks.length > 2 ? `<div class="card pr-g"><div class="spread"><h2>${title}</h2><span class="delta"></span></div>
-  ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, P.map((x, i) => `${text(i)}, ${shortDate(x.date)}`))} role="img" aria-label="${title}, fra ${text(0)} til ${text(P.length - 1)}">${GRID}<path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path>${P.length < 25 ? c.xy.slice(0, -1).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="var(--ac)"></circle>`).join('') : ''}<circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)"></circle>${labels(c.xy, marked.map((i) => ({ i, t: text(i) })))}${cursor('ac')}</svg>
+  ${c ? `<svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, P.map((x, i) => `${full(i)}, ${shortDate(x.date)}`))} role="img" aria-label="${title}, fra ${text(0)} til ${text(P.length - 1)}">${GRID}<path d="${c.area}" fill="var(--ac)" fill-opacity="0.12"></path><path d="${c.s}" fill="none" stroke="var(--ac)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"></path>${P.length < 25 ? c.xy.slice(0, -1).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="var(--ac)"></circle>`).join('') : ''}<circle cx="${c.x}" cy="${c.y}" r="5.5" fill="var(--ac)"></circle>${labels(c.xy, marked.map((i) => ({ i, t: text(i) })))}${cursor('ac')}</svg>
   <div class="spread axis"><span>${longDate(P[0].date, S.today)}</span><span>${longDate(P[P.length - 1].date, S.today)}</span></div>` : `<div class="chart-empty">${P.length ? 'Bare én økt i perioden' : 'Ingen økter i perioden'}</div>`}
   <div class="periods">${[[91, '3 mnd'], [182, '6 mnd'], [365, '1 år']].map(([k, l]) => `<button class="${S.period === k ? 'on' : ''}" data-act="period:${k}" aria-pressed="${S.period === k}">${l}</button>`).join('')}</div></div>` : ''}`;
 }
