@@ -1,6 +1,6 @@
 // Felles byggeklosser for visningene.
 import { esc, num, setsText } from '../format.js';
-import { working, sportOf } from '../calc.js';
+import { kmShown, working, sportOf } from '../calc.js';
 import { DAYS, weekday, daysBetween, shortDate } from '../dates.js';
 import { I } from '../data/icons.js';
 import { mostlyLegs } from '../data/program.js';
@@ -40,7 +40,7 @@ export const setCount = (w) => w.exercises.reduce((a, e) => a + working(e.sets).
 /** Svømming vises i meter. @param {Workout} w */
 const inMeters = (w) => w.type === 'annet' && sportIcon(sportOf(w)) === 'svom';
 /** Det ene tallet som vises om økten: sett, km, meter eller minutter. @param {Workout} w */
-export const headline = (w) => (w.type === 'styrke' && w.exercises.length ? [String(setCount(w)), 'sett'] : w.km ? (inMeters(w) ? [num(Math.round(w.km * 1000)), 'm'] : [num(w.km), 'km']) : [String(Math.max(1, Math.round(w.durationSec / 60))), 'min']);
+export const headline = (w) => { const km = kmShown(w); return w.type === 'styrke' && w.exercises.length ? [String(setCount(w)), 'sett'] : km ? (inMeters(w) ? [num(Math.round(km * 1000)), 'm'] : [num(km), 'km']) : [String(Math.max(1, Math.round(w.durationSec / 60))), 'min']; };
 /** @param {string} date @param {string} today */
 export const when = (date, today) => { const n = daysBetween(date, today); return n === 0 ? 'I dag' : n < 7 ? DAYS[weekday(date)] : shortDate(date); };
 /** Store ord øverst, som bytter hva siden viser. @param {[string, string, boolean][]} list navn, handling og om det er valgt */

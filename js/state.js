@@ -1,6 +1,6 @@
 // All tilstand og alle handlinger. Hver endring i en økt lagres med en gang.
 import { addDays, addMonths, dateKey, daysInMonth, makeKey, moveTo, parts, weekStart } from './dates.js';
-import { asTemplate, byTime, ownNow, previous, trimPlan, working, topSet } from './calc.js';
+import { asTemplate, byTime, kmShown, upShown, ownNow, previous, trimPlan, working, topSet } from './calc.js';
 import { parse } from './format.js';
 import { runForm } from './form.js';
 import { capacityAt, estimates, fiveK } from './vo2.js';
@@ -338,8 +338,8 @@ export function editWorkout(id) {
   const w = S.log.find((x) => x.id === id);
   if (!w) return;
   if (w.type !== 'styrke') {
-    /** @type {Form} */ const f = { id, type: w.type, date: w.date, name: titleOf(w), sport: w.sport ?? '', watch: w.source !== 'manual' && !!w.sport && w.sport !== 'other', km: '', h: '', min: '', sec: '', up: w.gm?.elev ? String(w.gm.elev) : '', more: [] };
-    if (w.km) { f.km = inUnit(w.km, formFields(f).km); f.more.push('km'); }
+    /** @type {Form} */ const f = { id, type: w.type, date: w.date, name: titleOf(w), sport: w.sport ?? '', watch: w.source !== 'manual' && !!w.sport && w.sport !== 'other', km: '', h: '', min: '', sec: '', up: upShown(w) ? String(upShown(w)) : '', more: [] };
+    const km = kmShown(w); if (km) { f.km = inUnit(km, formFields(f).km); f.more.push('km'); }
     if (f.up) f.more.push('up');
     if (w.type === 'lop') { f.min = String(Math.floor(w.durationSec / 60)); f.sec = String(Math.round(w.durationSec) % 60).padStart(2, '0'); } else setTime(f, Math.max(1, Math.round(w.durationSec / 60)));
     return set({ form: f });
@@ -656,8 +656,9 @@ export function saveForm() {
   const f = S.form; if (!f || !validForm(f)) return;
   const old = S.log.find((w) => w.id === f.id), sec = Number(secondsOf(f)), min = Math.max(1, Math.round(sec / 60)), up = Math.round(parse(f.up) ?? 0);
   // Andre økter vises i hele minutter. Er de ikke endret, beholdes sekundene fra klokka. Det samme gjelder distansen.
-  const same = old && f.type === 'annet' && Math.max(1, Math.round(old.durationSec / 60)) === min, km = old?.km && f.km === inUnit(old.km, formFields(f).km) ? old.km : kmOf(f) || null;
-  /** @type {Partial<Workout>} */ const more = up === (old?.gm?.elev ?? 0) ? {} : { gm: { ...old?.gm, elev: up || undefined } };
+  const same = old && f.type === 'annet' && Math.max(1, Math.round(old.durationSec / 60)) === min, had = old ? kmShown(old) : null, kept = !!old && f.km.trim() === (had ? inUnit(had, formFields(f).km) : ''), km = kept ? old.km : kmOf(f) || null;
+  /** @type {Partial<Workout>} */ const more = up === (old ? upShown(old) : 0) ? {} : { gm: { ...old?.gm, elev: up || undefined } };
+  if (old && !kept && old.source !== 'manual') more.ownKm = 1;
   // Sier navnet hvilken idrett det er, trengs ikke valget fra lista. Idretten fra klokka røres aldri.
   if (f.type === 'annet' && (!old || old.source === 'manual')) more.sport = sportIcon(f.name) === 'klokke' && f.sport ? f.sport : undefined;
   store(make({ date: f.date, ...moved(old, f.date), durationSec: same ? old.durationSec : f.type === 'lop' ? sec : min * 60, type: f.type, ...named(old, f.name, f.type === 'lop' ? 'Løpetur' : SPORTS.find((q) => q[2] === f.sport)?.[1] ?? 'Annet'), km, ...more }, f.id));

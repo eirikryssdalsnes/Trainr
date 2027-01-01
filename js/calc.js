@@ -1,5 +1,5 @@
 import { addDays, weekStart } from './dates.js';
-import { hasSpeed as speedy } from '../supabase/functions/garmin/map.js';
+import { hasSpeed as speedy, isCourt, liftSport } from '../supabase/functions/garmin/map.js';
 import { gather, pairsIn } from './superset.js';
 
 // Beregninger. Alt her er dekket av tester.
@@ -23,9 +23,10 @@ import { gather, pairsIn } from './superset.js';
  * @property {string} [sport] Garmins navn på aktiviteten
  * @property {number|null} [avgHr]
  * @property {number|null} [maxHr]
- * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number, mv?:number|null}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, mv er sekunder i bevegelse, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle. null betyr at det ikke finnes
+ * @property {{elev?:number, load?:number, cad?:number, effect?:string, zones?:number[], gap?:number|null, temp?:number|null, in?:number, mv?:number|null, down?:number|null, top?:number|null, runs?:number, runKm?:number, fast?:number}} [gm] det Garmin har regnet ut. zones er sekunder i pulssone 1–5, mv er sekunder i bevegelse, gap er bakkejustert tempo i sekunder per km, temp er lufttemperatur, in er 1 på mølle, down er høydemeter ned, top er høyeste punkt, og runs, runKm og fast er antall nedkjøringer, km ned og toppfart i km/t i alpint. null betyr at det ikke finnes
  * @property {[number, number, number|null, number?][]} [laps] runder: km, sekunder, snittpuls, 1 ved pause
  * @property {[number, number][]} [hr] sekunder fra start, slag i minuttet
+ * @property {1} [ownKm] distansen på en klokkeøkt er skrevet inn av brukeren
  * @property {string} [raw] navnet fra klokka, når brukeren har skrevet et eget
  * @property {string} [note]
  * @property {number} createdAt
@@ -175,6 +176,12 @@ export function trimPlan(plan, today, max = 18000) {
 export const sportOf = (w) => (w.sport && w.sport !== 'other' ? w.sport : w.name);
 /** Om farten sier noe. Gjelder langrenn, rulleski og gange, ikke ballspill, alpint og lignende. @param {Workout} w */
 export const hasSpeed = (w) => !!w.km && w.type === 'annet' && speedy(sportOf(w));
+/** Alpint fra klokka, der heisen er med i tallene. @param {Workout} w */
+export const byLift = (w) => w.type === 'annet' && w.source !== 'manual' && liftSport(sportOf(w));
+/** Distansen som vises. Klokka bommer i ballspill, og i alpint er heisen med, så der brukes bare nedkjøringene. Det brukeren har skrevet selv, gjelder alltid. @param {Workout} w @returns {number|null} */
+export const kmShown = (w) => (w.type !== 'annet' || w.source === 'manual' || w.ownKm ? w.km : isCourt(sportOf(w)) ? null : liftSport(sportOf(w)) ? w.gm?.runKm ?? null : w.km);
+/** Høydemeter opp, uten heisen. @param {Workout} w */
+export const upShown = (w) => (byLift(w) ? 0 : w.gm?.elev ?? 0);
 /** Sekunder i bevegelse. Mangler tallet, eller er det urimelig, brukes hele tiden. @param {Workout} w */
 export const movingSec = (w) => { const m = w.gm?.mv ?? 0; return m >= w.durationSec * 0.4 && m < w.durationSec ? m : w.durationSec; };
 /** Fart i km/t uten pauser. @param {Workout} w */

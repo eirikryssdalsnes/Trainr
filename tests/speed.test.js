@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasSpeed, movingSec, speed } from '../js/calc.js';
+import { hasSpeed, kmShown, movingSec, speed, upShown } from '../js/calc.js';
 import { lesson, turned } from '../js/place.js';
-import { addMetrics, lacksMetrics, metrics, needLaps, needTemp, skiWord } from '../supabase/functions/garmin/map.js';
+import { addMetrics, lacksMetrics, metrics, needLaps, needTemp, isCourt, liftSport, skiWord, toWorkout, weatherUrl } from '../supabase/functions/garmin/map.js';
 const w = (sport, more = {}) => ({ type: 'annet', km: 5, durationSec: 3600, sport, name: '', ...more });
 
 test('langrenn og skøyting kjennes igjen fra alle klokkene', () => {
@@ -33,7 +33,29 @@ test('alle variantene av navnet blir Langrenn eller Skøyteski', () => {
 });
 test('langrenn får runder, temperatur og tid i bevegelse, og gåturer får tid i bevegelse', () => {
   const r = (id, sport, more) => ({ id, type: 'annet', sport, garminActivityId: id, start: 10, gm: {}, updatedAt: 1, ...more }), L = [r('1', 'skate_skiing_ws'), r('2', 'hiking'), r('3', 'tennis_v2')];
-  assert.deepEqual(needLaps(L, 0).map((x) => x.id), ['1']); assert.deepEqual(needTemp(L).map((x) => x.id), ['1']); assert.deepEqual(L.filter(lacksMetrics).map((x) => x.id), ['1', '2']);
-  assert.deepEqual(metrics({ activityType: { typeKey: 'hiking' }, movingDuration: 2700.4 }), { mv: 2700 }); assert.deepEqual(metrics({ activityType: { typeKey: 'tennis_v2' }, movingDuration: 2700 }), {});
+  assert.deepEqual(needLaps(L, 0).map((x) => x.id), ['1']); assert.deepEqual(needTemp(L).map((x) => x.id), ['1', '2']); assert.deepEqual(L.filter(lacksMetrics).map((x) => x.id), ['1', '2']);
+  assert.deepEqual(metrics({ activityType: { typeKey: 'hiking' }, movingDuration: 2700.4, elevationLoss: 120.4, maxElevation: 801 }), { mv: 2700, down: 120, top: 801 }); assert.deepEqual(metrics({ activityType: { typeKey: 'tennis_v2' }, movingDuration: 2700 }), {});
   const out = addMetrics([{ activityId: 2, activityType: { typeKey: 'hiking' }, movingDuration: 2700 }], L); assert.deepEqual([out.length, out[0].gm.mv, out[0].updatedAt], [1, 2700, 2]); assert.ok(!lacksMetrics(out[0]));
+});
+test('distansen vises ikke i ballspill, og i alpint telles bare nedkjøringene', () => {
+  for (const s of ['tennis_v2', 'squash', 'paddelball', 'padel', 'PADDLE_TENNIS', 'badminton', 'Tennis i Asker']) assert.ok(isCourt(s), s);
+  for (const s of ['paddling', 'stand_up_paddleboarding', 'kayaking', 'soccer', 'golf', 'hiking', 'cycling', undefined]) assert.ok(!isCourt(s), String(s));
+  for (const s of ['resort_skiing', 'resort_skiing_snowboarding_ws', 'DOWNHILL_SKIING', 'snowboarding', 'Alpint']) assert.ok(liftSport(s), s);
+  for (const s of ['backcountry_skiing', 'backcountry_snowboarding', 'downhill_biking', 'cross_country_skiing_ws', 'skate_skiing_ws', undefined]) assert.ok(!liftSport(s), String(s));
+  const g = (sport, more) => w(sport, { source: 'garmin', ...more });
+  assert.equal(kmShown(g('squash')), null); assert.equal(kmShown(g('squash', { ownKm: 1 })), 5); assert.equal(kmShown(w('tennis', { source: 'manual' })), 5); assert.equal(kmShown(g('hiking')), 5); assert.equal(kmShown(g('running', { type: 'lop' })), 5);
+  assert.equal(kmShown(g('resort_skiing')), null); assert.equal(kmShown(g('resort_skiing', { gm: { runKm: 3.2, elev: 900 } })), 3.2); assert.equal(upShown(g('resort_skiing', { gm: { elev: 900 } })), 0); assert.equal(upShown(g('hiking', { gm: { elev: 900 } })), 900);
+});
+test('alpint deles i heis og nedkjøringer', () => {
+  const a = { activityId: 9, activityType: { typeKey: 'resort_skiing' }, startTimeGMT: '2026-01-02 10:00:00', startTimeLocal: '2026-01-02 11:00:00', duration: 3600, distance: 9000, elevationGain: 800, elevationLoss: 1000, maxSpeed: 12, splitSummaries: [{ splitType: 'SKI_LIFT_SPLIT', noOfSplits: 3, distance: 4000, maxSpeed: 12 }, { splitType: 'SKI_RUN_SPLIT', noOfSplits: 3, distance: 5004, elevationLoss: 990.4, maxSpeed: 10 }] };
+  assert.deepEqual(metrics(a), { elev: 800, down: 990, runs: 3, runKm: 5, fast: 36 });
+  assert.deepEqual(metrics({ ...a, splitSummaries: null }), { elev: 800, down: 1000, fast: 43 });
+  const x = toWorkout(a, 1); assert.equal(kmShown(x), 5); assert.ok(!lacksMetrics(x));
+  const [old] = addMetrics([a], [{ ...x, gm: { elev: 800 } }]); assert.equal(old.gm.runKm, 5); assert.ok(!lacksMetrics(old));
+  // Høydemeter brukeren har rettet, blir stående.
+  assert.equal(addMetrics([a], [{ ...x, gm: { elev: 750 } }])[0].gm.elev, 750);
+});
+test('temperaturen på fjellturer gjelder høyden midt på turen', () => {
+  const a = { activityType: { typeKey: 'hiking' }, startLatitude: 60.44, startLongitude: 5.26, startTimeGMT: '2026-01-02 10:00:00', duration: 3600, minElevation: 210, maxElevation: 830 }, now = Date.UTC(2026, 0, 3);
+  assert.ok(weatherUrl(a, now).url.endsWith('&elevation=500')); assert.ok(!weatherUrl({ ...a, activityType: { typeKey: 'running' } }, now).url.includes('elevation')); assert.ok(!weatherUrl({ ...a, maxElevation: null }, now).url.includes('elevation'));
 });

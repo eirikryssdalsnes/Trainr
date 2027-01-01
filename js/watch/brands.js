@@ -42,6 +42,12 @@ const NUMBERS = '1 Running,2 Cycling,3 Walking,4 Jogging,5 Mountain biking,6 Ski
 export const POLAR_SPORTS = Object.fromEntries(NUMBERS.split(',').map((x) => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)]));
 /** Glatter ut høyden, så småfeil i målingen ikke blir til bakker. @param {number[]} v @param {number} r */
 const smooth = (v, r) => v.map((_, i) => { const p = v.slice(Math.max(0, i - r), i + r + 1); return p.reduce((a, b) => a + b, 0) / p.length; });
+/** Summen av stigningene på minst to meter. @param {number[]} h */
+function climbed(h) {
+  let up = 0, low = h[0], top = h[0];
+  for (const x of h) { if (x > top) top = x; if (top - low >= 2 && (x < top - 1 || x === h[h.length - 1])) { up += top - low; low = x; top = x; } if (x < low) { low = x; top = x; } }
+  return up;
+}
 /** Det målingene gjennom en Polar-økt gir: puls, høydemeter, bakkejustert fart og kadens, med Garmins navn på feltene. @param {Raw} e */
 export function polarDetails(e) {
   const read = (/** @type {number} */ type) => { const s = (e.samples ?? []).find((/** @type {Raw} */ x) => Number(pick(x, 'sample_type')) === type), rate = Number(pick(s, 'recording_rate')) || 1; return s?.data ? { rate, v: String(s.data).split(',').map((x) => (x.trim() === '' || x.trim().toUpperCase() === 'NULL' ? NaN : Number(x))) } : null; };
@@ -54,9 +60,7 @@ export function polarDetails(e) {
   if (hr) { const step = Math.max(1, Math.ceil(hr.v.length / 60)); for (let i = 0; i < hr.v.length; i += step) { const p = hr.v.slice(i, i + step).filter((b) => b > 0); if (p.length) curve.push([Math.round((i + step / 2) * hr.rate), Math.round(p.reduce((a, b) => a + b, 0) / p.length)]); } }
   const steps = cad?.v.filter((x) => x > 0) ?? []; if (steps.length) more.averageRunningCadenceInStepsPerMinute = steps.reduce((a, b) => a + b, 0) / steps.length;
   if (alt && alt.v.every(Number.isFinite) && alt.v.length > 10) {
-    const h = smooth(alt.v, Math.ceil(15 / alt.rate)); let up = 0, low = h[0], top = h[0];
-    for (const x of h) { if (x > top) top = x; if (top - low >= 2 && (x < top - 1 || x === h[h.length - 1])) { up += top - low; low = x; top = x; } if (x < low) { low = x; top = x; } }
-    more.elevationGain = up;
+    const h = smooth(alt.v, Math.ceil(15 / alt.rate)); more.elevationGain = climbed(h); more.elevationLoss = climbed(h.map((x) => -x)); more.maxElevation = Math.max(...h);
     if (run && dist && dist.rate === alt.rate && dist.v.length === alt.v.length && dist.v.every(Number.isFinite)) {
       const n = Math.max(1, Math.round(30 / alt.rate)); let even = 0, sec = 0;
       for (let i = 0; i + n < h.length; i += n) { const d = dist.v[i + n] - dist.v[i]; if (d < 5) continue; even += d * slope(Math.max(-0.3, Math.min(0.3, (h[i + n] - h[i]) / d))); sec += n * alt.rate; }

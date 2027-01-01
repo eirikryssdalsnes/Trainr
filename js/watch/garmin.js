@@ -1,5 +1,5 @@
 // Henter fra Garmin med brukerens egen nøkkel. Kjøres på telefonen. Samme oversettelse som serveren bruker for Eirik.
-import { addMetrics, dailyRows, heartRate, lacksMetrics, lapsOf, needLaps, needTemp, planWorkouts, weatherUrl } from '../../supabase/functions/garmin/map.js';
+import { addMetrics, blanks, dailyRows, heartRate, lacksMetrics, lapsOf, needLaps, needTemp, planWorkouts, weatherUrl } from '../../supabase/functions/garmin/map.js';
 import { fitLaps, unzip } from '../../supabase/functions/garmin/fit.js';
 import { Problem } from './problem.js';
 /** @typedef {import('../calc.js').Workout} Workout */
@@ -77,7 +77,7 @@ export async function pull(get, first, store, now = Date.now()) {
   if (whole) {
     const had = await store.workouts(), next = /** @type {Workout[]} */ (addMetrics(activities, had)), got = new Set(next.map((w) => w.id));
     // Turer som ikke lenger finnes hos Garmin, merkes, så det ikke letes igjen hver gang.
-    await store.save([...next, ...had.filter((w) => own(w) && lacksMetrics(w) && !got.has(w.id)).map((w) => ({ ...w, gm: { ...(w.type === 'lop' ? { gap: null } : {}), mv: null, ...w.gm }, updatedAt: w.updatedAt + 1 }))]);
+    await store.save([...next, ...had.filter((w) => own(w) && lacksMetrics(w) && !got.has(w.id)).map((w) => ({ ...w, gm: { ...blanks(w), ...w.gm }, updatedAt: w.updatedAt + 1 }))]);
   }
 
   if (store.temp) await temps(activities, (await store.workouts()).filter(own), store.temp, store.save, now);

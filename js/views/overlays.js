@@ -1,7 +1,7 @@
 // Øktdetaljer, logging, ark og bekreftelser.
 import { PLAN_AHEAD, S, activeTemplates, formFields, formIcon, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validDraft, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
-import { hasSpeed, lapBars, movingSec, speed, speedText, lastDone, previous, suggest, working } from '../calc.js';
+import { byLift, hasSpeed, lapBars, movingSec, speed, speedText, lastDone, previous, suggest, working } from '../calc.js';
 import { pairOf, partnerOf, placeOf, shift, turn } from '../superset.js';
 import { MONTHS, addDays, dayDate, daysBetween, weekStart, parts, longDate, timeOf } from '../dates.js';
 import { I } from '../data/icons.js';
@@ -19,7 +19,7 @@ function heart(w) {
   /** @type {number[][]} */ const pts = [];
   for (let i = 0; i < w.hr.length; i += step) { const p = w.hr.slice(i, i + step), m = (/** @type {number} */ k) => p.reduce((t, x) => t + x[k], 0) / p.length; pts.push([m(0) / end * 390, 70 - (m(1) - lo) / (hi - lo || 1) * 62]); }
   const d = `0 ${pts[0][1].toFixed(1)}L${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}L390 ${pts[pts.length - 1][1].toFixed(1)}`;
-  return `<div class="hero-p"><svg viewBox="0 0 390 110" preserveAspectRatio="none" role="img" aria-label="Puls gjennom økten, fra ${lo} til ${hi}"><path class="hero-a" d="M${d}L390 110L0 110Z"></path><path class="hero-l" d="M${d}" vector-effect="non-scaling-stroke"></path></svg><span aria-hidden="true">Puls ${lo}–${hi}</span></div>`;
+  return `<div class="hero-p"><svg viewBox="0 0 390 110" preserveAspectRatio="none" role="img" aria-label="Puls gjennom økten, fra ${lo} til ${hi}"><path class="hero-a" d="M${d}L390 110L0 110Z"></path><path class="hero-l" d="M${d}" vector-effect="non-scaling-stroke"></path></svg><span aria-hidden="true">Puls${w.maxHr ? '' : ` ${lo}–${hi}`}</span></div>`;
 }
 /** Rundene som søyler. Jo lengre, jo raskere. @param {import('../calc.js').Workout} w */
 function laps(w) {
@@ -39,9 +39,14 @@ export function detail() {
   // Farten er regnet uten pauser, så tiden den bygger på, vises når pausene var lange.
   if (hasSpeed(w) && movingSec(w) < w.durationSec * 0.95) stat('I bevegelse', clock(movingSec(w)));
   if (w.avgHr) stat('Snittpuls', w.avgHr);
+  if (w.maxHr) stat('Høyeste puls', w.maxHr);
   // Bakkejustert tempo vises bare når det skiller seg fra det vanlige.
   if (g.gap && w.km && Math.abs(w.durationSec / w.km - flatPace(w).v) >= 5) stat('På flat vei', pace(g.gap), '/km');
-  if (g.elev && !st) stat('Høydemeter', num(g.elev), 'm');
+  if (g.runs) stat('Nedkjøringer', g.runs);
+  if (g.fast) stat('Toppfart', g.fast, 'km/t');
+  if (g.elev && !st && !byLift(w)) stat(g.down ? 'Meter opp' : 'Høydemeter', num(g.elev), 'm');
+  if (g.down) stat('Meter ned', num(g.down), 'm');
+  if (g.top) stat('Høyeste punkt', num(g.top), 'moh.');
   if (typeof g.temp === 'number') stat('Temperatur', num(g.temp), '°C');
   const origin = w.source === 'polar' ? ', fra Polar' : w.source === 'whoop' ? ', fra WHOOP' : '';
   return `<div class="full detail hd page t-${colorOf(w)}" data-key="${w.id}" data-back="close-detail">
