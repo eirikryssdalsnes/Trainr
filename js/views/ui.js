@@ -58,7 +58,9 @@ export const block = (w, mark) => { const [big, unit] = headline(w); return `<bu
 /** Tid i pulssone 1 til 5: én søyle delt etter tid, lysere jo høyere sone. @param {number[]} z */
 export function zoneBars(z) {
   const sum = z.reduce((a, b) => a + b, 0) || 1, t = (/** @type {number} */ s) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} t${m % 60 ? ' ' + m % 60 : ''}` : `${m} min`; };
-  return `<div class="zones" role="img" aria-label="${z.map((v, i) => `Sone ${i + 1}: ${Math.round(v / sum * 100)} %`).join(', ')}">${z.map((v, i) => (v > 0 ? `<i class="z${i + 1}" style="flex:${(v / sum).toFixed(4)}"></i>` : '')).join('')}</div><div class="zone-l">${z.map((v, i) => `<div><span><i class="z${i + 1}"></i>${i + 1}</span><b>${t(v)}</b></div>`).join('')}</div>`;
+  const hi = Math.max(...z) || 1, says = (/** @type {number} */ i) => `Sone ${i + 1}: ${t(z[i])}`;
+  if (globalThis.ALT === 2) return `<div class="zn-t">${z.map((v, i) => `<div class="nt-r"><span><i class="z${i + 1}"></i>Sone ${i + 1}</span><b>${t(v)}</b><b>${Math.round(v / sum * 100)} %</b></div>`).reverse().join('')}</div>`;
+  return `<div class="zn" role="img" aria-label="${z.map((_, i) => says(i)).join(', ')}">${z.map((v, i) => `<div><b>${v ? t(v) : '–'}</b><i class="z${i + 1}${v ? '' : ' nil'}" style="height:${v ? Math.max(6, Math.round(v / hi * 96)) : 3}px"></i><span>${i + 1}</span></div>`).join('')}</div>`;
 }
 /** Appens merke, på velkomst og hjemskjerm. */
 export const logo = () => `<div class="i-app"><span>${line('M8 12h8M8 6.500v11M16 6.500v11M4.500 9v6M19.500 9v6', 52, 3.4)}</span></div>`;

@@ -11,7 +11,7 @@ import { getStatus } from '../sync/sync.js';
 import { PERIODS, lastDays, lastWhole, latest, mean, spans, trusted, whySleep } from '../health.js';
 import { me } from './account.js';
 import { crop } from './exercise.js';
-import { GRID, chart, cursor, points, smooth, spark } from './graph.js';
+import { GRID, chart, columns, cursor, poles, points, smooth, spark } from './graph.js';
 import { strength } from './strength.js';
 import { watchHealth } from './watch.js';
 import { CLASH, D, bigMins, block, colorOf, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, soft, when, words, workoutIcon, zoneBars } from './ui.js';
@@ -23,14 +23,6 @@ const empty = (text) => `<div class="empty">${text}</div>`;
 /** @param {string} label @param {string} act @param {boolean} on @param {string} [cls] */
 const choice = (label, act, on, cls = '') => `<button class="${cls}${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}">${label}</button>`;
 
-/** Brede søyler side om side, som på Oversikt. Uten verdi står det igjen en strek. Svarer med søylene, strekene og punktene fingeren kan lese av.
- * @param {(number|null)[]} v @param {number} W @param {number} top der den høyeste søylen slutter @param {number} base der de står */
-function columns(v, W, top, base) {
-  const step = W / v.length, gap = Math.max(1.4, Math.min(6, step * 0.16)), w = step - gap, hi = Math.max(...v.map((x) => x ?? 0));
-  const one = (/** @type {number} */ i, /** @type {number} */ h) => { const r = Math.min(w * 0.3, h / 2, 9), n = (/** @type {number} */ x) => x.toFixed(1); return `M${n(i * step + gap / 2 + r)} ${n(base - h)}h${n(w - 2 * r)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(r)}v${n(h - 2 * r)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(r)}h${n(2 * r - w)}a${n(r)} ${n(r)} 0 0 1 ${n(-r)} ${n(-r)}v${n(2 * r - h)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(-r)}z`; };
-  const tall = (/** @type {number} */ x) => Math.max(5, x / (hi || 1) * (base - top));
-  return { bars: v.map((x, i) => (x ? one(i, tall(x)) : '')), stubs: v.map((x, i) => (x ? '' : one(i, 3))).join(''), all: v.map((x, i) => one(i, x ? tall(x) : 3)), xy: v.map((x, i) => [step * (i + 0.5), base - (x ? tall(x) : 3)]) };
-}
 /** @param {number} s */
 const hm = (s) => bigMins(Math.round(s / 60));
 /** @type {import('../health.js').Day[]} */ const NONE = [];
@@ -138,8 +130,6 @@ export function training() {
   <button class="card go" data-act="lifts"><b class="grow">Øvelser</b><span class="s14">${n ? `${n} ${n === 1 ? 'favoritt' : 'favoritter'}` : 'Ingen favoritter'}</span>${line(D.right, 18)}</button></div>`;
 }
 
-/** Søylene fingeren kan lese av. Den som leses, lyser opp, og de andre dempes. Rekkefølgen er den samme som i points. @param {{d:string, v:number|null, now?:boolean}[]} l @param {string} color @param {string} low fargen på en tom søyle */
-const poles = (l, color, low) => `<g style="color:var(--${color})">${l.map((p) => `<path class="pole${p.v ? '' : ' nil'}" d="${p.d}" fill="${p.v ? 'currentColor' : low}"${p.v && p.now === false ? ' fill-opacity="0.45"' : ''}></path>`).join('')}</g>`;
 /** @param {{from:string, to:string}} w */
 const weekName = (w) => (w.from.slice(0, 7) === w.to.slice(0, 7) ? `${parts(w.from).d}.–${shortDate(w.to)}` : `${shortDate(w.from)}–${shortDate(w.to)}`);
 /** 'november 2026' @param {string} d */
@@ -183,7 +173,7 @@ function running() {
 /** Fasene i én natt: en søyle delt etter tid, og tallene under. @param {import('../health.js').Day} r */
 function phases(r) {
   const p = /** @type {[string, number|null, string][]} */ ([['Dyp', r.deep_s, 'deep'], ['Lett', r.light_s, 'light'], ['REM', r.rem_s, 'rem'], ['Våken', r.awake_s, 'awake']]).filter((x) => x[1] !== null);
-  return p.some((x) => x[1]) ? `<span class="phases" aria-hidden="true">${p.filter((x) => x[1]).map((x) => `<i class="${x[2]}" style="flex:${x[1]}"></i>`).join('')}</span><span class="phase-l">${p.map((x) => `<span>${x[0]}<b>${long(Number(x[1]))}</b></span>`).join('')}</span>` : '';
+  return p.some((x) => x[1]) ? `<span class="phases" aria-hidden="true">${p.filter((x) => x[1]).map((x) => `<i class="${x[2]}" style="flex:${x[1]}"></i>`).join('')}</span><span class="phase-l">${p.map((x) => `<span><span class="ph"><i class="${x[2]}"></i>${x[0]}</span><b>${long(Number(x[1]))}</b></span>`).join('')}</span>` : '';
 }
 /** Hvorfor scoren ble som den ble. @param {import('../health.js').Day} r */
 const why = (r) => { const t = whySleep(r); return t && `<span class="why">${t}</span>`; };
@@ -244,8 +234,10 @@ export function vital() {
   let graph = '', list = '';
   const about1 = (/** @type {import('../health.js').Day|undefined} */ r) => { const t = r && phases(r) + why(r); return `<div class="night-o" data-key="o-${r?.date}">${t || '<span class="sub2">Fasene er ikke målt</span>'}</div>`; };
   if (sleep) {
-    // Nettene som liggende søyler, som rundene på en løpetur. Netter uten måling er ikke med.
-    list = nums.length ? `<div>${P.map((p) => (p.v === null ? '' : `<${day ? `button class="lap nights tap" data-act="night:${p.from}" aria-expanded="${S.night === p.from}"` : 'div class="lap nights"'}><span class="dim">${day ? `${DAYS[weekday(p.from)].slice(0, 3).toLowerCase()} ${parts(p.from).d}.` : MONTHS[parts(p.from).m - 1].slice(0, 3)}</span><div><div class="lap-b" style="width:${Math.round(Math.max(0.34, p.v / hi) * 100)}%"><b>${long(p.v)}</b></div></div><span class="sub2">${(day && R.find((r) => r.date === p.from)?.sleep_score) || ''}</span></${day ? 'button' : 'div'}>${day && S.night === p.from ? about1(R.find((r) => r.date === p.from)) : ''}`)).reverse().join('')}</div>` : '<div class="empty">Ingen netter målt i perioden</div>';
+    // Nettene som stående søyler, og tallene i faste kolonner under. Netter uten måling er ikke med i lista.
+    const c = columns(V, 326, 14, 112), score = (/** @type {string} */ d) => R.find((r) => r.date === d)?.sleep_score, any = day && P.some((p) => p.v !== null && score(p.from));
+    const bars = globalThis.ALT === 2 || nums.length < 2 ? '' : `<div class="card nt-g"><div class="spread"><b>Timer søvn</b><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 ${S.vitalPeriod === 30 ? 114 : 134}" ${points(c.xy, P.map((p) => (p.v === null ? `Ikke målt, ${name(p)}` : plain(p.v) + ', ' + name(p))))} role="img" aria-label="Søvn, fra ${plain(lo)} til ${plain(hi)}">${poles(P.map((p, n) => ({ d: c.all[n], v: p.v })), 'ac', 'var(--s3)')}${S.vitalPeriod === 30 ? '' : P.map((p, n) => `<text class="nt-x" x="${c.xy[n][0].toFixed(1)}" y="131" text-anchor="middle">${day ? 'SMTOTFL'[weekday(p.from)] : MONTHS[parts(p.from).m - 1][0].toUpperCase()}</text>`).join('')}</svg>${S.vitalPeriod === 30 ? `<div class="spread axis"><span>${name(P[0])}</span><span>I natt</span></div>` : ''}</div>`;
+    list = nums.length ? `${bars}<div class="card nt"><div class="nt-r nt-h${day ? '' : ' two-c'}" aria-hidden="true"><span>${day ? 'Natt til' : 'Måned'}</span><span>Søvn</span>${day ? `<span>${any ? 'Score' : ''}</span>` : ''}</div>${P.map((p) => (p.v === null ? '' : `<${day ? `button class="nt-r" data-act="night:${p.from}" aria-expanded="${S.night === p.from}"` : 'div class="nt-r two-c"'}><span>${day ? `${DAYS[weekday(p.from)].toLowerCase()} ${parts(p.from).d}.` : MONTHS[parts(p.from).m - 1]}</span><b>${long(p.v)}</b>${day ? `<b>${score(p.from) || (any ? '–' : '')}</b>` : ''}</${day ? 'button' : 'div'}>${day && S.night === p.from ? about1(R.find((r) => r.date === p.from)) : ''}`)).reverse().join('')}</div>` : '<div class="empty">Ingen netter målt i perioden</div>';
   } else if (!nums.length) graph = '<div class="chart-empty">Ingen data i perioden</div>';
   else {
     const pad = Math.max(0, (k === 'hrv' ? 24 : 10) - (hi - lo)) / 2, c = columns(V, 294, 12, 112), at = (/** @type {number} */ v) => 100 - (v - lo + pad) / (hi - lo + 2 * pad || 1) * 82;
