@@ -10,7 +10,7 @@ import { entry, isCardio, sportOrder } from '../data/sports.js';
 import { clock, pace, parse } from '../format.js';
 import { CLASH, D, bigMins, STAR, esc, fig, headline, line, mins, nameField, minutesOf, num, pic, round, block, setsText, sheet, when, workoutIcon, zoneBars, colorOf } from './ui.js';
 import { trained } from './exercise.js';
-import { columns, points, poles } from './graph.js';
+import { above, columns, points, poles } from './graph.js';
 
 /** Pulsen gjennom økten, nederst i feltet. @param {import('../calc.js').Workout} w */
 function heart(w) {
@@ -22,15 +22,19 @@ function heart(w) {
   const d = `0 ${pts[0][1].toFixed(1)}L${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}L390 ${pts[pts.length - 1][1].toFixed(1)}`;
   return `<div class="hero-p"><svg viewBox="0 0 390 110" preserveAspectRatio="none" role="img" aria-label="Puls gjennom økten, fra ${lo} til ${hi}"><path class="hero-a" d="M${d}L390 110L0 110Z"></path><path class="hero-l" d="M${d}" vector-effect="non-scaling-stroke"></path></svg><span aria-hidden="true">Puls${w.maxHr ? '' : ` ${lo}–${hi}`}</span></div>`;
 }
-/** Rundene som søyler. Jo lengre, jo raskere. @param {import('../calc.js').Workout} w */
+/** Rundene som søyler, med tallene under. Jo høyere, jo raskere. @param {import('../calc.js').Workout} w */
 function laps(w) {
   if (!w.laps?.length || !(w.type === 'lop' || hasSpeed(w))) return '';
   const kmh = w.type !== 'lop', bar = lapBars(w.laps);
   const say = (/** @type {number} */ i) => { const [km, s] = w.laps?.[i] ?? [0, 0]; return !bar[i] ? '–' : kmh ? speedText(km / s * 3600) : pace(s / km); }, run = w.laps.map((l, i) => i).filter((i) => bar[i] && !w.laps?.[i][3]), low = Math.min(...run.map((i) => bar[i])), base = Math.min(low - 0.06, 0.8);
   // Søylene starter ikke på null, for da ser alle rundene like ut. Pausene er lave og grå.
-  const c = columns(bar.map((b, i) => (w.laps?.[i][3] || !b ? 0.02 : Math.max(0.02, (b - base) / (1 - base)))), 326, 10, 112), fast = run.length > 1 ? run.reduce((a, i) => (bar[i] > bar[a] ? i : a), run[0]) : -1;
-  const graph = globalThis.ALT === 2 || run.length < 2 ? '' : `<div class="card nt-g"><div class="spread"><b>${kmh ? 'Fart' : 'Tempo'}</b><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 114" ${points(c.xy, w.laps.map((l, i) => `${say(i)} ${kmh ? 'km/t' : '/km'}, runde ${i + 1}`))} role="img" aria-label="Rundene, raskest ${say(fast)}">${poles(w.laps.map((l, i) => ({ d: c.all[i], v: l[3] ? 0 : 1 })), 'c', 'var(--s3)')}</svg></div>`;
-  return `<div class="laps"><h2>Runder</h2>${graph}<div class="card nt"><div class="nt-r nt-h" aria-hidden="true"><span>Runde</span><span>${kmh ? 'Km/t' : 'Tempo'}</span><span>Puls</span></div>${w.laps.map(([km, s, hr, rest], i) => `<div class="nt-r${rest ? ' off' : ''}${i === fast && globalThis.ALT === 2 ? ' quick' : ''}"><span>${i + 1}${Math.abs(km - 1) < 0.005 ? '' : `<small>${num(km)} km, ${clock(s)}</small>`}</span><b>${say(i)}</b><b>${hr ?? '–'}</b></div>`).join('')}</div></div>`;
+  const c = columns(bar.map((b, i) => (w.laps?.[i][3] || !b ? 0.02 : Math.max(0.02, (b - base) / (1 - base)))), 326, 24, 116), fast = run.length > 1 ? run.reduce((a, i) => (bar[i] > bar[a] ? i : a), run[0]) : -1;
+  // Tempoet står over hver søyle når det er plass. Ellers står det over dragene når det er pauser mellom dem, raskest først, og på en jevn tur bare over den raskeste.
+  const at = (/** @type {number} */ i) => c.xy[i][0], rests = w.laps.some((l) => l[3]), room = run.every((i, k) => !k || at(i) - at(run[k - 1]) >= 34), /** @type {number[]} */ tops = [];
+  for (const i of [...run].sort((p, q) => bar[q] - bar[p])) if (room || (rests ? tops.every((j) => Math.abs(at(i) - at(j)) >= 34) : !tops.length)) tops.push(i);
+  const over = above(c.xy, bar.map((_, i) => (tops.includes(i) ? say(i) : '')));
+  const graph = run.length < 2 ? '' : `<div class="card nt-g"><div class="spread"><b>${kmh ? 'Fart' : 'Tempo'}</b><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 118" ${points(c.xy, w.laps.map((l, i) => `${say(i)} ${kmh ? 'km/t' : '/km'}, runde ${i + 1}`))} role="img" aria-label="Rundene, raskest ${say(fast)}">${poles(w.laps.map((l, i) => ({ d: c.all[i], v: l[3] ? 0 : 1 })), 'c', 'var(--s3)')}${over}</svg></div>`;
+  return `<div class="laps"><h2>Runder</h2>${graph}<div class="card nt"><div class="nt-r nt-h" aria-hidden="true"><span>Runde</span><span>${kmh ? 'Km/t' : 'Tempo'}</span><span>Puls</span></div>${w.laps.map(([km, s, hr, rest], i) => `<div class="nt-r${rest ? ' off' : ''}${i === fast ? ' quick' : ''}"><span>${i + 1}${Math.abs(km - 1) < 0.005 ? '' : `<small>${num(km)} km, ${clock(s)}</small>`}</span><b>${say(i)}</b><b>${hr ?? '–'}</b></div>`).join('')}</div></div>`;
 }
 export function detail() {
   const w = S.log.find((x) => x.id === S.detail); if (!w) return '';

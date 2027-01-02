@@ -11,7 +11,7 @@ import { getStatus } from '../sync/sync.js';
 import { PERIODS, lastDays, lastWhole, latest, mean, spans, trusted, whySleep } from '../health.js';
 import { me } from './account.js';
 import { crop } from './exercise.js';
-import { GRID, chart, columns, cursor, poles, points, smooth, spark } from './graph.js';
+import { GRID, above, chart, columns, cursor, poles, points, smooth, spark } from './graph.js';
 import { strength } from './strength.js';
 import { watchHealth } from './watch.js';
 import { CLASH, D, bigMins, block, colorOf, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, soft, when, words, workoutIcon, zoneBars } from './ui.js';
@@ -235,8 +235,12 @@ export function vital() {
   const about1 = (/** @type {import('../health.js').Day|undefined} */ r) => { const t = r && phases(r) + why(r); return `<div class="night-o" data-key="o-${r?.date}">${t || '<span class="sub2">Fasene er ikke målt</span>'}</div>`; };
   if (sleep) {
     // Nettene som stående søyler, og tallene i faste kolonner under. Netter uten måling er ikke med i lista.
-    const c = columns(V, 326, 14, 112), score = (/** @type {string} */ d) => R.find((r) => r.date === d)?.sleep_score, any = day && P.some((p) => p.v !== null && score(p.from));
-    const bars = globalThis.ALT === 2 || nums.length < 2 ? '' : `<div class="card nt-g"><div class="spread"><b>Timer søvn</b><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 ${S.vitalPeriod === 30 ? 114 : 134}" ${points(c.xy, P.map((p) => (p.v === null ? `Ikke målt, ${name(p)}` : plain(p.v) + ', ' + name(p))))} role="img" aria-label="Søvn, fra ${plain(lo)} til ${plain(hi)}">${poles(P.map((p, n) => ({ d: c.all[n], v: p.v })), 'ac', 'var(--s3)')}${S.vitalPeriod === 30 ? '' : P.map((p, n) => `<text class="nt-x" x="${c.xy[n][0].toFixed(1)}" y="131" text-anchor="middle">${day ? 'SMTOTFL'[weekday(p.from)] : MONTHS[parts(p.from).m - 1][0].toUpperCase()}</text>`).join('')}</svg>${S.vitalPeriod === 30 ? `<div class="spread axis"><span>${name(P[0])}</span><span>I natt</span></div>` : ''}</div>`;
+    const score = (/** @type {string} */ d) => R.find((r) => r.date === d)?.sleep_score, any = day && P.some((p) => p.v !== null && score(p.from));
+    // I en uke står timene over hver søyle. Med flere søyler er det ikke plass, og da viser to linjer hvor høyt 4 og 8 timer er.
+    const wk = S.vitalPeriod === 7, mo = S.vitalPeriod === 30, left = wk ? 0 : 30, max = wk ? hi : Math.max(hi, 8 * 3600), top = wk ? 24 : 12, c = columns(V, 326 - left, top, 116, max), xy = c.xy.map(([x, y]) => [x + left, y]);
+    const over = wk ? above(xy, V.map((v) => { const m = Math.round((v ?? 0) / 60); return v === null ? '' : `${Math.floor(m / 60)} t ${m % 60}`; })) : '', lines = wk ? '' : [4, 8].map((h) => { const y = (116 - h * 3600 / max * (116 - top)).toFixed(1); return `<path d="M${left} ${y}H326" stroke="var(--btn)" stroke-width="1.5"></path><text class="nt-x" x="0" y="${y}" dy="4.5">${h} t</text>`; }).join('');
+    const under = mo ? '' : P.map((p, n) => `<text class="nt-x" x="${xy[n][0].toFixed(1)}" y="135" text-anchor="middle">${day ? 'SMTOTFL'[weekday(p.from)] : MONTHS[parts(p.from).m - 1][0].toUpperCase()}</text>`).join('');
+    const bars = nums.length < 2 ? '' : `<div class="card nt-g"><div class="spread"><b>Timer søvn</b><span class="delta"></span></div><svg class="chart" width="100%" viewBox="0 0 326 ${mo ? 118 : 138}" ${points(xy, P.map((p) => (p.v === null ? `Ikke målt, ${name(p)}` : `${plain(p.v)}, ${name(p)}`)))} role="img" aria-label="Søvn, fra ${plain(lo)} til ${plain(hi)}">${lines}<g transform="translate(${left} 0)">${poles(P.map((p, n) => ({ d: c.all[n], v: p.v })), 'ac', 'var(--s3)')}</g>${over}${under}</svg>${mo ? `<div class="spread axis nt-a"><span>${name(P[0])}</span><span>I natt</span></div>` : ''}</div>`;
     list = nums.length ? `${bars}<div class="card nt"><div class="nt-r nt-h${day ? '' : ' two-c'}" aria-hidden="true"><span>${day ? 'Natt til' : 'Måned'}</span><span>Søvn</span>${day ? `<span>${any ? 'Score' : ''}</span>` : ''}</div>${P.map((p) => (p.v === null ? '' : `<${day ? `button class="nt-r" data-act="night:${p.from}" aria-expanded="${S.night === p.from}"` : 'div class="nt-r two-c"'}><span>${day ? `${DAYS[weekday(p.from)].toLowerCase()} ${parts(p.from).d}.` : MONTHS[parts(p.from).m - 1]}</span><b>${long(p.v)}</b>${day ? `<b>${score(p.from) || (any ? '–' : '')}</b>` : ''}</${day ? 'button' : 'div'}>${day && S.night === p.from ? about1(R.find((r) => r.date === p.from)) : ''}`)).reverse().join('')}</div>` : '<div class="empty">Ingen netter målt i perioden</div>';
   } else if (!nums.length) graph = '<div class="chart-empty">Ingen data i perioden</div>';
   else {
