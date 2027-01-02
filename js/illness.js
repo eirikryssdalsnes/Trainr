@@ -1,5 +1,5 @@
-// Sykdomsmåleren: pulsen i søvn mot det vanlige for den enkelte. Rene funksjoner, dekket av tests/illness.test.js.
-// Regelen bygger på Alavi m.fl. 2022 (doi 10.1038/s41591-021-01593-2): klart høyere puls enn medianen to netter på rad. Den skiller ikke sykdom fra alkohol, stress og harde økter, så appen sier bare «Kan bli syk».
+// Sykdomsmåleren: puls i søvn, hvilepuls, HRV og pust mot det vanlige for den enkelte, lagt sammen til ett tall per natt. Rene funksjoner, dekket av tests/illness.test.js.
+// To netter på rad og avstanden i puls bygger på Alavi m.fl. 2022 (doi 10.1038/s41591-021-01593-2). Vektene og grensene for det samlede tallet er vår egen vurdering, prøvd på Eiriks netter. Alkohol, stress og harde økter kan gi samme utslag som sykdom, så appen sier aldri at noen er syk, bare «Trolig syk».
 import { addDays, daysBetween } from './dates.js';
 import { NIGHT } from './health.js';
 /** @typedef {import('./health.js').Day} Day */
@@ -7,10 +7,10 @@ import { NIGHT } from './health.js';
 
 /** Så mange netter må til, av de siste WINDOW dagene. */ export const NIGHTS = 14;
 export const WINDOW = 42;
-/** Så mange slag over det vanlige regnes som høyt. */ export const RISE = 4;
+/** Så mange slag over det vanlige regnes som høyt. */ const RISE = 4;
+/** En natt teller når tallet er minst HIGH. Er snittet av to slike netter minst SICK, er utslaget kraftig. */ export const HIGH = 0.5;
+export const SICK = 1;
 
-/** Polar og WHOOP oppgir puls målt i søvn som hvilepuls. Garmin har et eget tall for søvnen. @param {string|undefined} brand @returns {Sign} */
-export const pulseKey = (brand) => (brand === 'polar' || brand === 'whoop' ? 'resting_hr' : 'sleep_hr');
 /** @param {number[]} v */
 const median = (v) => { const s = [...v].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 /** Det vanlige på en dato: medianen av nettene før, uten natta før, så en begynnende sykdom ikke flytter det. tol er hvor langt unna som regnes som vanlig.
@@ -22,19 +22,27 @@ export function usual(rows, key, date) {
   // HRV varierer mye fra person til person, så der følger grensen variasjonen. Pusten måles i hele tall, så ett pust til eller fra sier ingenting.
   return { mid, tol: key === 'hrv' ? Math.max(mid * 0.12, 1.5 * 1.4826 * median(v.map((x) => Math.abs(x - mid)))) : key === 'breath' ? 2 : RISE };
 }
-/** Slag over det vanlige en natt, eller null når natta ikke er målt. @param {Day[]} rows @param {Sign} key @param {string} date */
-export function rise(rows, key, date) {
-  const r = rows.find((x) => x.date === date), v = r && (r.sleep_s ?? 0) >= NIGHT ? r[key] : null, u = v ? usual(rows, key, date) : null;
-  return v && u ? v - u.mid : null;
+/** Hvor langt en måling er fra det vanlige, i den retningen sykdom trekker. 1 er grensen for det vanlige. @param {Day[]} rows @param {Sign} key @param {Day} r */
+export function off(rows, key, r) {
+  const v = (r.sleep_s ?? 0) >= NIGHT ? r[key] : null, u = v ? usual(rows, key, r.date) : null;
+  return v && u ? (key === 'hrv' ? u.mid - v : v - u.mid) / u.tol : null;
 }
-/** Hva måleren viser. date er natta den bygger på, og row er netter på rad med høy puls.
- * state: hvil (tre netter på rad, eller dobbelt så mye over grensen to netter på rad), rolig (to netter på rad), frisk, faa (for få netter) eller gammel (ikke målt i går eller i dag).
- * @param {Day[]} rows @param {Sign} key @param {string} today
- * @returns {{state:'hvil'|'rolig'|'frisk'|'faa'|'gammel', nights:number, date:string, up:number, row:number}|null} null når pulsen aldri er målt */
-export function gauge(rows, key, today) {
-  const ok = rows.filter((r) => r.date <= today && r[key] && (r.sleep_s ?? 0) >= NIGHT), date = ok[ok.length - 1]?.date; if (!date) return null;
-  const nights = Math.min(NIGHTS, ok.filter((r) => r.date > addDays(today, -WINDOW)).length), now = rise(rows, key, date), up = now ?? 0;
-  let row = 0; for (let d = date; row < 30 && (rise(rows, key, d) ?? 0) >= RISE; d = addDays(d, -1)) row++;
-  const high = row > 1 && (row > 2 || up + (rise(rows, key, addDays(date, -1)) ?? 0) >= 4 * RISE);
-  return { state: nights < NIGHTS ? 'faa' : daysBetween(date, today) > 1 || now === null ? 'gammel' : high ? 'hvil' : row > 1 ? 'rolig' : 'frisk', nights, date, up, row };
+/** Natta samlet: puls teller halvparten, og HRV og pust en firedel hver. Puls i søvn og hvilepuls følger hverandre, så de teller som én. Mangler HRV eller pust, teller resten mer. null uten puls. @param {Day[]} rows @param {string} date */
+export function score(rows, date) {
+  const r = rows.find((x) => x.date === date); if (!r) return null;
+  // Én måling alene får ikke trekke mer enn dobbelt så mye som grensen.
+  const of = (/** @type {Sign} */ k) => { const x = off(rows, k, r); return x === null ? null : Math.max(-1, Math.min(2, x)); };
+  const p = [of('sleep_hr'), of('resting_hr')].filter((x) => x !== null); if (!p.length) return null;
+  const l = [[p.reduce((a, b) => a + b, 0) / p.length, 2], ...[of('hrv'), of('breath')].flatMap((x) => (x === null ? [] : [[x, 1]]))];
+  return l.reduce((a, [x, w]) => a + x * w, 0) / l.reduce((a, [, w]) => a + w, 0);
+}
+/** Hva måleren viser. date er natta den bygger på, og now er tallet for den.
+ * state: frisk, kan (to netter på rad), syk (to netter på rad med kraftig utslag), faa (for få netter) eller gammel (ikke målt i går eller i dag).
+ * @param {Day[]} rows @param {string} today
+ * @returns {{state:'frisk'|'kan'|'syk'|'faa'|'gammel', nights:number, date:string, now:number}|null} null når pulsen aldri er målt i søvn */
+export function gauge(rows, today) {
+  const ok = rows.filter((r) => r.date <= today && (r.sleep_hr || r.resting_hr) && (r.sleep_s ?? 0) >= NIGHT), date = ok[ok.length - 1]?.date; if (!date) return null;
+  const nights = Math.min(NIGHTS, ok.filter((r) => r.date > addDays(today, -WINDOW)).length), now = score(rows, date), last = score(rows, addDays(date, -1)) ?? 0;
+  const two = now !== null && Math.min(now, last) >= HIGH;
+  return { state: nights < NIGHTS ? 'faa' : daysBetween(date, today) > 1 || now === null ? 'gammel' : !two ? 'frisk' : (now + last) / 2 >= SICK ? 'syk' : 'kan', nights, date, now: now ?? 0 };
 }
