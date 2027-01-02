@@ -1,5 +1,5 @@
 // De fire fanene.
-import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planClashes, planMoves, planOf, planOfWeek, vo2Now, vo2Of } from '../state.js';
+import { S, activeTemplates, titleOf, fiveNow, formOf, insightOf, isFavorite, planClashes, planMoves, lastMonth, planOf, planOfWeek, vo2Now, vo2Of } from '../state.js';
 import { hasSpeed, totals, lastWeek, planDone, runSum, runWeeks, speed, speedText, zoneSum } from '../calc.js';
 import { DAYS, MONTHS, addDays, timeOf, dateKey, dayDate, daysBetween, daysInMonth, greeting, longDate, makeKey, nearDate, parts, shortDate, weekStart, weekday } from '../dates.js';
 import { pairOf } from '../superset.js';
@@ -95,13 +95,13 @@ export const calendar = () => `<div class="screen cal-s" data-key="kalender">${S
 function monthView() {
   const { y, m } = parts(S.month + '-01'), first = makeKey(y, m, 1), t = totals(S.log.filter((w) => w.date.startsWith(S.month)));
   const name = MONTHS[m - 1], isNow = S.month === S.today.slice(0, 7);
-  const cells = '<span></span>'.repeat((weekday(first) + 6) % 7) + Array.from({ length: daysInMonth(y, m) }, (_, i) => {
-    const d = makeKey(y, m, i + 1), ws = S.log.filter((w) => w.date === d), figs = [...new Map(ws.map((w) => [workoutIcon(w), w])).values()];
-    return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(titleOf(w))).join('')}"><span class="num">${i + 1}</span><span class="marks">${figs.slice(0, 3).map((w) => `<i class="t-${colorOf(w)}">${pic(workoutIcon(w), figs.length > 2 ? 16 : figs.length > 1 ? 21 : 26)}</i>`).join('')}</span></button>`;
+  const doneAll = planDone(S.plan, S.log), cells = '<span></span>'.repeat((weekday(first) + 6) % 7) + Array.from({ length: daysInMonth(y, m) }, (_, i) => {
+    const d = makeKey(y, m, i + 1), ws = S.log.filter((w) => w.date === d), todo = /** @type {import('../calc.js').Workout[]} */ (/** @type {unknown} */ (d >= S.today ? S.plan.filter((p) => p.date === d && !doneAll.has(p.id)) : [])), figs = [...new Map([...ws, ...todo].map((w) => [workoutIcon(w) + (todo.includes(w) ? 'p' : ''), w])).values()];
+    return `<button data-act="pick-day:${d}" class="${d === S.day ? 'sel' : ''}${d === S.today ? ' now' : ''}${d > S.today ? ' fut' : ''}" aria-pressed="${d === S.day}" aria-label="${i + 1}. ${name}${ws.map((w) => ', ' + esc(titleOf(w))).join('')}${todo.map((p) => `, planlagt ${esc(activeTemplates().find((x) => x.id === p.templateId)?.name ?? p.name)}`).join('')}"><span class="num">${i + 1}</span><span class="marks">${figs.slice(0, 3).map((w) => `<i class="t-${colorOf(w)}${todo.includes(w) ? ' mk-p' : ''}">${pic(workoutIcon(w), figs.length > 2 ? 16 : figs.length > 1 ? 21 : 26)}</i>`).join('')}</span></button>`;
   }).join('');
-  const day = S.log.filter((w) => w.date === S.day), ahead = S.day >= S.today, mine = ahead ? S.plan.filter((p) => p.date === S.day) : [], done = planDone(mine, S.log), left = mine.filter((p) => !done.has(p.id)), clash = left.length ? planClashes() : new Set();
-  const sums = t.count ? [`${t.count} ${t.count === 1 ? 'økt' : 'økter'}`, mins(t.minutes, 60), t.runKm ? `${num(t.runKm, 1)} km løping` : ''].filter((x) => x).join(', ') : 'Ingen økter';
-  return `${head(false, 'month', true, !isNow)}
+  const ahead0 = S.plan.filter((p) => p.date.startsWith(S.month)).length, day = S.log.filter((w) => w.date === S.day), ahead = S.day >= S.today, mine = ahead ? S.plan.filter((p) => p.date === S.day) : [], done = planDone(mine, S.log), left = mine.filter((p) => !done.has(p.id)), clash = left.length ? planClashes() : new Set();
+  const sums = t.count ? [`${t.count} ${t.count === 1 ? 'økt' : 'økter'}`, mins(t.minutes, 60), t.runKm ? `${num(t.runKm, 1)} km løping` : ''].filter((x) => x).join(', ') : S.month > S.today.slice(0, 7) ? (ahead0 ? `${ahead0} ${ahead0 === 1 ? 'planlagt økt' : 'planlagte økter'}` : 'Ingenting planlagt') : 'Ingen økter';
+  return `${head(false, 'month', true, S.month < lastMonth())}
   <div class="cal-h"><h2>${name[0].toUpperCase() + name.slice(1)} ${y}</h2><div>${sums}</div></div>
   <div class="card cal" data-swipe><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${slide()}" data-swiped data-key="${S.month}">${cells}</div></div>
   <div class="spread day-head"><h2>${dayDate(S.day, S.today)}</h2><button class="round" data-act="${S.day <= S.today ? 'add' : `plan-add:${S.day}`}" aria-label="${S.day <= S.today ? 'Legg til økt' : 'Planlegg'} denne dagen">${line(D.plus, 22)}</button></div>

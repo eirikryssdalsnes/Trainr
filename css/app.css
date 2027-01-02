@@ -398,3 +398,5 @@ button.ex-line { width: 100%; text-align: left; }
 /* Trykkflaten på streken over settene er minst 44 px, også på lave skjermer. */
 .ov::after { content: ''; position: absolute; inset: -4px 0; }
 @media (max-width: 359px) { .vt-x { font-size: 12.5px; letter-spacing: -0.1px; } .vt-x span, .zone-l b { white-space: nowrap; } .zone-l { font-size: 13px; gap: 4px; } }
+/* Planlagt i månedskalenderen. Økter som er gjort, har full farge. */
+.marks .mk-p { opacity: 0.45; }

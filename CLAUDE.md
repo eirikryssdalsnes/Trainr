@@ -100,7 +100,7 @@ Moderne, minimalistisk og bare mørkt tema. Skal ikke se KI-laget ut: ingen grad
 - Tre farger på økter (bestemt av Eirik 1. januar 2027): kondisjon er blå, styrke er oransje, og resten er grønt. `colorOf` i `js/views/ui.js` og `isCardio` i `js/data/sports.js` avgjør. Ingen nye farger uten at Eirik har valgt dem.
 - **Alt som hører til en økt, har fargen til økten**, også pulssoner, runder og grafer. Pulssonene har fem toner av fargen, lysere jo høyere sone (`.zones` i `css/app.css`, rettet 2. januar 2027). På Løping er alt blått.
 - Helse er i sand, både felt, faser og grafer.
-- Fylt farge er en økt som er gjort. En økt som er planlagt, har bare kant.
+- Fylt farge er en økt som er gjort. En økt som er planlagt, har bare kant, og svak figur i månedskalenderen.
 - Søyler er brede og nesten kant i kant, med samme form overalt (`columns` i `js/views/tabs.js`, liggende i `.lap-b`). Ingen tynne, runde søyler. Søyler brukes til mengde (tid, km, skritt). Hvilepuls, HRV og vekt vises som kurve.
 - Store tall og korte ord bærer sidene. Ord øverst bytter innhold (Måned/Uke, Styrke/Løping/Helse).
 - Tekst og tall i skjemaer rettes rett på, uten bokser. Datoen er vanlig tekst som åpner telefonens kalender.
@@ -175,7 +175,7 @@ Fire faner i en flytende bunnmeny: Oversikt, Kalender, Trening, Statistikk. I ko
 
 **Kalender:** to visninger, Måned og Uke.
 
-- Måned: figurer per dag i fargen til økten, og sum av økter, tid og løpte km. Trykk på en dag for å se øktene, også de som er planlagt.
+- Måned: figurer per dag i fargen til økten, og sum av økter, tid og løpte km. Trykk på en dag for å se øktene, også de som er planlagt. Planlagte økter som ikke er gjort, har svak figur fra og med i dag. Man kan bla fram til den siste måneden det kan planlegges for (`lastMonth`).
 - Uke: én rad per dag. Økter som er gjort, er fylt, og de som er planlagt, har kant.
 - Pluss på en dag legger til en økt, eller planlegger når dagen ikke har vært.
 
@@ -294,7 +294,7 @@ Bestemt av Eirik 29. desember 2026. Av til man slår det på, og kommer bare nå
 Samme oppskrift som i Fristet: én tabell, `records`, med én rad per post. `data` er posten slik den ligger på telefonen, så nye felter i appen ikke krever endringer i databasen. `rev` er et løpenummer databasen setter, og appen henter alt med høyere nummer enn det siste den har sett. Er en post endret to steder, vinner den nyeste.
 
 - `watch`: klokkevalget og svaret om været
-- `workouts`: dato, start, varighet, type (styrke, lop eller annet), navn, `sport`, `pick` (idretten brukeren har valgt på en klokkeøkt), km, `ownKm` (km er skrevet inn av brukeren), kilde (manual, garmin, polar eller whoop), garminActivityId, øvelser med sett og `pair`, og `note`. Fra Garmin: `gm` (høydemeter, belastning, kadens, treningseffekt, sekunder i pulssone 1–5, og for løping `gap` bakkejustert tempo i sekunder per km, `temp` temperatur `in` for mølle, `mv` sekunder i bevegelse, `down`, `top`, og for alpint `runs`, `runKm` og `fast`; `null` betyr at det ikke finnes) og `laps` (km, sekunder, snittpuls, 1 ved pause). En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
+- `workouts`: dato, start, varighet, type (styrke, lop eller annet), navn, `sport`, `pick` (idretten brukeren har valgt på en klokkeøkt), km, `ownKm` (km er skrevet inn av brukeren), kilde (manual, garmin, polar eller whoop), garminActivityId, øvelser med sett og `pair`, og `note`. Fra Garmin: `gm` (høydemeter, belastning, kadens, treningseffekt, sekunder i pulssone 1–5, og for løping `gap` bakkejustert tempo i sekunder per km, `temp` temperatur, `in` for mølle, `mv` sekunder i bevegelse, `down`, `top`, og for alpint `runs`, `runKm` og `fast`; `null` betyr at det ikke finnes) og `laps` (km, sekunder, snittpuls, 1 ved pause). En slettet økt beholder bare id og tidspunkt, så slettingen kan synkes.
 - `favorites`, `profile`, `settings` (pausetid, egen vekt, rekord, egne navn og egne øvelser per øvelse), `templates` (faste økter) og `plan` (ukeplanen): én post hver, med fast id. En post kan høyst være 20 000 tegn, så `trimPlan` fjerner de eldste planene
 - Pågående økt og kladd ligger bare på telefonen.
 - Alt som endres, noteres i `outbox` på telefonen og sendes når det er nett.
@@ -383,7 +383,7 @@ Ferdig: appen på telefonen, innlogging og synk, Garmin for Eirik, klokker for a
 
 Ikke prøvd på ekte telefon eller konto: WHOOP, og appen på Android. Trainr er ikke registrert hos WHOOP. Spør Eirik før du antar at varselet i pausen er prøvd.
 
-Venter på svar fra Eirik: planlagte økter synlige i månedskalenderen, og å bla framover der. Åtte hjemmeøvelser til er beskrevet i `claude/treningsanalyse.md`, men venter.
+Åtte hjemmeøvelser til er beskrevet i `claude/treningsanalyse.md`, men venter.
 
 ## Treneren
 

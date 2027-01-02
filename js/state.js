@@ -271,13 +271,15 @@ export const deleteMake = () => { const id = S.make?.id; if (id) set({ ask: { ti
 // ---------- navigasjon ----------
 /** @param {string} tab */
 export const go = (tab) => { S.tab = tab; S.monthDir = 0; S.devDir = 0; draw(); };
+/** Måneden med den siste dagen det kan planlegges for. Måned og Uke går like langt fram. */
+export const lastMonth = () => addDays(weekStart(S.today), 7 * PLAN_AHEAD + 6).slice(0, 7);
 /** @param {number} n */
 export function moveMonth(n) {
   const m = addMonths(S.month, n), now = S.today.slice(0, 7);
-  if (m > now) return;
+  if (m > lastMonth()) return;
   S.monthDir = n;
   const { y, m: mm } = parts(m + '-01');
-  S.month = m; S.day = m === now ? S.today : makeKey(y, mm, daysInMonth(y, mm)); draw();
+  S.month = m; S.day = m === now ? S.today : makeKey(y, mm, m > now ? 1 : daysInMonth(y, mm)); draw();
 }
 /** @param {Partial<typeof S>} v */
 export const set = (v) => { Object.assign(S, v); draw(); };
@@ -726,7 +728,7 @@ export function showCalendar(view) {
   if (view === 'uke') S.planWeek ??= weekStart(S.day);
   else if (S.planWeek) {
     const from = S.planWeek, end = addDays(from, 6); S.planWeek = null;
-    if (S.day < from || S.day > end) S.day = from > S.today || (from <= S.today && S.today <= end) ? S.today : end;
+    if (S.day < from || S.day > end) S.day = from > S.today ? from : S.today <= end ? S.today : end;
     S.month = S.day.slice(0, 7);
   }
   draw();
