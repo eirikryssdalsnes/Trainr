@@ -13,6 +13,7 @@ import { me } from './account.js';
 import { crop } from './exercise.js';
 import { GRID, above, chart, columns, cursor, poles, points, smooth, spark } from './graph.js';
 import { strength } from './strength.js';
+import { sickCard, sickPage } from './illness.js';
 import { watchHealth } from './watch.js';
 import { CLASH, D, bigMins, block, colorOf, esc, fig, headline, line, mins, minutesOf, num, pic, play, round, setsText, soft, when, words, workoutIcon, zoneBars } from './ui.js';
 
@@ -218,12 +219,12 @@ function health() {
   const st8 = getStatus(), fetchBtn = G && st8.signedIn ? `<button class="txt" data-act="fetch-garmin"${st8.garmin === 'busy' ? ' disabled' : ''}>${st8.garmin === 'busy' ? 'Henter …' : 'Hent nå'}</button>` : '', miss = st8.garmin === 'failed' ? 'Fikk ikke hentet. Prøv igjen.' : '';
   // Før det er sjekket hvem som henter, og for dem som ikke er logget inn, skal det ikke stå Garmin.
   const mine = S.server === false || (!S.server && !G) ? watchHealth() : null;
-  return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}<div class="tiles">${tiles.map((t, i) => t(tiles.length % 2 && i === tiles.length - 1 ? 318 : 146)).join('')}</div>
+  return `${mine ? (mine.warn ? `<div class="empty warn" role="alert">${mine.warn}</div>` : '') : foot && G ? `<div class="empty warn" role="alert">${foot}</div>` : ''}${sleep}${sickCard()}<div class="tiles">${tiles.map((t, i) => t(tiles.length % 2 && i === tiles.length - 1 ? 318 : 146)).join('')}</div>
   <div class="foot">${mine ? mine.foot : G ? got + (G.error && G.error !== 'key' ? `${got ? '. ' : ''}Siste henting feilet, prøver igjen` : '') : foot}${!mine && miss ? `<div role="alert">${miss}</div>` : ''}${mine ? '' : fetchBtn}</div>`;
 }
 /** Én måling over tid, åpnet fra Helse. */
 export function vital() {
-  const k = S.vital; if (!k) return '';
+  const k = S.vital; if (!k) return ''; if (k === 'syk') return sickPage();
   const R = rows(), until = lastWhole(k, S.today), last = latest(R, k, S.today), sleep = k === 'sleep_s', steps = k === 'steps', [title, unit] = { steps: ['Skritt', ''], sleep_s: ['Søvn', ''], resting_hr: ['Hvilepuls', 'BPM'], hrv: ['HRV', 'ms'] }[k];
   const about = k === 'hrv' ? 'HRV er hvor mye tiden mellom hjerteslagene varierer. Høyere enn vanlig tyder på at du er uthvilt.' : k === 'resting_hr' ? 'Er den høyere enn vanlig i flere dager, kan du være sliten eller i ferd med å bli syk.' : '';
   const plain = (/** @type {number} */ v) => (sleep ? long(v) : num(v, 0));

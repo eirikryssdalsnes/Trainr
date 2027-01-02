@@ -1,8 +1,8 @@
 // Utvalg og snitt av helsedata. Alt her er dekket av tester. Mangler data, er svaret null.
 import { addDays, addMonths, daysBetween, daysInMonth, parts } from './dates.js';
-/** @typedef {'sleep_s'|'deep_s'|'light_s'|'rem_s'|'awake_s'|'sleep_score'|'resting_hr'|'hrv'|'vo2max'|'steps'} Key */
+/** @typedef {'sleep_s'|'deep_s'|'light_s'|'rem_s'|'awake_s'|'sleep_score'|'sleep_hr'|'breath'|'resting_hr'|'hrv'|'vo2max'|'steps'} Key */
 /** Hvordan klokka vurderte delene av natta, se sleepParts i map.js. Finnes bare fra Garmin. @typedef {Partial<Record<'len'|'deep'|'rem'|'awake'|'calm'|'stress', string>>} Parts */
-/** @typedef {{date:string, sleep_parts?:Parts|null} & Record<Key, number|null>} Day */
+/** @typedef {{date:string, sleep_parts?:Parts|null} & Record<Exclude<Key, 'sleep_hr'|'breath'>, number|null> & Partial<Record<'sleep_hr'|'breath', number|null>>} Day */
 
 /** Siste dag med en verdi, ikke eldre enn maxAge dager. @param {Day[]} rows @param {Key} key @param {string} today @param {number} [maxAge] */
 export function latest(rows, key, today, maxAge = Infinity) {

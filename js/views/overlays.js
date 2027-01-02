@@ -1,4 +1,5 @@
 // Øktdetaljer, logging, ark og bekreftelser.
+import { sickSheet } from './illness.js';
 import { PLAN_AHEAD, S, activeTemplates, formFields, formIcon, formSport, canKeep, titleOf, currentOf, isFavorite, live, freeToPair, nextExercise, pauseOf, planClashes, planOf, shownExercise, templateIcon, validDraft, validTemplate, validForm, validSet } from '../state.js';
 import { flatPace } from '../form.js';
 import { byLift, hasSpeed, lapBars, movingSec, speed, speedText, lastDone, previous, suggest, working } from '../calc.js';
@@ -218,6 +219,7 @@ function pair() {
   return sheet('Lag supersett', S.tpl ? (a === null ? 'Velg to øvelser' : 'Velg én til') : `Sammen med ${esc(shortName(ids[a ?? 0]))}`, 'pair-close', `<div class="acts wh">${free.map((i) => `<button class="${i === a ? 'on' : ''}" data-act="pair-pick:${i}"${S.tpl ? ` aria-pressed="${i === a}"` : ''}>${pic(I[ids[i]], 38)}<span class="grow">${esc(shortName(ids[i]))}</span>${i === a ? line(D.check, 20, 3) : ''}</button>`).join('')}</div>${S.tpl ? '' : '<button class="wide" data-act="pair-list">Velg en annen øvelse</button>'}`, 'form');
 }
 export function sheets() {
+  if (S.sickAsk) return sickSheet();
   if (S.pair) return pair();
   if (S.more !== null) return more();
   if (S.over && S.session && !S.session.min && !S.draft) return whole();

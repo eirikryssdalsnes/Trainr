@@ -42,7 +42,8 @@ export const S = {
   /** Hvilken vei det ble byttet mellom Måned og Uke sist. */ calDir: 0, /** Hvilken vei Resultat ble åpnet eller lukket sist. */ lookDir: 0,
   /** Alle øvelsene i Styrke, ikke bare de siste. */ allLifts: false, period: 91, runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
-  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'resting_hr'|'hrv'|null} */ vital: null, vitalPeriod: 30,
+  /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'resting_hr'|'hrv'|'syk'|null} */ vital: null, vitalPeriod: 30,
+  /** Dagene brukeren har meldt seg syk. Ligger bare på telefonen. @type {import('./illness.js').Sick|null} */ sick: null, /** Arket der man sier hvor syk man er. */ sickAsk: false,
   /** Natta som er åpnet i lista over søvn. @type {string|null} */ night: null,
   /** Hvilken vei kalenderen bladde sist. */ monthDir: 0,
   /** Øvelsen «Mer» er åpnet for. @type {number|null} */ more: null,
@@ -111,7 +112,7 @@ export async function skipInstall() { db.saveKv('installSkipped', true).catch(()
 export async function init() {
   try {
     const d = await db.load();
-    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; useMine(S.settings); S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); checkForgotten();
+    S.all = d.workouts; S.session = d.session; S.draft = d.draft; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.sick = d.sick; S.settings = d.settings; useMine(S.settings); S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); checkForgotten();
     // Aldri midt i en økt, eller når man kommer tilbake fra Polar eller WHOOP.
     if (!S.session && !S.draft && !/[?&](code|error)=/.test(location.search)) {
       // Den som alt har brukt appen i nettleseren, slipper rett inn til øktene sine.
@@ -123,7 +124,7 @@ export async function init() {
   S.ready = true; draw();
 }
 /** Leser inn det synken har hentet. Pågående økt og kladd røres ikke. */
-export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.settings = d.settings; useMine(S.settings); S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); draw(); }
+export async function reload() { const d = await db.load(); S.all = d.workouts; S.favorites = d.favorites; S.profile = d.profile; S.templates = d.templates || []; S.health = d.health; S.sick = d.sick; S.settings = d.settings; useMine(S.settings); S.plan = d.plan; S.brand = d.brand; S.link = d.link; S.server = d.server; S.watchAsked = d.watchAsked; S.weather = d.weather; refreshLog(); draw(); }
 /** Kalles når appen vises igjen, så «i dag» stemmer etter midnatt. */
 export function wake() {
   const t = dateKey(); S.opened = Date.now();
@@ -709,8 +710,16 @@ export function answer(/** @type {boolean} */ yes) { const a = S.ask; S.ask = nu
 export const formOf = () => { if (cached?.log !== S.log) cached = { log: S.log, form: runForm(S.log) }; return cached.form; };
 /** @type {{log:Workout[], health:typeof S.health, list:import('./vo2.js').Estimate[]}|null} */ let vo2 = null;
 /** Vårt eget estimat på VO2-maks etter hver tur. */
+/** @param {import('./illness.js').Sick} sick */
+const saveSick = (sick) => { set({ sick, sickAsk: false }); guard(db.saveKv('sick', sick)); };
+/** Melder fra om sykdom. En ny melding mens man er syk, endrer bare hvor syk man er. @param {'lett'|'feber'} kind */
+export const fallSick = (kind) => { const l = S.sick?.list ?? [], now = l.find((p) => !p.to); saveSick({ no: null, list: now ? l.map((p) => (p === now ? { ...p, kind } : p)) : [...l.slice(-19), { from: S.today, to: null, kind }] }); };
+/** Frisk igjen. Ble det meldt ved en feil samme dag, blir det borte. */
+export const getWell = () => saveSick({ no: S.today, list: (S.sick?.list ?? []).flatMap((p) => (p.to ? [p] : p.from === S.today ? [] : [{ ...p, to: S.today }])) });
+/** Nei på spørsmålet om man kjenner seg syk. Det stilles igjen neste dag hvis pulsen fortsatt er høy. */
+export const notSick = () => saveSick({ list: S.sick?.list ?? [], no: S.today });
 /** Åpner en måling fra Helse, med den korteste perioden som har nok å vise. @param {NonNullable<typeof S.vital>} k */
-export const openVital = (k) => { const R = trusted(S.health?.rows ?? []), L = PERIODS.map((p) => p[0]), n = L.find((d) => spans(R, k, S.today, d).filter((p) => p.v !== null).length > 2); set({ vital: k, night: null, vitalPeriod: n ?? L[0] }); };
+export const openVital = (k) => { if (k === 'syk') { set({ vital: k }); return; } const R = trusted(S.health?.rows ?? []), L = PERIODS.map((p) => p[0]), n = L.find((d) => spans(R, k, S.today, d).filter((p) => p.v !== null).length > 2); set({ vital: k, night: null, vitalPeriod: n ?? L[0] }); };
 export const vo2Of = () => { if (vo2?.log !== S.log || vo2.health !== S.health) vo2 = { log: S.log, health: S.health, list: estimates(S.log, trusted(S.health?.rows ?? []), formOf()) }; return vo2.list; };
 export const vo2Now = (/** @type {string} */ date) => capacityAt(vo2Of(), date);
 export const fiveNow = () => fiveK(vo2Of(), S.today);

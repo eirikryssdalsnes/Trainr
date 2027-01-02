@@ -54,12 +54,12 @@ export async function temps(activities, mine, ask, save, now, max = TEMP_MAX, re
 }
 /** Første gang hentes ett år med helsedata og alle økter, siden de ti siste dagene.
  * @param {(path:string, file?:boolean) => Promise<any>} get @param {boolean} first
- * @param {{health:(rows:Day[]) => Promise<void>, workouts:() => Promise<Workout[]>, save:(list:Workout[]) => Promise<void>, history:() => Promise<void>, temp?:((q:{url:string, at:number}) => Promise<number|null>)|null, year?:boolean}} store year: dagene hentes for et helt år, så eldre skritt kommer med @param {number} [now] */
+ * @param {{health:(rows:Day[]) => Promise<void>, workouts:() => Promise<Workout[]>, save:(list:Workout[]) => Promise<void>, history:() => Promise<void>, temp?:((q:{url:string, at:number}) => Promise<number|null>)|null, year?:boolean, nights?:boolean}} store year: dagene hentes for et helt år, så eldre skritt kommer med. nights: nettene hentes for ti uker, så eldre puls i søvn kommer med @param {number} [now] */
 export async function pull(get, first, store, now = Date.now()) {
   const from = day(now - (first ? 363 : 10) * DAY), today = day(now), to = day(now + DAY);
   const days = (await get(`/usersummary-service/v2/dailysummaries?startDate=${store.year ? day(now - 363 * DAY) : from}&endDate=${today}`))?.data ?? [];
   /** @type {any[]} */ const sleep = [];
-  for (let a = Date.parse(from); a <= now; a += 28 * DAY) sleep.push(...((await get(`/sleep-service/sleep/dailySleepSummariesByDate?startDate=${day(a)}&endDate=${day(Math.min(a + 27 * DAY, now))}`)) ?? []));
+  for (let a = Date.parse(store.nights && !first ? day(now - 70 * DAY) : from); a <= now; a += 28 * DAY) sleep.push(...((await get(`/sleep-service/sleep/dailySleepSummariesByDate?startDate=${day(a)}&endDate=${day(Math.min(a + 27 * DAY, now))}`)) ?? []));
   // Ikke alle klokker har HRV og VO2-maks. Da hentes resten likevel.
   const extra = (/** @type {string} */ path) => get(path).catch((e) => { if (e instanceof Problem && e.code === 'rate') throw e; return null; });
   const hrv = (await extra(`/hrv-service/hrv/daily/${from}/${today}`))?.hrvSummaries ?? [], vo2 = (await extra(`/metrics-service/metrics/maxmet/daily/${from}/${today}`)) ?? [];

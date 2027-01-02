@@ -13,7 +13,7 @@ import { needTemp } from '../../supabase/functions/garmin/map.js';
 import { addDays, dateKey } from '../dates.js';
 /** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {'garmin'|'polar'|'whoop'|'apple'|'none'} Brand */
-/** @typedef {{brand:Brand, v4?:boolean, named?:boolean, deepAt?:number, steps?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
+/** @typedef {{brand:Brand, v4?:boolean, named?:boolean, deepAt?:number, steps?:boolean, pulse?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
 /** Så gamle får tallene være før nye hentes. Under en økt hentes det sjeldnere, siden det er telefonen selv som gjør jobben. TICK er litt lengre enn AGE, så hver runde rekker å bli gammel nok. */
 const AGE = 5 * 60000, AGE_TRAINING = 30 * 60000, TICK = AGE + 30000, SOON = 60000;
@@ -162,7 +162,7 @@ const workouts = async () => (await db.load()).workouts;
 async function fromGarmin(l) {
   const line = garminLine(() => sync.withToken(async (t) => t));
   try {
-    await pull(await login(line, l.key ?? ''), !l.done, { health: (rows) => saveHealth(rows, 'garmin'), workouts, save: db.saveWorkouts, year: !l.steps, history: async () => { await patch(l, { done: true, steps: true }); }, temp: S.weather ? temperature : null });
+    await pull(await login(line, l.key ?? ''), !l.done, { health: (rows) => saveHealth(rows, 'garmin'), workouts, save: db.saveWorkouts, year: !l.steps, nights: !l.pulse, history: async () => { await patch(l, { done: true, steps: true, pulse: true }); }, temp: S.weather ? temperature : null });
   } finally { line.close(); }
 }
 /** @param {Link} l @param {any} q @returns {Promise<any>} */
