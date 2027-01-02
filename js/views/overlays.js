@@ -57,10 +57,12 @@ export function detail() {
   ${st && !n ? `<button class="main b52" data-act="fill:${w.id}">Legg til øvelser</button>` : ''}${w.note ? `<button class="said-n" data-act="rename:note:${w.id}" aria-label="Endre notatet">${esc(w.note)}</button>` : ''}${g.zones ? `<div class="line"><h2>Pulssoner</h2>${zoneBars(g.zones)}</div>` : ''}${laps(w)}${st && n ? `${trained(w)}<div><h2>Øvelser</h2>${w.exercises.map((e, i) => `<button class="ex-line d${placeOf(w.exercises, i) === 2 ? ' ss-b' : ''}" data-act="page:${e.id}">${pic(I[e.id], 38)}<span class="grow">${esc(exercise(e.id).name)}</span><span class="sub2">${setsText(e.sets, exercise(e.id).kind)}</span></button>`).join('')}</div>` : ''}${canKeep(w) ? `<button class="wide" data-act="keep:${w.id}">Lagre som fast økt</button>` : ''}${w.note ? '' : `<button class="txt dim2 note-a" data-act="rename:note:${w.id}">Legg til notat</button>`}</div>`;
 }
 
-const TYPES = [['alle', 'Alle'], ['styrke', 'Styrke'], ['lop', 'Løping'], ['annet', 'Annet']];
+const TYPES = [['alle', 'Alle'], ['styrke', 'Styrke'], ['lop', 'Løping'], ['kondisjon', 'Annen kondisjon'], ['annet', 'Annet']];
+/** Filteret følger fargene: løping for seg, de andre blå idrettene sammen, og de grønne for seg. @param {import('../calc.js').Workout} w */
+const groupOf = (w) => (w.type === 'annet' && colorOf(w) === 'lop' ? 'kondisjon' : w.type);
 export function list() {
   const l = S.list; if (!l) return '';
-  const all = S.log.filter((w) => l.type === 'alle' || w.type === l.type).reverse(), shown = all.slice(0, l.n);
+  const all = S.log.filter((w) => l.type === 'alle' || groupOf(w) === l.type).reverse(), shown = all.slice(0, l.n);
   let month = '';
   const rows = shown.map((w) => {
     const { y, m } = parts(w.date), key = w.date.slice(0, 7), head = key === month ? '' : `<h2 class="l-month">${MONTHS[m - 1][0].toUpperCase() + MONTHS[m - 1].slice(1)} <span class="dim">${y}</span></h2>`;

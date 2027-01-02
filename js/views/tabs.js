@@ -174,7 +174,7 @@ function running() {
   <svg class="chart" width="100%" viewBox="0 0 326 150" ${points(c.xy, W.map((x) => `${num(x.km, 1)} km, ${weekName(x)}`))} role="img" aria-label="Løpte km per uke, mest ${num(hi, 1)}">${poles(W.map((w, i) => ({ d: c.all[i], v: w.km })), 'run', 'var(--s3)')}</svg>
   <div class="spread axis"><span>${shortDate(W[0].from)}</span><span>${hi ? `Mest ${num(hi, 1)} km` : ''}</span><span>Denne uka</span></div>
   <div class="periods">${[[13, '3 mnd'], [26, '6 mnd'], [52, '1 år']].map(([n, l]) => choice(String(l), 'run-period:' + n, S.runPeriod === n)).join('')}</div></div>
-  ${runningForm()}${zones ? `<h2 class="h-hist">Pulssoner siste 30 dager</h2><div class="card">${zoneBars(zones)}</div>` : ''}
+  ${runningForm()}${zones ? `<h2 class="h-hist">Pulssoner siste 30 dager</h2><div class="card t-lop">${zoneBars(zones)}</div>` : ''}
   <div class="spread head"><h2>Siste turer</h2><button class="link" data-act="list:lop">Vis alle</button></div>
   ${S.log.filter((w) => w.type === 'lop').slice(-5).reverse().map((w) => block(w, `<span class="b-when">${w.km ? pace(w.durationSec / w.km) + ' /km<br>' : ''}${when(w.date, S.today)}</span>`)).join('')}`;
 }

@@ -182,7 +182,9 @@ textarea { font: inherit; color: inherit; border: 0; margin: 0; resize: none; ap
 
 /* Pulssoner og runder */
 .zones { display: flex; gap: 3px; height: 34px; border-radius: 10px; overflow: hidden; margin: 4px 0 12px; } .zones i { min-width: 3px; } .zone-l { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; font-size: 14px; } .zone-l > div > span { display: flex; align-items: center; gap: 6px; color: var(--fg3); } .zone-l i { width: 10px; height: 10px; border-radius: 50%; } .zone-l b { display: block; }
-.z1 { background: #57443d; } .z2 { background: #85604f; } .z3 { background: #b17f6c; } .z4 { background: #dfa68f; } .z5 { background: #f9e0d4; }
+/* Pulssonene har fargen til økten, lysere jo høyere sone. */
+.zones, .zone-l { --z1: #57443d; --z2: #85604f; --z3: #b17f6c; --z4: #dfa68f; --z5: #f9e0d4; } .t-lop .zones, .t-lop .zone-l { --z1: #3b484e; --z2: #587079; --z3: #7a98a5; --z4: #9db8c4; --z5: #dfebf0; } .t-annet .zones, .t-annet .zone-l { --z1: #434532; --z2: #666b4b; --z3: #8c9368; --z4: #b6bd8d; --z5: #e8ecd3; }
+.z1 { background: var(--z1); } .z2 { background: var(--z2); } .z3 { background: var(--z3); } .z4 { background: var(--z4); } .z5 { background: var(--z5); }
 
 /* Klokke og veiledning */
 .w-ic { color: var(--ac); } a.main { display: grid; place-items: center; text-decoration: none; } .foot .txt, .warn .txt { display: block; } .warn .txt { color: var(--ac); font-weight: 600; } .opt > svg { color: var(--ac); }
