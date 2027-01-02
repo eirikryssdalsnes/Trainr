@@ -14,12 +14,13 @@ const PATHS: Record<string, Record<string, string>> = {
 };
 /** Lista i svaret. Noen svar er en ren liste, selv om beskrivelsen fra Polar sier noe annet. */
 const rows = (d: Any, list: Any): Any[] => (Array.isArray(d) ? d : Array.isArray(list) ? list : []);
+const mean = (v: Any[]): number | null => { const l = v.filter((x) => typeof x === 'number' && x > 0); return l.length ? l.reduce((a, b) => a + b, 0) / l.length : null; };
 /** Polars nye løsning (v4), som henter for en valgt periode. Med features kan det bare hentes én dag om gangen. */
 const V4: Record<string, { path: string; features?: string[]; dates?: boolean; slim: (d: Any) => Any }> = {
   sessions: { path: '/training-sessions/list', dates: true, slim: (d) => (d?.trainingSessions ?? []).map(session) },
   day: { path: '/training-sessions/list', dates: true, features: ['samples', 'zones', 'laps', 'statistics', 'training-load-report'], slim: (d) => (d?.trainingSessions ?? []).map(session) },
   night: { path: '/sleeps', dates: true, features: ['sleep-evaluation', 'sleep-score'], slim: (d) => rows(d, d?.nightSleeps).map((n: Any) => ({ date: n.sleepDate, asleep: n.sleepEvaluation?.asleepDuration, phases: n.sleepEvaluation?.phaseDurations, score: n.sleepScore?.sleepScore })) },
-  recharge: { path: '/nightly-recharge-results', dates: true, slim: (d) => rows(d, d?.nightlyRechargeResults?.nightlyRechargeResults ?? d?.nightlyRechargeResults).map((r: Any) => ({ date: r.sleepResultDate, rmssd: r.meanNightlyRecoveryRmssd, rri: r.meanNightlyRecoveryRri })) },
+  recharge: { path: '/nightly-recharge-results', dates: true, slim: (d) => rows(d, d?.nightlyRechargeResults?.nightlyRechargeResults ?? d?.nightlyRechargeResults).map((r: Any) => ({ date: r.sleepResultDate, rmssd: r.meanNightlyRecoveryRmssd, rri: r.meanNightlyRecoveryRri, resp: r.meanNightlyRecoveryRespirationInterval, breaths: mean((r.breathingRateSamples ?? []).flatMap((s: Any) => s?.breathingRateValues ?? [])) })) },
   sports: { path: '/sports/list', slim: (d) => Object.fromEntries(rows(d, d?.sports).map((s: Any) => [String(s.id?.id ?? s.id), s.name ?? s.localizedNames?.en?.longName ?? '']).filter((x: Any) => x[1])) },
 };
 const tenth = (v: number) => Math.round(v * 10) / 10;

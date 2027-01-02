@@ -27,8 +27,9 @@ test('styrke fra klokka slås sammen med den fra appen', () => {
   assert.equal(out.length, 2); assert.equal(out[0].source, 'manual'); assert.equal(out[0].exercises[0].sets[0].kg, 80); assert.equal(out[0].avgHr, 150); assert.equal(out[1].mergedInto, 'm');
 });
 test('søvn, HRV og målt hvilepuls fra Polar', () => {
-  const { rows } = fromPolar({ sleep: { nights: [{ date: '2026-12-01', light_sleep: 13000, deep_sleep: 6000, rem_sleep: 5000, unrecognized_sleep_stage: 0, total_interruption_duration: 900, sleep_score: 81 }, { date: '2026-12-02' }] }, recharge: { recharges: [{ date: '2026-12-01', heart_rate_variability_avg: 44.6, heart_rate_avg: 48.4 }] } });
+  const { rows } = fromPolar({ sleep: { nights: [{ date: '2026-12-01', light_sleep: 13000, deep_sleep: 6000, rem_sleep: 5000, unrecognized_sleep_stage: 0, total_interruption_duration: 900, sleep_score: 81 }, { date: '2026-12-02' }] }, recharge: { recharges: [{ date: '2026-12-01', heart_rate_variability_avg: 44.6, heart_rate_avg: 48.4, breathing_rate_avg: 14.1 }] } });
   assert.equal(rows.length, 1); const [r] = rows; assert.deepEqual([r.date, r.sleep_s, r.deep_s, r.awake_s, r.sleep_score, r.hrv, r.resting_hr, r.vo2max], ['2026-12-01', 24000, 6000, 900, 81, 45, 48, null]);
+  assert.equal(r.breath, 14.1);
   assert.deepEqual(fromPolar({ exercises: null, sleep: null, recharge: null }), { activities: [], rows: [] });
 });
 test('WHOOP: lokal dato, soner, ferske økter venter, og blund teller ikke', () => {
@@ -103,6 +104,10 @@ test('Polar v4: bare grunntall, mølle, styrke, ukjent idrett og ødelagte økte
   const of = (/** @type {any} */ m) => planBrand(fromPolar4([S4({ exercises: [], ...m })], SPORTS4).map((x) => x.activity), [], 'polar', NOW)[0];
   const a = of({}); assert.deepEqual([a.km, a.gm.zones, a.gm.gap], [10.05, undefined, null]); assert.equal(of({ sport: '2' }).gm.in, 1); assert.equal(of({ sport: '15', m: null }).type, 'styrke'); assert.deepEqual([of({ sport: '6' }).name, of({ sport: '99' }).name], ['Ski', 'Økt']);
   assert.deepEqual(fromPolar4([S4({ start: null }), S4({ id: null }), S4({ ms: 0 })], SPORTS4), []);
+});
+test('Polar v4: pust i søvn, bare når tallet er mulig', () => {
+  const b = (v) => polarDays({ nights: [], recharge: [{ date: '2026-12-01', rmssd: 50, rri: 1200, ...v }] })[0].breath ?? null;
+  assert.equal(b({ resp: 4200 }), 14.3); assert.equal(b({ resp: 4.2 }), null, 'annen enhet enn ventet'); assert.equal(b({ resp: 4.2, breaths: 14.26 }), 14.3, 'da gjelder målingene gjennom natta'); assert.equal(b({ resp: 0, breaths: null }), null); assert.equal(b({}), null);
 });
 test('Polar v4: søvn, HRV og hvilepuls', () => {
   const [n, x] = polarDays({ nights: [{ date: '2026-12-01', asleep: '24000s', phases: { deep: '6000s', light: '13000s', rem: '5000s', wake: '900s' }, score: 81.2 }, { date: '2026-11-30', asleep: null, phases: null }], recharge: [{ date: '2026-12-01', rmssd: 44.6, rri: 1200 }, { date: '2026-12-02', rmssd: 800, rri: 1 }] });

@@ -39,10 +39,10 @@ const face = (g) => { const [w, t] = says(g); return `${dial(g)}<span class="ill
 export function sickCard() {
   const g = read(); return g ? `<button class="hs ill" data-act="vital:syk"><span class="spread"><b>Sykdomsmåler</b>${line(D.right, 18)}</span>${face(g)}</button>` : '';
 }
-/** Natta mot det vanlige, én rad per måling. @param {Read} g */
+/** Natta mot det vanlige, én rad per måling. Hvilepulsen fra Polar er målt i søvn, så den heter det her. @param {Read} g */
 function signs(g) {
   const R = rows(), d = g.date, r = R.find((x) => x.date === d); if (!r || g.state === 'gammel') return '';
-  const list = /** @type {[string, import('../illness.js').Sign, string][]} */ ([['Puls i søvn', 'sleep_hr', 'BPM'], ['Hvilepuls', 'resting_hr', 'BPM'], ['HRV', 'hrv', 'ms'], ['Pust', 'breath', '/min']]).flatMap(([name, k, unit]) => {
+  const list = /** @type {[string, import('../illness.js').Sign, string][]} */ ([['Puls i søvn', 'sleep_hr', 'BPM'], [S.health?.brand === 'polar' ? 'Puls i søvn' : 'Hvilepuls', 'resting_hr', 'BPM'], ['HRV', 'hrv', 'ms'], ['Pust', 'breath', '/min']]).flatMap(([name, k, unit]) => {
     const u = usual(R, k, d), v = r[k]; if (!u || !v) return [];
     // Det lyse feltet i midten er 44 % av linja, så grensen for det vanlige ligger 22 % fra midten.
     const far = (v - u.mid) / u.tol, x = Math.max(5, Math.min(95, 50 + far * 22)), out = (off(R, k, r) ?? 0) >= 1;

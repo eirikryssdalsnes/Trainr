@@ -13,7 +13,7 @@ import { needTemp } from '../../supabase/functions/garmin/map.js';
 import { addDays, dateKey } from '../dates.js';
 /** @typedef {import('../calc.js').Workout} Workout */
 /** @typedef {'garmin'|'polar'|'whoop'|'apple'|'none'} Brand */
-/** @typedef {{brand:Brand, v4?:boolean, named?:boolean, deepAt?:number, steps?:boolean, pulse?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
+/** @typedef {{brand:Brand, v4?:boolean, named?:boolean, deepAt?:number, steps?:boolean, pulse?:boolean, breath?:boolean, key?:string, access?:string, refresh?:string|null, expiresAt?:number|null, user?:string|null, connectedAt:number, expires?:string|null, syncedAt:number|null, triedAt:number, error:string|null, done:boolean}} Link */
 
 /** Så gamle får tallene være før nye hentes. Under en økt hentes det sjeldnere, siden det er telefonen selv som gjør jobben. TICK er litt lengre enn AGE, så hver runde rekker å bli gammel nok. */
 const AGE = 5 * 60000, AGE_TRAINING = 30 * 60000, TICK = AGE + 30000, SOON = 60000;
@@ -210,9 +210,11 @@ async function polar4(l) {
 
   /** @type {any[]} */ const nights = [];
   for (let i = 0; i < (first ? NIGHTS : 4); i++) { const d = addDays(today, -i), n = await soft('night', { from: d, to: addDays(d, 1) }); if (n === null) { if (i) break; continue; } nights.push(...n); }
-  await saveHealth(polarDays({ nights, recharge: await soft('recharge', { from: addDays(today, first ? -26 : -9), to: next }) }), 'polar');
+  // Pust kom til 2. januar 2027. De som alt var koblet til, får de siste ukene hentet på nytt én gang.
+  const recharge = await soft('recharge', { from: addDays(today, first || !l.breath ? -26 : -9), to: next });
+  await saveHealth(polarDays({ nights, recharge }), 'polar');
   if (S.weather) await temps(got.map((x) => x.activity), (await mine()).filter(recent), temperature, db.saveWorkouts, now, deep ? 900 : undefined, deep ? 450 : 0);
-  await patch(l, { named: true, ...(deep ? { deepAt: now } : {}) });
+  await patch(l, { named: true, ...(recharge ? { breath: true } : {}), ...(deep ? { deepAt: now } : {}) });
 }
 /** Den gamle løsningen, til den som koblet til før v4. Gir bare økter synket etter tilkoblingen. @param {Link} l */
 async function polar(l) {
