@@ -70,8 +70,8 @@ export function page() {
   return `<div class="full detail page" data-key="ex-${id}" data-back="page-close"><div class="spread">${round('page-close', 'Tilbake', D.left)}<button class="round star2${fav ? ' on' : ''}" data-act="favorite:${id}" aria-pressed="${fav}" aria-label="Favoritt">${line(STAR, 24, 1.9)}</button></div>
   <h1 class="ex-h1"><button data-act="${own ? `make:${id}` : `rename:exercise:${id}`}" aria-label="${esc(x.name)}. Trykk for å endre navnet">${esc(x.name)}</button></h1>
   ${L.length > 1 ? lookWords(L, at ?? '') : ''}
-  ${res ? result(id) : w.main.length ? `<div class="card trained" data-key="look">${look(id)}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
-  ${res ? hist + does : does + hist}
+  <div class="look-b${S.lookDir > 0 ? ' in-r' : S.lookDir < 0 ? ' in-l' : ''}" data-key="${res ? 'resultat' : 'om'}" data-steps="${L.length < 2 ? 0 : res ? 1 : at === L[1][0] && H.length ? 2 : 0}">${res ? result(id) : w.main.length ? `<div class="card trained" data-key="look">${look(id)}<div>${row(3, 'Primært', w.main)}${row(2, 'Sekundært', w.help)}</div></div>` : ''}
+  ${res ? hist + does : does + hist}</div>
   <button class="wide" data-act="${own ? `make:${id}` : `rename:exercise:${id}`}">${own ? 'Rediger øvelsen' : 'Endre navn'}</button></div>`;
 }
 

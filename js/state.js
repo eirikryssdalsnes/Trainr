@@ -39,6 +39,7 @@ export const S = {
   /** @type {Draft|null} */ draft: null,
   tab: 'idag', today, day: today, month: today.slice(0, 7),
   dev: 'styrke', /** Hvilken vei Statistikk bladde sist. */ devDir: 0,
+  /** Hvilken vei det ble byttet mellom Måned og Uke sist. */ calDir: 0, /** Hvilken vei Resultat ble åpnet eller lukket sist. */ lookDir: 0,
   /** Alle øvelsene i Styrke, ikke bare de siste. */ allLifts: false, period: 91, runPeriod: 13, /** 0 er siste 12 måneder, 1 er året før. */ formYear: 0, allHistory: false,
   /** Alle økter. @type {{type:string, n:number}|null} */ list: null,
   /** Målingen som er åpnet fra Helse, og perioden som vises. @type {'steps'|'sleep_s'|'resting_hr'|'hrv'|null} */ vital: null, vitalPeriod: 30,
@@ -270,7 +271,7 @@ export const deleteMake = () => { const id = S.make?.id; if (id) set({ ask: { ti
 
 // ---------- navigasjon ----------
 /** @param {string} tab */
-export const go = (tab) => { S.tab = tab; S.monthDir = 0; S.devDir = 0; draw(); };
+export const go = (tab) => { S.tab = tab; S.monthDir = 0; S.devDir = 0; S.calDir = 0; draw(); };
 /** Måneden med den siste dagen det kan planlegges for. Måned og Uke går like langt fram. */
 export const lastMonth = () => addDays(weekStart(S.today), 7 * PLAN_AHEAD + 6).slice(0, 7);
 /** @param {number} n */
@@ -533,7 +534,7 @@ export const setMinutes = (v) => edit(() => { if (S.draft) S.draft.minutes = v; 
 function store(w, clear) {
   S.all = S.all.filter((x) => x.id !== w.id).concat(w); refreshLog();
   if (clear) S[clear] = null;
-  S.form = null; S.adding = false; S.picking = false; S.more = null; S.over = false; S.page = null; S.muscleOn = null; S.detail = w.id; if (S.planWeek) S.planWeek = weekStart(w.date); S.monthDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
+  S.form = null; S.adding = false; S.picking = false; S.more = null; S.over = false; S.page = null; S.muscleOn = null; S.detail = w.id; if (S.planWeek) S.planWeek = weekStart(w.date); S.monthDir = 0; S.calDir = 0; S.tab = 'kalender'; S.day = w.date; S.month = w.date.slice(0, 7);
   S.lit = clear === 'session' ? w.id : null; if (S.lit) setTimeout(() => { if (S.lit === w.id) set({ lit: null }); }, LIT);
   guard(db.saveWorkout(w, clear)); draw();
 }
@@ -724,7 +725,8 @@ export const planClashes = (extra) => clashes(extra ? [...S.plan.filter((p) => p
 export const PLAN_AHEAD = 8, PLAN_BACK = 12; // uker
 /** Kalenderen bytter mellom måned og uke, og blir på dagen som vises. @param {string} view */
 export function showCalendar(view) {
-  S.monthDir = 0;
+  if ((view === 'uke') === !!S.planWeek) return;
+  S.monthDir = 0; S.calDir = view === 'uke' ? 1 : -1;
   if (view === 'uke') S.planWeek ??= weekStart(S.day);
   else if (S.planWeek) {
     const from = S.planWeek, end = addDays(from, 6); S.planWeek = null;

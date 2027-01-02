@@ -59,7 +59,7 @@ const ACT = {
   list: (type) => A.set({ list: { type, n: 40 } }), 'list-more': () => A.set({ list: S.list && { ...S.list, n: S.list.n + 40 } }), 'close-list': () => A.set({ list: null }), period: (p) => A.set({ period: +p }),
   vital: (k) => A.openVital(/** @type {NonNullable<typeof S.vital>} */ (k)), 'close-vital': () => A.set({ vital: null }), 'vital-period': (n) => A.set({ vitalPeriod: +n, night: null }), night: (d) => A.set({ night: S.night === d ? null : d }),
   open: (detail) => A.set({ detail, muscleOn: null }), 'close-detail': () => A.set({ detail: null, muscleOn: null, lit: null }), 'muscle-on': (m) => A.set({ lit: null, muscleOn: S.muscleOn === m ? null : m }), 'muscle-week': (m) => A.set({ muscleWeek: S.muscleWeek === m ? null : m }), keep: A.openKeep,
-  page: (page, look) => A.set({ page, more: null, allHistory: false, look: look === 'resultat' ? look : 'film' }), look: (v) => { if (v !== S.look) A.set({ look: v === 'film' || v === 'resultat' ? v : 'muskler' }); }, film: () => film.play(), 'page-close': () => A.set({ page: null, allHistory: false }), rename: (what, id) => A.openRename(/** @type {'workout'|'exercise'|'note'} */ (what), id), 'rename-close': () => A.set({ rename: null }), 'rename-save': A.saveRename,
+  page: (page, look) => A.set({ page, more: null, allHistory: false, lookDir: 0, look: look === 'resultat' ? look : 'film' }), look: showLook, film: () => film.play(), 'page-close': () => A.set({ page: null, allHistory: false }), rename: (what, id) => A.openRename(/** @type {'workout'|'exercise'|'note'} */ (what), id), 'rename-close': () => A.set({ rename: null }), 'rename-save': A.saveRename,
   make: (id) => A.openMake(id || null, S.query), 'make-close': A.closeMake, 'make-save': A.saveMake, 'make-delete': A.deleteMake, 'make-muscle': A.makeMuscle, 'make-kind': (k) => A.editMake((m) => { m.kind = /** @type {typeof m.kind} */ (k); }), 'make-role': (role) => { if (S.make) A.set({ make: { ...S.make, role: /** @type {'main'|'help'} */ (role) } }); }, edit: A.editWorkout, delete: A.remove,
   begin: (id) => A.begin(id || null), expand: A.expand, minimize: A.minimize, skip: A.skipRest, 'rest-more': () => A.moreRest(30000), peek: () => A.set({ peek: !S.peek, exDir: 0 }), over: () => A.set({ over: true }), 'over-close': () => A.set({ over: false }), go: (i) => A.goExercise(+i), finish: () => A.finish(), discard: A.discard, 'close-draft': A.closeDraft,
   exercise: (i) => A.toggleExercise(+i), set: (i, j) => A.tapSet(+i, +j), done: (i, j) => { armSound(); const b = root.querySelector('.slot:not([aria-hidden]) .fx .main.big'), from = b && boxOf(b); A.completeSet(+i, +j); if (from) grow(root, from); }, more: (i) => A.showMore(+i), 'close-more': () => A.showMore(null), rest: (d) => A.stepRest(+d), 'warm-add': A.addWarmup, 'warm-drop': A.dropWarmup, swap: () => { A.swapExercise(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, move: (d) => A.moveExercise(+d), 'drop-exercise': A.dropWhole, pair: A.openPair, 'pair-pick': (i) => A.pickPair(+i), 'pair-list': () => { A.pairFromList(); root.querySelector('.pick .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 'pair-close': () => A.set({ pair: null }), unpair: A.unpair, 'tpl-unpair': A.unpairTemplate, 'add-set': (i) => A.addSet(+i), 'rem-set': (i) => A.removeSet(+i),
@@ -69,7 +69,7 @@ const ACT = {
   lifts: () => A.set({ lifts: true }), 'lifts-close': () => A.set({ lifts: false }), own: A.openOwn, 'own-close': () => A.set({ own: null }), 'own-step': (f, d) => A.stepOwn(/** @type {'kg'|'reps'} */ (f), +d), 'own-save': A.saveOwn, 'own-drop': A.dropFavorite, rec: A.openRecord, 'rec-close': () => A.set({ rec: null }), 'rec-step': (f, d) => A.stepRecord(/** @type {'kg'|'reps'} */ (f), +d), 'rec-save': A.saveRecord, 'rec-drop': A.dropRecord,
   add: () => A.set({ adding: true }), 'close-add': () => A.set({ adding: false, addTo: null }), fill: A.openFill, 'fill-with': (v) => { if (S.addTo) A.fillWorkout(S.addTo, v || null); }, 'add-strength': (id) => A.addStrength(id || null), 'add-cardio': (t) => A.addCardio(t), 'form-step': (f, d) => A.stepForm(f, +d), 'form-more': A.moreForm,
   'close-form': () => A.set({ form: null, sporting: false }), sport: () => A.set({ sporting: true }), 'sport-close': () => A.set({ sporting: false }), 'sport-set': A.setSport, 'save-form': A.saveForm, account: U.open, 'account-close': U.close, 'account-view': (v) => U.show(/** @type {'login'|'signup'} */ (v)), avatar: U.setAvatar, 'log-out': U.logOut,
-  calendar: A.showCalendar, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(type, id), 'plan-edit': A.editPlan, 'plan-day': (d) => A.setPlanForm('date', d), 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
+  calendar: showCal, 'add-on': A.addOn, 'plan-week': (n) => A.movePlan(+n), 'plan-add': (planAdd) => A.set({ planAdd }), 'plan-add-close': () => A.set({ planAdd: null }), 'plan-new': (type, id) => A.planNew(type, id), 'plan-edit': A.editPlan, 'plan-day': (d) => A.setPlanForm('date', d), 'plan-form-close': () => A.set({ planForm: null }), 'plan-save': A.savePlan, 'plan-drop': A.dropPlan, 'plan-copy': A.copyPlan,
   watch: W.open, 'watch-close': () => { W.close(); next(); }, 'watch-choose': W.choose, 'watch-pick': (b) => { W.pick(/** @type {W.Brand} */ (b)); next(); }, 'watch-step': (n) => W.step(+n), 'watch-join': W.authorize, 'watch-leave': W.disconnect, weather: (v) => { W.answerWeather(v === '1'); next(); }, 'fetch-watch': () => { if (S.server) sync.fetchGarmin(); else W.fetchNow(); },
   'install-skip': () => { A.skipInstall().then(W.check); },
   intro: N.open, 'intro-close': () => { N.close(); W.check(); next(); }, 'intro-later': () => { W.later(); N.close(); }, 'intro-signup': () => { N.close(); U.show('signup'); }, 'intro-watch': () => { N.close(); W.open(); }, 'intro-step': (n) => N.step(+n), 'intro-kg': (d) => N.kg(+d), 'intro-reps': (d) => N.reps(+d), 'intro-set': N.complete, 'intro-day': (i) => N.pickDay(+i), 'intro-plan': N.plan,
@@ -80,6 +80,23 @@ const PARTS = ['styrke', 'lop', 'helse'];
 function showDev(dev) {
   if (dev === S.dev) return;
   A.set({ dev, devDir: Math.sign(PARTS.indexOf(dev) - PARTS.indexOf(S.dev)) }); const s = root.querySelector('.screen.dev'); if (s?.scrollTop) s.scrollTop = 0;
+}
+/** Bytter mellom Måned og Uke, og viser den nye fra toppen. @param {string} view */
+function showCal(view) { A.showCalendar(view); const s = root.querySelector('.screen.cal-s'); if (s?.scrollTop) s.scrollTop = 0; }
+/** Bytter mellom Resultat, Bevegelse og Muskler på øvelsessiden. @param {string} v */
+function showLook(v) {
+  if (v === S.look) return;
+  const whole = v === 'resultat' || S.look === 'resultat';
+  A.set({ look: v === 'film' || v === 'resultat' ? v : 'muskler', lookDir: whole ? (v === 'resultat' ? -1 : 1) : S.lookDir });
+  // Står man lenger nede, rulles det opp, så man ser hva som ble byttet.
+  const s = root.querySelector('.look-b')?.parentElement; if (s?.scrollTop) s.scrollTo({ top: 0, behavior: whole || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+/** Et sveip går til det neste eller forrige av ordene øverst, eller til neste øvelse under en økt. @param {number} n @param {HTMLElement} el */
+function stepTo(n, el) {
+  if (el.matches('.cal-b')) showCal(n > 0 ? 'uke' : 'maned');
+  else if (el.matches('.dev-body')) { const to = PARTS[PARTS.indexOf(S.dev) + n]; if (to) showDev(to); }
+  else if (el.matches('.look-b')) showLook(n < 0 ? 'resultat' : root.querySelectorAll('.page .look-w button')[1]?.getAttribute('data-act')?.split(':')[1] ?? 'muskler');
+  else A.stepExercise(n);
 }
 /** Økten som ble åpnet fra en søyle på Oversikt eller en farget blokk. */ let fromBar = '';
 /** @param {string} id */
@@ -97,7 +114,7 @@ function act(name, args, b) {
   else if (page) leave(page, () => ACT[name](...args), { down: page.classList.contains('log') });
   else ACT[name]?.(...args);
 }
-listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, month: (n) => (S.planWeek ? A.movePlan(n) : A.moveMonth(n)), step: (n) => { if (S.session && !S.session.min) A.stepExercise(n); else { const to = PARTS[PARTS.indexOf(S.dev) + n]; if (to) showDev(to); } }, turn: N.turn, slide: (n) => ACT.look(n > 0 ? 'muskler' : 'film'), repeat: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, move: A.shiftPlan, sort: A.sortExercise });
+listen(root, { close: (name) => ACT[name]?.(), back: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, step: stepTo, turn: N.turn, slide: (n) => ACT.look(n > 0 ? 'muskler' : 'film'), repeat: (key) => { const [name, ...args] = key.split(':'); ACT[name]?.(...args); }, move: A.shiftPlan, sort: A.sortExercise });
 // Trykk utenfor et ark er det samme som lukkeknappen. Er tastaturet oppe, lukker første trykk bare det, så det du har skrevet ikke går tapt.
 let outside = false, early = false; // early: fingeren kom ned mens noe var på vei ut
 root.addEventListener('pointerdown', (e) => { early = isLeaving(); outside = e.target instanceof HTMLElement && !!e.target.dataset.outside && !(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement); });

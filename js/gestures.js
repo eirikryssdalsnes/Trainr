@@ -1,4 +1,4 @@
-// Bevegelser: ark som dras ned, sveip tilbake fra venstre kant, sveip mellom måneder, uker, øvelser, delene av Statistikk og stegene i gjennomgangen, avlesing av grafer, hold inne for å telle, dra planlagte økter, og knappen som vokser til pausen.
+// Bevegelser: ark som dras ned, sveip tilbake fra venstre kant, sveip mellom ordene øverst (Måned og Uke, delene av Statistikk, og delene av en øvelse), øvelser og stegene i gjennomgangen, avlesing av grafer, hold inne for å telle, dra planlagte økter, og knappen som vokser til pausen.
 import { ANDROID } from './platform.js';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let leaving = false, block = false, /** @type {(() => void)|null} */ end = null;
@@ -54,8 +54,8 @@ export function leave(el, done, { from = 0, down = false } = {}) {
   then(a, () => { done(); a.cancel(); b?.cancel(); el.style.transform = ''; if (next) next.style.transform = ''; });
 }
 const EDGE = 28; // så langt inn fra venstre kant kan sveipet starte. Android har sin egen tilbakebevegelse, se back.js
-/** @typedef {{kind:'sheet'|'month'|'graph'|'page'|'step'|'slide'|'turn', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
-/** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, month:(n:number) => void, step:(n:number) => void, turn:(n:number) => void, slide:(n:number) => void, repeat:(act:string) => void, move:(id:string, day:string) => void, sort:(from:number, to:number) => void}} on */
+/** @typedef {{kind:'sheet'|'graph'|'page'|'step'|'slide'|'turn', el:HTMLElement, id:number, x:number, y:number, on:boolean, d:number, at:number, speed:number}} Move */
+/** @param {HTMLElement} root @param {{close:(name:string) => void, back:(key:string) => void, step:(n:number, el:HTMLElement) => void, turn:(n:number) => void, slide:(n:number) => void, repeat:(act:string) => void, move:(id:string, day:string) => void, sort:(from:number, to:number) => void}} on */
 export function listen(root, on) {
   /** @type {Move|null} */ let g = null, x = 0, frame = 0;
   const press = presses(root, on, () => { g = null; }), sort = sorts(root, on.sort);
@@ -66,10 +66,10 @@ export function listen(root, on) {
     if (g || leaving || !e.isPrimary || !(e.target instanceof Element) || e.target.closest('.slot[aria-hidden]')) return;
     const page = !ANDROID && e.clientX - root.getBoundingClientRect().left <= EDGE ? /** @type {HTMLElement|null} */ (e.target.closest('[data-back]')) : null;
     if (page) { g = { kind: 'page', el: page, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 }; return; }
-    const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), cal = e.target.closest('[data-swipe]'), step = /** @type {HTMLElement|null} */ (e.target.closest('.chips') ? null : e.target.closest('[data-steps]') ?? e.target.closest('.dev')?.querySelector('[data-steps]') ?? null), slide = /** @type {HTMLElement|null} */ (e.target.closest('.look, .g-step .trained')?.querySelector('[data-slide]') ?? null), turn = /** @type {HTMLElement|null} */ (e.target.closest('[data-turn]'));
-    const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || cal?.querySelector('[data-swiped]') || slide || turn || (e.target instanceof HTMLInputElement && e.target === document.activeElement ? null : step));
+    const bar = e.target.closest('[data-close] > .bar44'), graph = e.target.closest('[data-graph]'), step = /** @type {HTMLElement|null} */ (e.target.closest('.chips') ? null : e.target.closest('[data-steps]') ?? e.target.closest('.dev, .cal-s, .page')?.querySelector('[data-steps]') ?? null), slide = /** @type {HTMLElement|null} */ (e.target.closest('.page, .g-step .trained')?.querySelector('[data-slide]') ?? null), turn = /** @type {HTMLElement|null} */ (e.target.closest('[data-turn]'));
+    const el = /** @type {HTMLElement|null} */ (bar ? bar.parentElement : graph || slide || turn || (e.target instanceof HTMLInputElement && e.target === document.activeElement ? null : step));
     if (!el) return;
-    g = { kind: bar ? 'sheet' : graph ? 'graph' : cal ? 'month' : slide ? 'slide' : turn ? 'turn' : 'step', el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 };
+    g = { kind: bar ? 'sheet' : graph ? 'graph' : slide ? 'slide' : turn ? 'turn' : 'step', el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, d: 0, at: e.timeStamp, speed: 0 };
     if (graph) read(g, e.clientX);
   });
   root.addEventListener('pointermove', (e) => {
@@ -81,13 +81,16 @@ export function listen(root, on) {
     if (!g.on) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
       if (sheet ? dy < Math.abs(dx) : g.kind === 'page' ? dx < Math.abs(dy) : Math.abs(dx) < Math.abs(dy)) { g = null; return; }
+      // Fra filmen går sveipet mot høyre til Resultat, og da er det hele siden som bytter.
+      const body = g.kind === 'slide' && dx > 0 && g.el.dataset.slide === '1' ? /** @type {HTMLElement|null} */ (g.el.closest('[data-steps="2"]')) : null;
+      if (body) { g.kind = 'step'; g.el = body; }
       g.on = true; try { root.setPointerCapture(g.id); } catch { /* fingeren er alt løftet */ }
     }
     g.speed = (d - g.d) / Math.max(1, e.timeStamp - g.at); g.at = e.timeStamp; g.d = d;
     if (still.matches) return;
     if (g.kind === 'slide') { g.el.style.transition = 'none'; g.el.style.transform = `translateX(${rest(g.el) + (Number(g.el.dataset.slide) === (d < 0 ? 1 : 2) ? d : d * 0.2)}px)`; return; }
     if (g.kind === 'turn') { turnTo(g.el, d); return; }
-    g.el.style.transform = sheet ? `translateY(${Math.max(0, d)}px)` : `translateX(${g.kind === 'page' ? Math.max(0, d) : g.kind === 'step' ? pull(g.el, d) : d * 0.5}px)`;
+    g.el.style.transform = sheet ? `translateY(${Math.max(0, d)}px)` : `translateX(${g.kind === 'page' ? Math.max(0, d) : pull(g.el, d)}px)`;
     const next = g.kind === 'page' && beside(g.el); if (next) next.style.transform = LEFT(Math.max(0, d));
   });
   /** @param {PointerEvent} e */
@@ -114,14 +117,10 @@ export function listen(root, on) {
       if (go) return d < 0 ? forward(el, d, () => on.turn(1)) : leave(el, () => on.turn(-1), { from: d });
       const at = still.matches ? 0 : turnTo(el, d), a = can && d > 0 && beside(el), b = can && d < 0 && ahead(el), o = { duration: 200, easing: 'ease-out' }; turnTo(el, 0);
       if (at) { el.animate([{ transform: `translateX(${at}px)` }, { transform: 'none' }], o); if (a) a.animate([{ transform: LEFT(at) }, { transform: LEFT(0) }], o); if (b) b.animate([{ transform: RIGHT(at) }, { transform: RIGHT(0) }], o); }
-    } else if (kind === 'step') {
-      const can = Number(el.dataset.steps) & (d < 0 ? 1 : 2), go = !cancel && can && (Math.abs(d) > el.offsetWidth / 4 || fast), at = pull(el, d);
-      if (go) return pass(el, at, () => on.step(d < 0 ? 1 : -1));
-      if (!still.matches) el.animate([{ transform: `translateX(${at}px)` }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
     } else {
-      const month = root.querySelector('[data-swiped]')?.getAttribute('data-key');
-      if (!cancel && (Math.abs(d) > 60 || fast)) on.month(d < 0 ? 1 : -1);
-      if (!still.matches && root.querySelector('[data-swiped]')?.getAttribute('data-key') === month) el.animate([{ transform: `translateX(${d * 0.5}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      const can = Number(el.dataset.steps) & (d < 0 ? 1 : 2), go = !cancel && can && (Math.abs(d) > el.offsetWidth / 4 || fast), at = pull(el, d);
+      if (go) return pass(el, at, () => on.step(d < 0 ? 1 : -1, el));
+      if (!still.matches) el.animate([{ transform: `translateX(${at}px)` }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
     }
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);

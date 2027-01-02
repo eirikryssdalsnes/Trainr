@@ -92,6 +92,8 @@ function planned(p, clash, drag) {
 const head = (wk, act, back, on) => `<div class="spread cal-top">${words([['Måned', 'calendar:maned', !wk], ['Uke', 'calendar:uke', wk]])}<div class="gap8"><button class="round" data-act="${act}:-1" aria-label="Forrige ${wk ? 'uke' : 'måned'}"${back ? '' : ' disabled'}>${line(D.left)}</button><button class="round" data-act="${act}:1" aria-label="Neste ${wk ? 'uke' : 'måned'}"${on ? '' : ' disabled'}>${line(D.right)}</button></div></div>`;
 const slide = () => (S.monthDir > 0 ? ' in-r' : S.monthDir < 0 ? ' in-l' : '');
 export const calendar = () => `<div class="screen cal-s" data-key="kalender">${S.planWeek ? weekView(S.planWeek) : monthView()}</div>`;
+/** Det som bytter når man går mellom Måned og Uke, med ordene eller et sveip. Ordene og pilene står stille. @param {string} key @param {number} steps @param {string} html */
+const calBody = (key, steps, html) => `<div class="cal-b${S.calDir > 0 ? ' in-r' : S.calDir < 0 ? ' in-l' : ''}" data-key="${key}" data-steps="${steps}">${html}</div>`;
 function monthView() {
   const { y, m } = parts(S.month + '-01'), first = makeKey(y, m, 1), t = totals(S.log.filter((w) => w.date.startsWith(S.month)));
   const name = MONTHS[m - 1], isNow = S.month === S.today.slice(0, 7);
@@ -101,11 +103,11 @@ function monthView() {
   }).join('');
   const ahead0 = S.plan.filter((p) => p.date.startsWith(S.month)).length, day = S.log.filter((w) => w.date === S.day), ahead = S.day >= S.today, mine = ahead ? S.plan.filter((p) => p.date === S.day) : [], done = planDone(mine, S.log), left = mine.filter((p) => !done.has(p.id)), clash = left.length ? planClashes() : new Set();
   const sums = t.count ? [`${t.count} ${t.count === 1 ? 'økt' : 'økter'}`, mins(t.minutes, 60), t.runKm ? `${num(t.runKm, 1)} km løping` : ''].filter((x) => x).join(', ') : S.month > S.today.slice(0, 7) ? (ahead0 ? `${ahead0} ${ahead0 === 1 ? 'planlagt økt' : 'planlagte økter'}` : 'Ingenting planlagt') : 'Ingen økter';
-  return `${head(false, 'month', true, S.month < lastMonth())}
+  return `${head(false, 'month', true, S.month < lastMonth())}${calBody('maned', 1, `
   <div class="cal-h"><h2>${name[0].toUpperCase() + name.slice(1)} ${y}</h2><div>${sums}</div></div>
-  <div class="card cal" data-swipe><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${slide()}" data-swiped data-key="${S.month}">${cells}</div></div>
+  <div class="card cal"><div class="seven names"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div><div class="seven cells${slide()}" data-key="${S.month}">${cells}</div></div>
   <div class="spread day-head"><h2>${dayDate(S.day, S.today)}</h2><button class="round" data-act="${S.day <= S.today ? 'add' : `plan-add:${S.day}`}" aria-label="${S.day <= S.today ? 'Legg til økt' : 'Planlegg'} denne dagen">${line(D.plus, 22)}</button></div>
-  ${day.map((w) => block(w, CHEVRON)).join('')}${left.map((p) => planned(p, clash)).join('')}${day.length || left.length ? '' : empty(ahead && S.day > S.today ? 'Ingenting planlagt' : 'Ingen økter denne dagen')}`;
+  ${day.map((w) => block(w, CHEVRON)).join('')}${left.map((p) => planned(p, clash)).join('')}${day.length || left.length ? '' : empty(ahead && S.day > S.today ? 'Ingenting planlagt' : 'Ingen økter denne dagen')}`)}`;
 }
 /** Uka: det som er gjort er fylt, det som er planlagt har bare kant. @param {string} mon */
 function weekView(mon) {
@@ -116,9 +118,9 @@ function weekView(mon) {
     const date = `<b>${parts(d).d}</b><span>${d === S.today ? 'i dag' : DAYS[weekday(d)].slice(0, 3).toLowerCase()}</span>`;
     return `<div class="wd${d === S.today ? ' now' : ''}" data-day="${past ? '' : d}">${full ? `<button class="wd-d" data-act="${act}" aria-label="${label}">${date}${line(D.plus, 16, 3)}</button>` : `<div class="wd-d">${date}</div>`}<div class="wd-l">${ws.map((w) => block(w, CHECK)).join('')}${left.map((p) => planned(p, clash, true)).join('')}${full ? '' : `<button class="wd-0" data-act="${act}" aria-label="${label}">${line(D.plus, 18)}</button>`}</div></div>`;
   }).join('');
-  return `${head(true, 'plan-week', planMoves(-1), planMoves(1))}
+  return `${head(true, 'plan-week', planMoves(-1), planMoves(1))}${calBody('uke', 2, `
   <div class="cal-h"><h2>${range}</h2>${mine.length ? `<div>${done.size} av ${mine.length} gjort</div>` : ''}</div>
-  <div class="wk-v" data-swipe><div class="wk-l${slide()}" data-swiped data-key="${mon}">${days}</div></div>${copy ? '<button class="wide" data-act="plan-copy">Kopier uka før</button>' : ''}`;
+  <div class="wk-v"><div class="wk-l${slide()}" data-key="${mon}">${days}</div></div>${copy ? '<button class="wide" data-act="plan-copy">Kopier uka før</button>' : ''}`)}`;
 }
 
 /** @param {import('../data/program.js').Template} t */
