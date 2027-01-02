@@ -44,7 +44,7 @@ function done() { if (!asked) { asked = true; db.saveKv('pauseAsked', true).catc
 export function offerPauseAlert() {
   if (!ready || asked || device || !(IOS || ANDROID) || !can() || Notification.permission === 'denied' || document.visibilityState !== 'visible') return;
   if (!sync.getStatus().signedIn || pending() || S.watchUi || S.pauseAsk) return;
-  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.vital || S.sickAsk || S.lifts || S.page || S.make || S.tpl || S.account || S.planAdd || S.planForm || S.picking || S.intro || S.install) return;
+  if (S.session || S.draft || S.form || S.ask || S.adding || S.detail || S.list || S.vital || S.lifts || S.page || S.make || S.tpl || S.account || S.planAdd || S.planForm || S.picking || S.intro || S.install) return;
   error = ''; set({ pauseAsk: true });
 }
 export async function acceptPauseAlert() { await togglePauseAlert(); if (device) set({ pauseAsk: false }); }
